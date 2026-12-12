@@ -2,7 +2,7 @@
 
 MikroTik Lab — стенд для сборки и проверки топологий RouterOS в браузере. Веб-панель работает в Debian под VMware Workstation, а роутеры CHR запускаются в QEMU.
 
-[Скачать MikroTik Lab v3 r2](https://drive.google.com/drive/folders/16K2ZvOHdhsNl4KHDBsXwJOdHcaTpEr7J) · [Что изменилось в выпуске](release/CHANGELOG.md)
+[Скачать MikroTik Lab v3 r2](https://drive.google.com/drive/folders/16K2ZvOHdhsNl4KHDBsXwJOdHcaTpEr7J) · [Видео о работе стенда (v3 r1)](https://drive.google.com/file/d/1HnhSN16p7cQ4OBJVsMys688bn7vKomnS/view) · [Что изменилось в выпуске](release/CHANGELOG.md)
 
 ## Что умеет стенд
 

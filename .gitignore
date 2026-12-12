@@ -1,5 +1,7 @@
 /vm/
 /backups/
+/CHANGELOG.md
+/TODO.md
 /release-demo/
 /release-test/
 /release/*.mp4
