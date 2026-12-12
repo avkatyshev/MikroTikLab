@@ -21,6 +21,8 @@ FILES = (
     'lab.py', 'archive_store.py', 'fabric.py', 'routeros.py', 'serial_console.py',
     'start-web.sh', 'topology.json', 'ui/index.html', 'ui/app.js', 'ui/style.css',
     'ui/favicon.svg', 'ui/vendor/xterm.js', 'ui/vendor/xterm.css', 'ui/vendor/xterm.LICENSE',
+)
+LOCAL_CONFIGS = (
     'configs/R1.rsc', 'configs/R2.rsc', 'configs/R3.rsc', 'configs/R4.rsc',
     'configs/R5.rsc', 'configs/R6.rsc', 'configs/CE1.rsc', 'configs/CE2.rsc', 'configs/CE3.rsc',
 )
@@ -69,7 +71,7 @@ def preflight():
     identity = systemctl('show', SERVICE, '-p', 'User', '-p', 'Group', capture_output=True, text=True)
     if set(identity.stdout.splitlines()) != {'User=lab', 'Group=lab'}:
         raise ValueError('The deployment service must run as lab:lab.')
-    for path in (APP, APP / 'configs', APP / 'ui', APP / 'ui/vendor'):
+    for path in (APP, APP / 'ui', APP / 'ui/vendor'):
         check_destination(path, directory=True)
     check_destination(APP / 'chr-7.25.2.img')
     route = subprocess.check_output(('/usr/sbin/ip', '-j', '-4', 'route', 'get', '192.0.2.1'), timeout=5)
@@ -110,6 +112,15 @@ def wait_for_panel(address):
 def deploy():
     address = preflight()
     assets = {name: read_asset(name) for name in FILES}
+    configs = {}
+    for name in LOCAL_CONFIGS:
+        try:
+            configs[name] = read_asset(name)
+        except FileNotFoundError:
+            continue
+    if configs:
+        check_destination(APP / 'configs', directory=True)
+        assets.update(configs)
     validate_assets(assets)
     changed = {}
     for name, contents in assets.items():

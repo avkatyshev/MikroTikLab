@@ -16,6 +16,7 @@
 /src/run/
 /src/images/
 /src/configurations/
+/src/configs/
 __pycache__/
 *.pyc
 *.img
