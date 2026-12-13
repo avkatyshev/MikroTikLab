@@ -21,6 +21,7 @@
     <symbol id="i-linux" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="m7 7 3 3-3 3m6 0h4m-5 3v4m-4 0h8"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 19V6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v11z"/></symbol>
     <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9m-9 4h4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5a1 1 0 0 0-1-1H6a2 2 0 0 0-2 2v8a1 1 0 0 0 1 1"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 12 7-12 7z"/></symbol>
     <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></symbol>
     <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></symbol>
@@ -39,6 +40,8 @@
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 0 0-14-4L3 9m0-5v5h5m-4 5a8 8 0 0 0 14 4l3-3m0 5v-5h-5"/></symbol>
     <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+    <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="i-chevron-side" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   </svg>
 
   <header class="topbar">
@@ -63,7 +66,7 @@
   </header>
 
   <main class="workspace">
-    <aside class="inventory" aria-label="Устройства">
+    <aside id="inventory" class="inventory" aria-label="Устройства">
       <div class="inventory-heading"><h2>Устройства</h2><span id="node-count" class="count">0</span></div>
       <ul id="inventory-list" class="device-list"></ul>
     </aside>
@@ -84,23 +87,41 @@
         </div>
         <button id="add-node" class="button light" aria-haspopup="dialog" aria-controls="equipment-picker" aria-expanded="false" disabled><svg aria-hidden="true"><use href="#i-plus"></use></svg>Устройство</button>
       </div>
-      <div id="viewport" aria-label="Рабочая область топологии">
-        <div id="world">
-          <svg id="cables" xmlns="http://www.w3.org/2000/svg" aria-label="Связи интерфейсов">
-            <g id="cable-edges"></g>
-            <path id="draft-edge" class="draft" hidden></path>
-          </svg>
-          <div id="devices"></div>
-          <div id="selection-box" aria-hidden="true" hidden></div>
+      <div class="canvas-map">
+        <div id="rsc-topology-pick" class="rsc-topology-pick" hidden>
+          <span>Выберите CHR на схеме</span><button id="rsc-pick-cancel" class="button light" type="button">Отмена</button>
+        </div>
+        <button type="button" class="button light panel-toggle" data-panel="inventory" aria-controls="inventory" aria-expanded="true" aria-label="Список устройств" title="Свернуть список устройств"><svg aria-hidden="true"><use href="#i-chevron-side"></use></svg></button>
+        <button type="button" class="button light panel-toggle" data-panel="inspector" aria-controls="inspector" aria-expanded="true" aria-label="Панель свойств" title="Свернуть панель свойств"><svg aria-hidden="true"><use href="#i-chevron-side"></use></svg></button>
+        <div id="viewport" aria-label="Рабочая область топологии">
+          <div id="world">
+            <div id="arrangement-guides" aria-hidden="true" hidden></div>
+            <svg id="cables" xmlns="http://www.w3.org/2000/svg" aria-label="Связи интерфейсов">
+              <g id="cable-edges"></g>
+              <path id="draft-edge" class="draft" hidden></path>
+            </svg>
+            <div id="devices"></div>
+            <div id="arrangement-box" aria-hidden="true" hidden>
+              <span class="arrangement-grip" data-frame-handle="move">Рамка расстановки</span>
+              <i class="arrangement-corner" data-frame-handle="nw"></i>
+              <i class="arrangement-corner" data-frame-handle="ne"></i>
+              <i class="arrangement-corner" data-frame-handle="sw"></i>
+              <i class="arrangement-corner" data-frame-handle="se"></i>
+            </div>
+            <div id="selection-box" aria-hidden="true" hidden></div>
+          </div>
         </div>
       </div>
       <div class="canvas-footer">
         <div id="canvas-hint" role="status">Соедините два порта перетаскиванием или нажмите на них по очереди.</div>
-        <div class="zoom" aria-label="Масштаб схемы">
-          <button id="zoom-out" title="Уменьшить" aria-label="Уменьшить"><svg><use href="#i-minus"></use></svg></button>
-          <output id="zoom-level">100%</output>
-          <button id="zoom-in" title="Увеличить" aria-label="Увеличить"><svg><use href="#i-plus"></use></svg></button>
-          <button id="fit" title="Показать всю схему" aria-label="Показать всю схему"><svg><use href="#i-fit"></use></svg></button>
+        <div class="canvas-view-actions">
+          <button type="button" class="button light" id="toggle-free-ports" aria-pressed="false">Свободные порты</button>
+          <div class="zoom" aria-label="Масштаб схемы">
+            <button id="zoom-out" title="Уменьшить" aria-label="Уменьшить"><svg><use href="#i-minus"></use></svg></button>
+            <output id="zoom-level">100%</output>
+            <button id="zoom-in" title="Увеличить" aria-label="Увеличить"><svg><use href="#i-plus"></use></svg></button>
+            <button id="fit" title="Показать всю схему" aria-label="Показать всю схему"><svg><use href="#i-fit"></use></svg></button>
+          </div>
         </div>
       </div>
       <div id="notification" class="notification" role="status" hidden></div>
@@ -152,7 +173,7 @@
     <span><i class="status-dot running"></i><span id="running-count">0 из 0</span> запущено</span>
     <span id="link-count">Соединений: 0</span>
     <span id="server-status" role="status">Соединение с сервером…</span>
-    <span id="lab-version" class="lab-version" title="Версия стенда" translate="no">v3 r2</span>
+    <span id="lab-version" class="lab-version" title="Версия стенда" translate="no">v3 r3</span>
   </footer>
 
   <dialog id="new-device">
@@ -174,12 +195,16 @@
         <textarea id="new-comment" class="device-comment-input" name="comment" rows="3" maxlength="500"></textarea>
       </label>
       <label id="new-ports-field">Количество портов
-        <input id="new-ports" name="ports" type="number" min="1" max="8" value="3" required>
+        <input id="new-ports" name="ports" type="number" min="1" max="54" value="3" required>
       </label>
       <div id="new-routeros-field" class="new-routeros-field">
         <label for="new-routeros">Версия RouterOS</label>
         <select id="new-routeros" name="routeros_version" required></select>
         <button id="chr-catalog-from-form" type="button" class="button catalog-link">Каталог версий</button>
+      </div>
+      <div id="new-chr-resources" class="chr-resources">
+        <label>RAM, МиБ<select name="memory_mib"></select></label>
+        <label>vCPU<select name="vcpus"></select></label>
       </div>
       <p id="new-device-note" class="form-note"></p>
       <p id="form-error" class="form-error" role="alert" hidden></p>
@@ -192,7 +217,10 @@
   <dialog id="chr-catalog" aria-labelledby="chr-catalog-title">
     <header class="chr-catalog-header">
       <div><h2 id="chr-catalog-title">Каталог RouterOS CHR</h2><p>Образы в стенде и версии, доступные на сайте MikroTik</p></div>
-      <form method="dialog"><button class="button light">Закрыть</button></form>
+      <div class="chr-header-actions">
+        <button id="open-chr-upload" class="button light" type="button">Добавить из файла…</button>
+        <form method="dialog"><button class="button light">Закрыть</button></form>
+      </div>
     </header>
     <div class="chr-catalog-layout">
       <section class="chr-list" aria-label="Список версий">
@@ -215,6 +243,7 @@
         <div class="chr-card-tabs" role="group" aria-label="Разделы карточки">
           <button id="chr-details-tab" class="button chr-tab" type="button" aria-pressed="true">Сведения</button>
           <button id="chr-notes-tab" class="button chr-tab" type="button" aria-pressed="false">Changelog</button>
+          <button id="chr-packages-tab" class="button chr-tab" type="button" aria-pressed="false">Пакеты</button>
         </div>
         <div id="chr-card-body" class="chr-card-scroll"></div>
       </aside>
@@ -233,10 +262,53 @@
       </div>
     </footer>
   </dialog>
+  <dialog id="chr-upload-dialog" aria-labelledby="chr-upload-title">
+    <form id="chr-upload-form">
+      <h2 id="chr-upload-title">Добавить образ из файла</h2>
+      <label>Файл .img или .zip<input id="chr-upload-file" type="file" accept=".img,.zip" required></label>
+      <label>Версия RouterOS<input id="chr-upload-version" type="text" placeholder="7.25.2" required></label>
+      <label>SHA-256 файла (необязательно)<input id="chr-upload-hash" type="text" pattern="[0-9a-fA-F]{64}"
+        autocomplete="off" spellcheck="false"></label>
+      <p class="form-note">Укажите SHA-256 исходного файла для сверки. SHA-256 распакованного диска появится в карточке версии.</p>
+      <p id="chr-upload-status" class="form-note" role="status"></p>
+      <div class="dialog-actions">
+        <button class="button light" id="chr-upload-close" type="button">Закрыть</button>
+        <button class="button confirm" id="chr-upload-submit">Добавить образ</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="chr-change-dialog" aria-labelledby="chr-change-title">
+    <form id="chr-change-form">
+      <h2 id="chr-change-title">Заменить образ CHR</h2>
+      <p id="chr-change-current" class="form-note"></p>
+      <label>Новая версия RouterOS<select id="chr-change-version" required></select></label>
+      <p class="form-note">При следующем запуске CHR создаст новый диск. Прежний диск и настройки RouterOS сохранятся в резервной копии. Порты, кабели и скрипт запуска сохранятся.</p>
+      <label class="chr-change-confirm"><input id="chr-change-confirm" type="checkbox" required>Подтверждаю создание нового диска</label>
+      <p id="chr-change-status" class="form-note" role="status"></p>
+      <div class="dialog-actions">
+        <button class="button light" id="chr-change-catalog" type="button">Открыть в каталоге</button>
+        <button class="button light" id="chr-change-close" type="button">Закрыть</button>
+        <button class="button confirm" id="chr-change-submit">Заменить образ</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="device-packages-dialog" aria-labelledby="device-packages-title">
+    <header class="dialog-heading">
+      <div><h2 id="device-packages-title"></h2><p id="device-packages-version" class="form-note"></p></div>
+      <form method="dialog"><button class="button light">Закрыть</button></form>
+    </header>
+    <p id="device-packages-status" class="form-note" role="status"></p>
+    <div id="device-packages-list"></div>
+    <div class="dialog-actions">
+      <button id="device-packages-catalog" type="button" class="button light">Открыть в каталоге</button>
+      <button id="device-packages-install" type="button" class="button confirm" disabled>Установить…</button>
+    </div>
+  </dialog>
   <dialog id="configuration-dialog" aria-labelledby="configuration-title">
     <header class="configuration-header">
       <h2 id="configuration-title">Конфигурации стенда</h2>
       <div class="configuration-actions">
+        <button id="open-rsc-from-configurations" class="button light" type="button">Адаптировать экспорт .rsc</button>
         <a id="download-configuration" class="button light" href="/api/lab/archive" download="mikrotik-lab.zip">Скачать архив</a>
         <button id="choose-configuration" class="button light" type="button">Загрузить из файла</button>
         <input id="configuration-file" type="file" accept=".zip,application/zip" aria-label="ZIP-архив конфигурации" hidden>
@@ -321,16 +393,73 @@
         <div id="port-choices"></div>
         <p class="form-note">Подключённые порты можно удалить после отключения кабеля.</p>
       </fieldset>
+      <div id="settings-chr-resources" class="chr-resources" hidden>
+        <label>RAM, МиБ<select name="memory_mib"></select></label>
+        <label>vCPU<select name="vcpus"></select></label>
+      </div>
       <label id="settings-script" hidden>Команды RouterOS (.rsc)
-        <textarea id="script-content" rows="10" spellcheck="false" maxlength="4096"></textarea>
+        <textarea id="script-content" rows="10" spellcheck="false" maxlength="131072"></textarea>
         <small>Выполняется при каждом запуске после подготовки роутера.</small>
       </label>
       <p id="settings-error" class="form-error" role="alert" hidden></p>
       <div class="dialog-actions">
+        <button id="open-rsc-from-script" class="button light" type="button" hidden>Адаптировать экспорт .rsc</button>
         <button id="cancel-settings" type="button" class="button light">Отмена</button>
         <button type="submit" class="button confirm">Сохранить</button>
       </div>
     </form>
+  </dialog>
+  <dialog id="rsc-dialog" aria-labelledby="rsc-title">
+    <header class="rsc-header">
+      <h2 id="rsc-title">Адаптация экспорта .rsc</h2>
+      <button id="rsc-close" class="button light" type="button">Закрыть</button>
+    </header>
+    <ol class="rsc-steps" aria-label="Шаги мастера">
+      <li aria-current="step">Файл и CHR</li><li>Порты и совместимость</li><li>Предпросмотр</li>
+    </ol>
+    <div class="rsc-body">
+      <section id="rsc-source-pane">
+        <div class="rsc-form-grid">
+          <label>Файл .rsc<input id="rsc-source" type="file" accept=".rsc"></label>
+          <label>Стартовый шаблон<select id="rsc-template"><option value="empty">Пустой</option><option value="l3">Базовый L3</option><option value="bridge">Программный мост</option></select></label>
+          <label>Целевой CHR<select id="rsc-target"></select></label>
+          <button id="rsc-pick" type="button" class="button light">Выбрать на схеме</button>
+        </div>
+        <p id="rsc-source-info" class="form-note"></p>
+        <ul id="rsc-target-ports" class="rsc-target-ports"></ul>
+      </section>
+      <section id="rsc-map-pane" hidden>
+        <div class="rsc-mapping-grid">
+          <div><h3>Сопоставление интерфейсов</h3><div id="rsc-mappings" class="rsc-mappings"></div></div>
+          <div><h3>Совместимость</h3><label class="rsc-check"><input id="rsc-exclude" type="checkbox" checked>Исключить аппаратные параметры</label>
+            <ul id="rsc-issues" class="rsc-issues"></ul></div>
+        </div>
+      </section>
+      <section id="rsc-preview-pane" hidden>
+        <div class="rsc-review">
+          <p id="rsc-preview-info" class="form-note"></p>
+          <button id="rsc-open-diff" type="button" class="button light" aria-expanded="false" aria-controls="rsc-diff">Редактор с диффом</button>
+        </div>
+        <pre id="rsc-preview" class="rsc-code" tabindex="0"></pre>
+        <section id="rsc-diff" aria-label="Сравнение экспорта" hidden>
+          <div class="rsc-diff-grid">
+            <div><h3>Исходник</h3><pre id="rsc-diff-source" class="rsc-code" tabindex="0"></pre></div>
+            <div><h3>После адаптации</h3><pre id="rsc-diff-result" class="rsc-code" tabindex="0"></pre></div>
+          </div>
+          <label>Редактировать результат<textarea id="rsc-edit" rows="6" spellcheck="false" maxlength="131072"></textarea></label>
+          <button id="rsc-update-diff" type="button" class="button light">Обновить сравнение</button>
+        </section>
+      </section>
+      <p id="rsc-error" class="form-error" role="alert" hidden></p>
+    </div>
+    <footer class="rsc-footer">
+      <button id="rsc-back" type="button" class="button light">Назад</button>
+      <div class="dialog-actions">
+        <button id="rsc-download" type="button" class="button light" hidden>Скачать .rsc</button>
+        <button id="rsc-next" type="button" class="button confirm">Далее</button>
+        <button id="rsc-save" type="button" class="button confirm" hidden>Сохранить как скрипт запуска</button>
+      </div>
+    </footer>
   </dialog>
   <dialog id="console-dialog" aria-labelledby="console-title">
     <div class="console-bar">
@@ -368,6 +497,22 @@
       <input id="pc-command" placeholder="help" autocomplete="off" spellcheck="false" maxlength="1024" required>
       <button type="submit" class="button confirm">Выполнить</button>
     </form>
+  </dialog>
+  <dialog id="router-diagnostics-dialog" aria-labelledby="router-diagnostics-title">
+    <div class="console-bar">
+      <h2 id="router-diagnostics-title"></h2>
+      <form method="dialog"><button class="button light">Закрыть</button></form>
+    </div>
+    <form id="router-diagnostics-form">
+      <label for="router-diagnostics-command">Команда</label>
+      <select id="router-diagnostics-command"></select>
+      <button type="submit" class="button confirm">Выполнить</button>
+    </form>
+    <p id="router-diagnostics-status" role="status" hidden></p>
+    <textarea id="router-diagnostics-output" aria-label="Вывод диагностики" readonly spellcheck="false"></textarea>
+    <div class="dialog-actions">
+      <button type="button" class="button light" id="copy-router-diagnostics" disabled>Скопировать вывод</button>
+    </div>
   </dialog>
 </body>
 </html>

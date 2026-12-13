@@ -2,7 +2,9 @@
 
 import asyncio
 from collections import OrderedDict
+from dataclasses import dataclass, field
 import fcntl
+from io import BytesIO
 import ipaddress
 import json
 import os
@@ -22,6 +24,9 @@ from urllib.parse import urlsplit
 
 
 PC_NETWORK = {'mode': 'dhcp'}
+PCAP_HEADER = struct.pack('<IHHIIII', 0xA1B2C3D4, 2, 4, 0, 0, 65536, 1)
+PCAP_LIMIT = 16 * 1024**2
+PCAP_TOTAL_LIMIT = 64 * 1024**2
 PC_HELP = """ip                  показать IPv4-адрес и маршруты
 dhcp                запросить адрес заново в режиме DHCP
 ping HOST           отправить четыре ICMP-запроса
@@ -290,6 +295,20 @@ def run_pc(wire_fd, control_fd, mac_address, settings, files):
             control.sendall(json.dumps({'output': output}, ensure_ascii=False).encode() + b'\n')
 
 
+@dataclass
+class CableCapture:
+    recording: bool = True
+    frames: int = 0
+    limited: bool = False
+    data: BytesIO = field(default_factory=lambda: BytesIO(PCAP_HEADER))
+
+    def __post_init__(self):
+        self.data.seek(0, os.SEEK_END)
+
+    def status(self):
+        return {'recording': self.recording, 'frames': self.frames, 'limited': self.limited}
+
+
 class Fabric:
     def __init__(self):
         self.loop = asyncio.new_event_loop()
@@ -298,6 +317,11 @@ class Fabric:
         self.listeners = {}
         self.streams = {}
         self.domains = {}
+        self.captures = {}
+        self.capture_size = 0
+        self.wire_tree = {}
+        self.wire_edges = {}
+        self.capture_routes = {}
         self.learned = OrderedDict()
         self.nat = {}
         self.web_servers = {}
@@ -306,32 +330,131 @@ class Fabric:
     def call(self, operation):
         return asyncio.run_coroutine_threadsafe(operation, self.loop).result(timeout=10)
 
-    async def patch(self, links, switches, clouds):
+    async def patch(self, links, switches, clouds, retain_captures=False):
         # A chain of software switches is one Ethernet domain. Collapsing it
         # also prevents a redundant virtual cable from circulating frames.
         components = {}
+        # Keep the loop-free cable paths for attributing frames to a capture.
+        tree = {}
+        edges = {}
 
         def join(first, second):
-            connected = components.get(first, {first}) | components.get(second, {second})
+            left = components.get(first, {first})
+            right = components.get(second, {second})
+            if left is right:
+                return False
+            connected = left | right
             for endpoint in connected:
                 components[endpoint] = connected
+            return True
 
-        for first, second in links:
-            join(first, second)
-        for slot, ports in switches.items():
-            for port in ports[1:]:
-                join((slot, ports[0]), (slot, port))
+        for link in links:
+            if not link.get('enabled', True):
+                continue
+            first, second = (tuple(end) if end[0] not in switches else (end[0], 0)
+                             for end in (link['a'], link['b']))
+            if join(first, second):
+                tree.setdefault(first, set()).add(second)
+                tree.setdefault(second, set()).add(first)
+                edges[link['id']] = (first, second)
         self.domains = {}
         for endpoint, members in components.items():
             if endpoint not in self.domains and endpoint[0] not in switches:
                 domain = frozenset(member for member in members if member[0] not in switches)
                 self.domains.update(dict.fromkeys(domain, domain))
         self.learned.clear()
+        self.wire_tree, self.wire_edges = tree, edges
+        if not retain_captures:
+            for identifier in self.captures.keys() - {link['id'] for link in links}:
+                self.remove_capture(identifier)
+        self.update_capture_routes()
 
         retired = self.nat.keys() - clouds.keys()
         retired.update(slot for slot, (process, _) in self.nat.items() if not process or process.returncode is not None)
         await asyncio.gather(*(self.close_nat(slot) for slot in retired))
         await asyncio.gather(*(self.open_nat(slot, clouds[slot]) for slot in clouds.keys() - self.nat.keys()))
+
+    def update_capture_routes(self):
+        routes = {}
+        for identifier, capture in self.captures.items():
+            if not capture.recording or identifier not in self.wire_edges:
+                continue
+            first, second = self.wire_edges[identifier]
+            side = {first}
+            pending = [first]
+            while pending:
+                for neighbor in self.wire_tree[pending.pop()] - side - {second}:
+                    side.add(neighbor)
+                    pending.append(neighbor)
+            endpoint = next((end for end in side if end in self.domains), None)
+            if endpoint is not None:
+                domain = self.domains[endpoint]
+                local = domain & side
+                remote = domain - local
+                if remote:
+                    routes.setdefault(domain, []).append((capture, local, remote))
+        self.capture_routes = routes
+
+    def remove_capture(self, identifier):
+        capture = self.captures.pop(identifier)
+        self.capture_size -= capture.data.tell()
+        capture.data.close()
+
+    async def clear_captures(self):
+        for identifier in list(self.captures):
+            self.remove_capture(identifier)
+        self.capture_routes.clear()
+
+    async def capture_control(self, identifier, action):
+        capture = self.captures.get(identifier)
+        if action == 'start':
+            if capture and capture.recording:
+                return True
+            if ((capture and capture.limited)
+                    or self.capture_size + len(PCAP_HEADER) > PCAP_TOTAL_LIMIT):
+                return False
+            if capture:
+                capture.recording = True
+            else:
+                self.captures[identifier] = CableCapture()
+                self.capture_size += len(PCAP_HEADER)
+        elif capture:
+            if action == 'stop':
+                capture.recording = False
+            elif not capture.recording:
+                self.remove_capture(identifier)
+            else:
+                return False
+        self.update_capture_routes()
+        return True
+
+    async def capture_download(self, identifier):
+        capture = self.captures.get(identifier)
+        return capture.data.getvalue() if capture else None
+
+    async def capture_status(self):
+        return {key: capture.status() for key, capture in self.captures.items()}
+
+    def record_frame(self, routes, source, delivered, frame):
+        seconds, nanos = divmod(time.time_ns(), 10**9)
+        size = len(frame)
+        header = struct.pack('<IIII', seconds, nanos // 1000, size, size)
+        record_size = len(header) + size
+        for capture, local, remote in routes:
+            if not ((source in local and not delivered.isdisjoint(remote))
+                    or (source in remote and not delivered.isdisjoint(local))):
+                continue
+            if (capture.data.tell() + record_size > PCAP_LIMIT
+                    or self.capture_size + record_size > PCAP_TOTAL_LIMIT):
+                capture.recording = False
+                capture.limited = True
+                continue
+            capture.data.write(header)
+            capture.data.write(frame)
+            capture.frames += 1
+            self.capture_size += record_size
+        if any(capture.limited for capture, _, _ in routes):
+            self.update_capture_routes()
 
     async def open_nat(self, slot, socket_path):
         socket_path.unlink(missing_ok=True)
@@ -391,10 +514,16 @@ class Fabric:
             known = self.learned.get((domain, vlan, dst))
             if known and known[0] in self.streams and now - known[1] < 300:
                 destinations = {known[0]} - {local}
+        routes = self.capture_routes.get(domain)
+        delivered = set() if routes else None
         for endpoint in destinations:
             peer = self.streams.get(endpoint)
             if peer and peer.transport.get_write_buffer_size() < 262144:
                 peer.writelines((header, frame))
+                if delivered is not None:
+                    delivered.add(endpoint)
+        if delivered:
+            self.record_frame(routes, local, delivered, frame)
 
     async def listen(self, slot, port_numbers):
         ports = []
@@ -437,23 +566,35 @@ class Fabric:
             if destination.can_write_eof():
                 destination.write_eof()
 
-        for port, target in forwards:
-            async def accept(reader, writer, local=target):
-                remote = None
-                clients.add(writer)
-                try:
-                    upstream, remote = await asyncio.open_connection('127.0.0.1', local)
-                    if not writer.is_closing():
-                        await asyncio.gather(copy(reader, remote), copy(upstream, writer))
-                except OSError:
-                    pass
-                finally:
-                    clients.discard(writer)
-                    writer.close()
-                    if remote:
-                        remote.close()
+        first = len(servers)
+        try:
+            for port, target in forwards:
+                async def accept(reader, writer, local=target):
+                    remote = None
+                    clients.add(writer)
+                    try:
+                        upstream, remote = await asyncio.open_connection('127.0.0.1', local)
+                        if not writer.is_closing():
+                            await asyncio.gather(copy(reader, remote), copy(upstream, writer))
+                    except OSError:
+                        pass
+                    finally:
+                        clients.discard(writer)
+                        writer.close()
+                        if remote:
+                            remote.close()
 
-            servers.append(await asyncio.start_server(accept, bind, port))
+                servers.append(await asyncio.start_server(accept, bind, port, start_serving=False))
+            for server in servers[first:]:
+                await server.start_serving()
+        except OSError:
+            opened = servers[first:]
+            del servers[first:]
+            for server in opened:
+                server.close()
+            for server in opened:
+                await server.wait_closed()
+            raise
 
     async def close_ports(self, slot):
         servers = self.web_servers.pop(slot, [])
@@ -474,6 +615,7 @@ class Fabric:
             await server.wait_closed()
 
     def close(self):
+        self.call(self.clear_captures())
         for slot in list(self.nat):
             self.call(self.close_nat(slot))
         for slot in {slot for slot, port in list(self.listeners)} | self.web_servers.keys():

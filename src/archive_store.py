@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 
-from routeros import DEFAULT_VERSION, IMAGE_RAW_HASH, MAX_IMAGE
+from routeros import DEFAULT_VERSION, IMAGE_RAW_HASH, MAX_CHR_PORTS, MAX_IMAGE
 
 
 MAX_ARCHIVE = 9 * 1024**3
@@ -174,11 +174,14 @@ def stage_archive(file, workspace, validate_graph):
                     ready.add(slot)
                 else:
                     data = read_json(archive, entry.filename, 4096)
-                    if (not isinstance(data, dict) or set(data) != {'ports', 'management'}
-                            or not isinstance(data['ports'], list) or not 1 <= len(data['ports']) <= 8
-                            or any(type(port) is not int or not 1 <= port <= 8 for port in data['ports'])
+                    if (not isinstance(data, dict) or set(data) not in (
+                            {'ports', 'management'}, {'ports', 'management', 'remote_key'})
+                            or not isinstance(data['ports'], list) or not 1 <= len(data['ports']) <= MAX_CHR_PORTS
+                            or any(type(port) is not int or not 1 <= port <= MAX_CHR_PORTS for port in data['ports'])
                             or len(set(data['ports'])) != len(data['ports'])
-                            or type(data['management']) is not int or not 2 <= data['management'] <= 9):
+                            or type(data['management']) is not int or not 2 <= data['management'] <= MAX_CHR_PORTS + 1
+                            or ('remote_key' in data and (not isinstance(data['remote_key'], str)
+                                                         or not re.fullmatch(r'[0-9a-f]{64}', data['remote_key'])))):
                         raise ArchiveError('Некорректные данные портов CHR')
                     target.write_text(json.dumps(data), encoding='utf-8')
                     hardware.add(slot)

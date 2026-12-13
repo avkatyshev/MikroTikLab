@@ -35,28 +35,37 @@ from archive_store import (LINUX_DISK_CAPACITY, MAX_ARCHIVE, MAX_GRAPH, RESTORE,
                            read_json as archive_json, recover_restore, stage_archive, sync_directory)
 from fabric import PC_NETWORK, Fabric, TestPc
 from serial_console import SerialSession
-from routeros import (DEFAULT_VERSION, IMAGE_FILE, IMAGE_RAW_HASH, CatalogError, ChrCatalog,
-                      RouterConsole, ensure_image, qmp, sha256, valid_version)
+from routeros import (DEFAULT_VERSION, DIAGNOSTIC_COMMANDS, IMAGE_FILE, IMAGE_RAW_HASH, MAX_CHR_PORTS, MAX_IMAGE, MAX_RSC, MAX_ZIP, CatalogError,
+                      ChrCatalog, RouterConsole, RscError, adapt_rsc, ensure_image, normalize_rsc, qmp, script_parts, sha256,
+                      ssh_diagnostic, valid_version)
 
 
 ASSET = Path(__file__).resolve().parent
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,20}')
 MAX_DEVICES = 64
 MAX_SLOTS = 254
-MAX_COORD = 4096
-MAX_PORTS = 8
-MAX_SCRIPT = 4096
+MAX_COORD = 16384
+MAX_PORTS = MAX_CHR_PORTS
+IMAGE_CHANGE = '.chr-image-change'
+IMAGE_RUNTIME_FILES = ('qcow2', 'ready', 'ready.tmp', 'hardware.json', 'pending.qcow2', 'ssh-known-hosts')
+CHR_ROOT_PORTS = 8
+CHR_PORTS_PER_BRIDGE = 23
 MAX_COMMENT = 500
+CHR_MEMORY_MIB = (256, 512, 1024, 2048, 4096)
+CHR_VCPUS = (1, 2, 4)
 DEFAULT_TOPOLOGY_TITLE = 'Лабораторный стенд RouterOS'
 MAX_TOPOLOGY_TITLE = 80
-KINDS = ('router', 'switch', 'nat', 'pc', 'linux')
-SINGLE_PORT = ('nat', 'pc', 'linux')
+PORT_LIMITS = {'router': MAX_PORTS, 'switch': 8, 'nat': 1, 'pc': 1, 'linux': 1}
+KINDS = tuple(PORT_LIMITS)
+SINGLE_PORT = tuple(kind for kind, limit in PORT_LIMITS.items() if limit == 1)
 QEMU_CONSOLE = ('router', 'linux')
 STARTABLE = (*QEMU_CONSOLE, 'pc')
 LINUX_IMAGE = 'debian-13-genericcloud-amd64.qcow2'
 LINUX_IMAGE_SOURCE = 'https://cloud.debian.org/images/cloud/trixie/latest'
 MAX_LINUX_IMAGE = 768 * 1024**2
 FOLDER_NAME = re.compile(r'[\w][\w .-]{0,59}')
+WEB_PORTS = {'http': (18000, 19000, 80), 'https': (18400, 19400, 443), 'winbox': (18800, 19800, 8291)}
+REMOTE_PORTS = {'ssh': (20000, 21000, 22), 'api': (20400, 21400, 8728), 'apiSsl': (20800, 21800, 8729)}
 MAX_FOLDER_DEPTH = 8
 RUNTIME_ERRORS = (OSError, ValueError, RuntimeError, subprocess.SubprocessError)
 
@@ -79,6 +88,10 @@ class RouterRun:
     script_error: str = ''
     ports_ready: set = field(default_factory=set)
     webfig_disabled: bool = False
+    remote_management: bool = False
+    remote_error: str = ''
+    diagnostic_lock: threading.Lock = field(default_factory=threading.Lock)
+    acceleration: str = ''
     console: SerialSession | None = None
     pc: TestPc | None = None
     last_probe: float = 0.0
@@ -104,22 +117,19 @@ def normalize_ports(node):
         node['management'] = count + 1
 
 
-def valid_ports(ports):
-    return (isinstance(ports, list) and 1 <= len(ports) <= MAX_PORTS
-            and all(type(port) is int and 1 <= port <= MAX_PORTS for port in ports)
+def valid_ports(ports, limit):
+    return (isinstance(ports, list) and 1 <= len(ports) <= limit
+            and all(type(port) is int and 1 <= port <= limit for port in ports)
             and len(set(ports)) == len(ports))
 
 
 def validate_script(script):
-    if not isinstance(script, str):
-        raise RequestError('Скрипт должен быть текстом RouterOS')
-    script = script.replace('\r\n', '\n').replace('\r', '\n')
     try:
-        valid = len(script.encode('utf-8')) <= MAX_SCRIPT
-    except UnicodeError:
-        valid = False
-    if not valid or any(ord(char) < 32 and char not in '\n\t' for char in script):
-        raise RequestError('Скрипт должен занимать до 4096 байт текста')
+        script = normalize_rsc(script)
+        if script.strip():
+            script_parts(script)
+    except RscError as exc:
+        raise RequestError(str(exc)) from exc
     return script
 
 
@@ -139,6 +149,20 @@ def topology_title(value):
     if not title or len(title) > MAX_TOPOLOGY_TITLE or not title.isprintable():
         raise ValueError(f'Введите название топологии длиной от 1 до {MAX_TOPOLOGY_TITLE} символов в одну строку')
     return title
+
+
+def chr_resources(source):
+    resources = {}
+    for key, choices, error in (
+        ('memory_mib', CHR_MEMORY_MIB, 'Выберите 256, 512, 1024, 2048 или 4096 МиБ RAM'),
+        ('vcpus', CHR_VCPUS, 'Выберите 1, 2 или 4 vCPU'),
+    ):
+        if key in source:
+            value = source[key]
+            if type(value) is not int or value not in choices:
+                raise RequestError(error)
+            resources[key] = value
+    return resources
 
 
 def pc_network(data):
@@ -190,7 +214,7 @@ def archive_graph(data):
             raise ArchiveError('Некорректные порты в архиве')
         normalize_ports(source)
         ports, x, y = source.get('ports'), source.get('x'), source.get('y')
-        if (not valid_ports(ports) or kind in SINGLE_PORT and ports != [1]
+        if (not valid_ports(ports, PORT_LIMITS[kind])
                 or any(type(value) is not int or not 0 <= value <= MAX_COORD for value in (x, y))):
             raise ArchiveError('Некорректные порты или координаты устройства в архиве')
         node = {'id': slot, 'name': name, 'kind': kind, 'ports': sorted(ports), 'x': x, 'y': y}
@@ -201,6 +225,10 @@ def archive_graph(data):
             if type(management) is not int or not 2 <= management <= MAX_PORTS + 1:
                 raise ArchiveError('В архиве отсутствует порт управления CHR')
             node['management'] = management
+            try:
+                node.update(chr_resources(source))
+            except RequestError as exc:
+                raise ArchiveError(str(exc)) from exc
             if 'routeros_version' in source:
                 version = source['routeros_version']
                 if not valid_version(version):
@@ -240,8 +268,14 @@ def archive_graph(data):
             occupied.add(tuple(endpoint))
         if first[0] == second[0]:
             raise ArchiveError('В архиве кабель соединяет порты одного устройства')
+        enabled = link.get('enabled', True)
+        if type(enabled) is not bool:
+            raise ArchiveError('Некорректное состояние кабеля в архиве')
         identifiers.add(identifier)
-        links.append({'id': identifier, 'a': first, 'b': second})
+        cable = {'id': identifier, 'a': first, 'b': second}
+        if not enabled:
+            cable['enabled'] = False
+        links.append(cable)
     graph = {'nodes': list(nodes.values()), 'links': links, 'next_id': next_id}
     if 'title' in data:
         try:
@@ -278,7 +312,12 @@ class Lab:
         self.lock = threading.RLock()
         self.image_lock = threading.Lock()
         self.linux_image_lock = threading.Lock()
+        self.diagnostic_key_lock = threading.Lock()
+        self.diagnostic_key = state / 'diagnostic-ssh'
+        self.diagnostic_slots = threading.BoundedSemaphore(4)
         self.chr = ChrCatalog(self.state, (self.legacy_image, self.state / IMAGE_FILE, *([image] if image else [])))
+        self.package_installs = {}
+        self.package_worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix='chr-install')
         self.runs = {}
         self.children = set()
         self.carriers = {}
@@ -290,6 +329,7 @@ class Lab:
         for node in self.graph['nodes']:
             normalize_ports(node)
         self.stop_orphans()
+        self.recover_image_change()
         self.fabric = Fabric()
         self.patch_fabric()
         self.work = ThreadPoolExecutor(max_workers=4)
@@ -309,11 +349,10 @@ class Lab:
             except RUNTIME_ERRORS:
                 pass
 
-    def patch_fabric(self):
-        links = [(tuple(link['a']), tuple(link['b'])) for link in self.graph['links']]
-        switches = {node['id']: node['ports'] for node in self.graph['nodes'] if node.get('kind') == 'switch'}
+    def patch_fabric(self, retain_captures=False):
+        switches = {node['id'] for node in self.graph['nodes'] if node.get('kind') == 'switch'}
         clouds = {node['id']: self.path(node['id'], 'qmp') for node in self.graph['nodes'] if node.get('kind') == 'nat'}
-        self.fabric.call(self.fabric.patch(links, switches, clouds))
+        self.fabric.call(self.fabric.patch(self.graph['links'], switches, clouds, retain_captures))
 
     def refresh_carriers(self):
         while not self.closing.is_set():
@@ -337,7 +376,7 @@ class Lab:
                 attached.update(slot for slot, status in nat.items() if status == 'running')
                 wired = {
                     tuple(endpoint) for link in self.graph['links']
-                    if link['a'][0] in attached and link['b'][0] in attached
+                    if link.get('enabled', True) and link['a'][0] in attached and link['b'][0] in attached
                     for endpoint in (link['a'], link['b'])
                 }
                 desired = {
@@ -365,6 +404,8 @@ class Lab:
         return self.runtime / f'{slot}.{kind}'
 
     def commit(self, graph):
+        if len(json.dumps(graph, ensure_ascii=False).encode('utf-8')) > MAX_GRAPH:
+            raise RequestError('Скрипты и топология вместе превышают лимит архива стенда', 413)
         write_json(self.graph_path, graph)
         self.graph = graph
 
@@ -391,7 +432,8 @@ class Lab:
         return [self.lookup(slot) for slot in dict.fromkeys(slots)]
 
     def require_stopped(self):
-        if self.children or any(run.status not in ('stopped', 'error') for run in self.runs.values()):
+        if (self.children or any(run.status not in ('stopped', 'error') for run in self.runs.values())
+                or any(self.package_busy(slot) for slot in self.package_installs)):
             raise RequestError('Остановите все CHR и ПК перед сохранением или загрузкой стенда', 409)
 
     def archive(self, destination, name):
@@ -613,7 +655,7 @@ class Lab:
                 workspace.rename(transaction)
                 sync_directory(self.state)
                 try:
-                    self.fabric.call(self.fabric.patch([], {}, {}))
+                    self.fabric.call(self.fabric.patch([], set(), {}, retain_captures=True))
                     for current in (self.graph_path, self.runtime):
                         current.rename(transaction / ('previous-' + current.name))
                     sync_directory(transaction)
@@ -622,17 +664,19 @@ class Lab:
                         (transaction / current.name).rename(current)
                     sync_directory(self.state)
                     self.graph = graph
-                    self.patch_fabric()
+                    self.patch_fabric(retain_captures=True)
                     write_json(transaction / 'complete', True)
                     sync_directory(transaction)
                 except Exception:
-                    self.fabric.call(self.fabric.patch([], {}, {}))
+                    self.fabric.call(self.fabric.patch([], set(), {}, retain_captures=True))
                     recover_restore(self.state)
                     self.graph = previous
                     self.patch_fabric()
                     raise
                 self.runs.clear()
+                self.package_installs.clear()
                 self.carriers.clear()
+                self.fabric.call(self.fabric.clear_captures())
                 self.wake_carrier.set()
                 recover_restore(self.state)
 
@@ -656,10 +700,11 @@ class Lab:
             kind = data.get('kind', 'router')
             if kind not in KINDS:
                 raise RequestError('Выберите тип устройства')
-            if type(ports) is not int or not 1 <= ports <= MAX_PORTS:
-                raise RequestError('Выберите от 1 до 8 портов')
             if kind in SINGLE_PORT and ports != 1:
                 raise RequestError('У этого устройства один Ethernet-порт')
+            limit = PORT_LIMITS[kind]
+            if type(ports) is not int or not 1 <= ports <= limit:
+                raise RequestError(f'Выберите от 1 до {limit} портов')
             nodes = self.graph['nodes']
             slot = self.graph['next_id']
             if len(nodes) >= MAX_DEVICES or slot > MAX_SLOTS:
@@ -669,6 +714,7 @@ class Lab:
                 node['comment'] = validate_comment(data['comment'])
             if kind == 'router':
                 node['management'] = MAX_PORTS + 1
+                node.update(chr_resources(data))
                 release = data.get('routeros_version', self.chr.default_version)
                 if not valid_version(release):
                     raise RequestError('Выберите версию RouterOS CHR')
@@ -694,9 +740,12 @@ class Lab:
                 if not isinstance(position, dict) or type(position.get('id')) is not int:
                     raise RequestError('Некорректный номер устройства')
                 slot = position['id']
-                self.lookup(slot)
+                node = self.lookup(slot)
                 if slot in updated:
                     raise RequestError('Устройство указано несколько раз')
+                if 'from' in position and (not isinstance(position['from'], dict)
+                        or self.coordinates(position['from']) != (node['x'], node['y'])):
+                    raise RequestError('Схема изменилась. Откройте предпросмотр заново.', 409)
                 x, y = self.coordinates(position)
                 updated[slot] = {'x': x, 'y': y}
             nodes = [{**node, **updated[node['id']]} if node['id'] in updated else node
@@ -706,19 +755,28 @@ class Lab:
     def edit_node(self, slot, data):
         with self.lock:
             node = self.lookup(slot)
+            if self.package_busy(slot):
+                raise RequestError('Дождитесь окончания установки пакетов', 409)
             updated = node.copy()
             if 'name' in data:
                 updated['name'] = self.device_name(data['name'], slot)
             if 'comment' in data:
                 updated['comment'] = validate_comment(data['comment'])
+            if 'memory_mib' in data or 'vcpus' in data:
+                if node.get('kind', 'router') != 'router':
+                    raise RequestError('Настройка RAM и vCPU доступна только для CHR')
+                if self.status(slot) not in ('stopped', 'error'):
+                    raise RequestError('Остановите CHR перед изменением RAM и vCPU', 409)
+                updated.update(chr_resources(data))
             if 'ports' in data:
                 if node.get('kind') in SINGLE_PORT:
                     raise RequestError('У этого устройства один Ethernet-порт')
                 if self.status(slot) not in ('stopped', 'error'):
                     raise RequestError('Остановите роутер перед изменением портов', 409)
                 ports = data['ports']
-                if not valid_ports(ports):
-                    raise RequestError('Выберите от 1 до 8 разных портов ether1–ether8')
+                limit = PORT_LIMITS[node.get('kind', 'router')]
+                if not valid_ports(ports, limit):
+                    raise RequestError(f'Выберите от 1 до {limit} разных портов ether1–ether{limit}')
                 for link in self.graph['links']:
                     if any(end[0] == slot and end[1] not in ports for end in (link['a'], link['b'])):
                         raise RequestError('Сначала отключите кабель от удаляемого порта', 409)
@@ -738,10 +796,20 @@ class Lab:
             if node.get('kind') == 'switch' and 'ports' in data:
                 self.patch_fabric()
 
+    def preview_rsc(self, slot, data):
+        with self.lock:
+            node = self.lookup(slot)
+            if node.get('kind', 'router') != 'router':
+                raise RequestError('Адаптация экспорта доступна только для CHR', 404)
+            ports = tuple(node['ports'])
+        return adapt_rsc(data.get('source'), ports, data.get('mapping', {}),
+                         data.get('template', 'empty'), data.get('excludeHardware', True),
+                         edited=data.get('edited'), diff=data.get('diff') is True)
+
     def delete_nodes(self, slots):
         with self.lock:
             selected = {node['id'] for node in self.lookup_selection(slots)}
-            if any(self.status(slot) not in ('stopped', 'error') for slot in selected):
+            if any(self.status(slot) not in ('stopped', 'error') or self.package_busy(slot) for slot in selected):
                 raise RequestError('Сначала остановите устройства перед удалением', 409)
             nodes = [node for node in self.graph['nodes'] if node['id'] not in selected]
             links = [link for link in self.graph['links']
@@ -749,6 +817,7 @@ class Lab:
             self.commit({**self.graph, 'nodes': nodes, 'links': links})
             for slot in selected:
                 self.runs.pop(slot, None)
+                self.package_installs.pop(slot, None)
             self.patch_fabric()
             self.wake_carrier.set()
 
@@ -780,6 +849,46 @@ class Lab:
             self.patch_fabric()
             self.wake_carrier.set()
 
+    def find_link(self, identifier):
+        for link in self.graph['links']:
+            if link['id'] == identifier:
+                return link
+        raise RequestError('Соединение уже удалено', 404)
+
+    def set_link_state(self, identifier, enabled):
+        if type(enabled) is not bool:
+            raise RequestError('Укажите состояние кабеля')
+        with self.lock:
+            link = self.find_link(identifier)
+            if enabled == link.get('enabled', True):
+                return
+            updated = link.copy()
+            if enabled:
+                updated.pop('enabled', None)
+            else:
+                updated['enabled'] = False
+            self.commit({**self.graph, 'links': [updated if item is link else item for item in self.graph['links']]})
+            self.patch_fabric()
+            self.wake_carrier.set()
+
+    def control_capture(self, identifier, action):
+        if action not in ('start', 'stop', 'clear'):
+            raise RequestError('Некорректное действие захвата')
+        with self.lock:
+            self.find_link(identifier)
+            if not self.fabric.call(self.fabric.capture_control(identifier, action)):
+                message = ('Сначала остановите захват' if action == 'clear'
+                           else 'Лимит хранения PCAP исчерпан. Очистите записанный захват.')
+                raise RequestError(message, 409)
+
+    def download_capture(self, identifier):
+        with self.lock:
+            self.find_link(identifier)
+            data = self.fabric.call(self.fabric.capture_download(identifier))
+            if data is None:
+                raise RequestError('На кабеле нет захвата PCAP', 404)
+            return data
+
     def status(self, slot):
         run = self.runs.get(slot)
         if not run:
@@ -807,6 +916,8 @@ class Lab:
                 result = {**node, 'status': status}
                 if kind == 'router':
                     result.setdefault('routeros_version', DEFAULT_VERSION)
+                    result.setdefault('memory_mib', CHR_MEMORY_MIB[0])
+                    result.setdefault('vcpus', CHR_VCPUS[0])
                 if status == 'starting':
                     result['phase'] = run.phase
                 if status == 'error':
@@ -815,12 +926,19 @@ class Lab:
                     result['console'] = True
                 if status == 'running' and kind == 'router':
                     result.update(console=True, ready=sorted(run.ports_ready), **self.public_ports(slot))
+                    if run.remote_management:
+                        result['remoteManagement'] = self.public_ports(slot, REMOTE_PORTS)
+                    if run.remote_error:
+                        result['remoteManagementError'] = run.remote_error
+                    if run.acceleration:
+                        result['acceleration'] = run.acceleration
                     if run.management_error:
                         result['managementError'] = run.management_error
                     if run.script_error:
                         result['scriptError'] = run.script_error
                 nodes.append(result)
-            return {'title': self.graph.get('title', DEFAULT_TOPOLOGY_TITLE), 'nodes': nodes, 'links': self.graph['links']}
+            return {'title': self.graph.get('title', DEFAULT_TOPOLOGY_TITLE), 'nodes': nodes,
+                    'links': self.graph['links'], 'captures': self.fabric.call(self.fabric.capture_status())}
 
     def credentials(self, slot):
         with self.lock:
@@ -841,6 +959,8 @@ class Lab:
                 raise RequestError('Консоль доступна после запуска устройства', 409)
             session = run.console
             if method == 'POST' and 'token' not in data:
+                if self.package_busy(slot):
+                    raise RequestError('Дождитесь окончания установки пакетов', 409)
                 if session and not session.closed and time.monotonic() - session.used < 15:
                     raise RequestError('Консоль уже открыта. Закройте её в другой вкладке.', 409)
                 if session:
@@ -880,9 +1000,273 @@ class Lab:
         except (ValueError, RuntimeError, OSError) as exc:
             raise RequestError(str(exc), 409) from exc
 
+    def diagnostic_public_key(self):
+        with self.diagnostic_key_lock:
+            if not self.diagnostic_key.is_file():
+                with tempfile.TemporaryDirectory(dir=self.state) as directory:
+                    key = Path(directory) / 'diagnostics'
+                    subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', 'mikrotik-lab',
+                                    '-f', str(key)], check=True, timeout=10)
+                    key.replace(self.diagnostic_key)
+            result = subprocess.run(['ssh-keygen', '-y', '-f', str(self.diagnostic_key)],
+                                    check=True, capture_output=True, text=True, timeout=5)
+        parts = result.stdout.split()
+        if len(parts) < 2 or parts[0] != 'ssh-ed25519' or not re.fullmatch(r'[A-Za-z0-9+/=]+', parts[1]):
+            raise RuntimeError('Invalid diagnostics key')
+        return f'{parts[0]} {parts[1]} mikrotik-lab'
+
+    def delete_chr_image(self, version):
+        if not valid_version(version):
+            raise CatalogError('Некорректная версия RouterOS', 400)
+        with self.lock, self.image_lock, self.chr.lock:
+            path = self.chr.image(version)
+            if path is None:
+                raise CatalogError('Удалить можно только скачанный образ CHR', 404)
+            if any(node.get('kind', 'router') == 'router' and node.get('routeros_version', DEFAULT_VERSION) == version
+                   for node in self.graph['nodes']):
+                raise CatalogError('Этот образ используется CHR в текущей топологии', 409)
+            for disk in self.runtime.glob('*.qcow2'):
+                if disk.name.endswith('.linux.qcow2'):
+                    continue
+                try:
+                    info = json.loads(subprocess.run(
+                        ['qemu-img', 'info', '-U', '-f', 'qcow2', '--output=json', str(disk)],
+                        capture_output=True, check=True, timeout=10).stdout)
+                except RUNTIME_ERRORS as exc:
+                    raise CatalogError('Не удалось проверить зависимости дисков CHR', 409) from exc
+                backing = info.get('full-backing-filename')
+                if backing and Path(backing).resolve() == path.resolve():
+                    raise CatalogError('Этот образ используется сохранённым диском CHR', 409)
+            snapshot = self.chr.delete_image(version)
+            if self.image == path:
+                self.image = None
+            return snapshot
+
+    def recover_image_change(self):
+        transaction = self.state / IMAGE_CHANGE
+        if not transaction.exists():
+            return
+        record = transaction / 'change.json'
+        if record.is_file():
+            change = json.loads(record.read_text(encoding='utf-8'))
+            node = self.lookup(change['slot'])
+            if node.get('routeros_version', DEFAULT_VERSION) == change['previous']:
+                for kind in IMAGE_RUNTIME_FILES:
+                    old = transaction / kind
+                    if old.is_file():
+                        old.replace(self.path(change['slot'], kind))
+                sync_directory(self.runtime)
+        shutil.rmtree(transaction)
+        sync_directory(self.state)
+
+    def change_chr_image(self, slot, version, confirmed):
+        if confirmed is not True:
+            raise RequestError('Подтвердите замену образа CHR')
+        if not valid_version(version):
+            raise RequestError('Выберите версию RouterOS CHR')
+        with self.lock:
+            node = self.lookup(slot)
+            if node.get('kind', 'router') != 'router':
+                raise RequestError('Заменить образ можно только у CHR', 404)
+            if self.status(slot) not in ('stopped', 'error') or self.package_busy(slot):
+                raise RequestError('Остановите CHR перед заменой образа', 409)
+            previous = node.get('routeros_version', DEFAULT_VERSION)
+            if version == previous or not self.chr.local(version):
+                raise RequestError('Выберите другой скачанный образ RouterOS', 409)
+            self.select_image(version)
+            disk = self.path(slot, 'qcow2')
+            backup = None
+            if disk.is_file():
+                backups = self.state / 'chr-image-backups'
+                backups.mkdir(mode=0o700, exist_ok=True)
+                with tempfile.TemporaryDirectory(dir=backups, prefix='.staged-') as scratch:
+                    staged = Path(scratch) / 'backup'
+                    staged.mkdir(mode=0o700)
+                    output = staged / 'disk.qcow2'
+                    subprocess.run(['qemu-img', 'convert', '-f', 'qcow2', '-O', 'qcow2', str(disk), str(output)],
+                                   check=True, capture_output=True, timeout=90)
+                    for kind in ('ready', 'hardware.json'):
+                        path = self.path(slot, kind)
+                        if path.is_file():
+                            shutil.copy2(path, staged / kind)
+                    write_json(staged / 'device.json', node)
+                    for file in staged.iterdir():
+                        with file.open('rb') as current:
+                            os.fsync(current.fileno())
+                    sync_directory(staged)
+                    backup = backups / f'{slot}-{previous}-{secrets.token_hex(6)}'
+                    staged.rename(backup)
+                    sync_directory(backups)
+            transaction = self.state / IMAGE_CHANGE
+            transaction.mkdir(mode=0o700)
+            try:
+                write_json(transaction / 'change.json', {'slot': slot, 'previous': previous})
+                sync_directory(transaction)
+                sync_directory(self.state)
+                for kind in IMAGE_RUNTIME_FILES:
+                    path = self.path(slot, kind)
+                    if path.is_file():
+                        path.rename(transaction / kind)
+                sync_directory(transaction)
+                sync_directory(self.runtime)
+                updated = {**node, 'routeros_version': version}
+                updated.pop('config', None)
+                self.commit({**self.graph, 'nodes': [updated if item['id'] == slot else item
+                                                    for item in self.graph['nodes']]})
+                sync_directory(self.state)
+            finally:
+                self.recover_image_change()
+            self.runs.pop(slot, None)
+            self.package_installs.pop(slot, None)
+            return {'snapshot': self.snapshot(), 'backup': backup.relative_to(self.state).as_posix() if backup else None}
+
+    def package_busy(self, slot):
+        return self.package_installs.get(slot, {}).get('status') in ('queued', 'uploading', 'restarting')
+
+    def delete_chr_package(self, version, name):
+        with self.lock:
+            if any(self.package_busy(slot) and job['version'] == version and name in job['names']
+                   for slot, job in self.package_installs.items()):
+                raise CatalogError('Дождитесь окончания установки пакетов', 409)
+            return self.chr.delete_package(version, name)
+
+    def router_package_version(self, slot):
+        node = self.lookup(slot)
+        if node.get('kind', 'router') != 'router':
+            raise RequestError('Пакеты RouterOS доступны только для CHR', 404)
+        return node.get('routeros_version', DEFAULT_VERSION)
+
+    def router_package_inventory(self, slot):
+        result = ssh_diagnostic(REMOTE_PORTS['ssh'][1] + slot, self.diagnostic_key,
+                                self.path(slot, 'ssh-known-hosts'), 'packages')
+        if result['exitCode']:
+            raise RuntimeError('Не удалось прочитать список установленных пакетов CHR')
+        inventory = {}
+        for line in result['output'].splitlines():
+            fields = re.search(r'\bname=([a-z0-9-]+)\s+version=([a-z0-9.]+)\b', line)
+            if fields and not re.match(r'^\s*\d+\s+[A-Z]*A[A-Z]*\s', line):
+                inventory[fields[1]] = fields[2]
+        if 'routeros' not in inventory:
+            raise RuntimeError('Не удалось определить фактическую версию RouterOS')
+        return inventory
+
+    def router_packages(self, slot, inventory=False):
+        with self.lock:
+            version = self.router_package_version(slot)
+            run = self.runs.get(slot)
+            can_install = bool(run and run.status == 'running' and 'ssh' in run.ports_ready
+                               and not self.package_busy(slot))
+            operation = dict(self.package_installs.get(slot, {}))
+        listing = self.chr.packages(version, local_only=True)
+        installed = operation.get('installed')
+        if inventory and can_install:
+            try:
+                installed = sorted(self.router_package_inventory(slot))
+            except RUNTIME_ERRORS as exc:
+                raise RequestError('Не удалось прочитать список установленных пакетов CHR', 409) from exc
+        return {**listing, 'canInstall': can_install, 'operation': operation, 'installed': installed}
+
+    def install_packages(self, slot, names, reboot):
+        if reboot is not True:
+            raise RequestError('Подтвердите перезагрузку CHR')
+        names = self.chr.validate_package_names(names)
+        with self.lock, self.chr.lock:
+            version = self.router_package_version(slot)
+            run = self.runs.get(slot)
+            if not run or run.status != 'running' or 'ssh' not in run.ports_ready:
+                raise RequestError('Запустите CHR и дождитесь доступности SSH', 409)
+            if self.package_busy(slot):
+                raise RequestError('На CHR уже выполняется установка пакетов', 409)
+            if run.console and not run.console.closed:
+                raise RequestError('Закройте консоль QEMU перед установкой пакетов', 409)
+            if any(not self.chr.package_path(version, name).is_file() for name in names):
+                raise RequestError('Сначала скачайте выбранные пакеты этой версии', 409)
+            job = {'status': 'queued', 'version': version, 'names': names}
+            self.package_installs[slot] = job
+            self.package_worker.submit(self.install_packages_job, slot, version, job)
+        return self.router_packages(slot)
+
+    def install_packages_job(self, slot, version, job):
+        password = ''
+        try:
+            with self.lock:
+                job['status'] = 'uploading'
+                node = self.lookup(slot)
+                run = self.runs[slot]
+            installed = self.router_package_inventory(slot)
+            if installed['routeros'] != version:
+                raise RuntimeError('Версия запущенного CHR отличается от версии выбранных пакетов')
+            names = [name for name in job['names'] if name not in installed]
+            if names:
+                with tempfile.TemporaryDirectory(dir=self.state, prefix='.npk-upload-') as scratch:
+                    directory = Path(scratch)
+                    with self.chr.lock:
+                        files = [self.chr.package_path(version, name) for name in names]
+                        for file in files:
+                            os.link(file, directory / file.name)
+                    password = self.path(slot, 'ready').read_text().strip()
+                    with RouterConsole(self.path(slot, 'serial'), password, login_timeout=25) as console:
+                        console.stage_packages(directory, [file.name for file in files], REMOTE_PORTS['ssh'][1] + slot,
+                                               self.diagnostic_key, self.path(slot, 'ssh-known-hosts'),
+                                               self.diagnostic_public_key())
+                        with self.lock:
+                            job['status'] = 'restarting'
+                        console.reboot(self.closing)
+                        if any(port > CHR_ROOT_PORTS for port in node['ports']):
+                            console.synchronize()
+                            nics = {f'ether{port}': self.chr_data_nic(node, port) for port in node['ports']}
+                            nics['lab-mgmt'] = self.nic('nicmgmt', 'netmgmt', self.mac(slot, node['management']), 20)
+                            self.detect_chr_interfaces(slot, run, console, nics, extended=True)
+                deadline = time.monotonic() + 40
+                while True:
+                    try:
+                        installed = self.router_package_inventory(slot)
+                        break
+                    except RUNTIME_ERRORS:
+                        if time.monotonic() >= deadline or self.closing.wait(1):
+                            raise
+                if any(installed.get(name) != version for name in names):
+                    raise RuntimeError('RouterOS не подтвердил установку всех выбранных пакетов')
+            with self.lock:
+                job.update(status='ready', installed=sorted(installed))
+        except RUNTIME_ERRORS as exc:
+            message = str(exc) if isinstance(exc, RuntimeError) else 'Не удалось установить пакеты на CHR'
+            if password:
+                message = message.replace(password, '***')
+            with self.lock:
+                job.update(status='failed', error=message)
+
+    def router_diagnostics(self, slot, command):
+        if not isinstance(command, str) or command not in DIAGNOSTIC_COMMANDS:
+            raise RequestError('Выберите команду диагностики из списка')
+        with self.lock:
+            if self.lookup(slot).get('kind', 'router') != 'router':
+                raise RequestError('SSH-диагностика доступна только для CHR', 404)
+            run = self.runs.get(slot)
+            if not run or run.status != 'running' or 'ssh' not in run.ports_ready:
+                raise RequestError('SSH-диагностика доступна после запуска CHR и подготовки SSH', 409)
+            if not run.diagnostic_lock.acquire(blocking=False):
+                raise RequestError('На этом CHR уже выполняется диагностика', 409)
+        try:
+            if not self.diagnostic_slots.acquire(blocking=False):
+                raise RequestError('Слишком много запросов диагностики. Повторите попытку.', 429)
+            try:
+                result = ssh_diagnostic(REMOTE_PORTS['ssh'][1] + slot, self.diagnostic_key,
+                                        self.path(slot, 'ssh-known-hosts'), command)
+            except subprocess.TimeoutExpired as exc:
+                raise RequestError('Превышено время ожидания ответа SSH', 504) from exc
+            finally:
+                self.diagnostic_slots.release()
+            with self.lock:
+                if run.status != 'running' or self.runs.get(slot) is not run:
+                    raise RequestError('Сеанс SSH прерван при остановке CHR', 409)
+            return result
+        finally:
+            run.diagnostic_lock.release()
+
     @staticmethod
-    def public_ports(slot):
-        return {'http': 18000 + slot, 'https': 18400 + slot, 'winbox': 18800 + slot}
+    def public_ports(slot, ports=WEB_PORTS):
+        return {name: public + slot for name, (public, _, _) in ports.items()}
 
     def monitor_management(self):
         while not self.closing.wait(1):
@@ -891,32 +1275,41 @@ class Lab:
                     if run.console and time.monotonic() - run.console.used > 15:
                         run.console.close()
                         run.console = None
-                    if (run.kind != 'router' or run.status != 'running' or run.webfig_disabled
+                    if (run.kind != 'router' or run.status != 'running' or (run.webfig_disabled and not run.remote_management)
                             or run.last_probe > time.monotonic() - 6):
                         continue
                     run.last_probe = time.monotonic()
                     self.probes.submit(self.check_management, slot, run)
 
     def check_management(self, slot, run):
-        ready = {protocol for protocol, port in self.public_ports(slot).items()
-                 if protocol != 'winbox' and self.probe(port, protocol)}
+        web_ready = set()
+        if not run.webfig_disabled:
+            web_ready = {protocol for protocol in ('http', 'https')
+                         if self.probe(WEB_PORTS[protocol][0] + slot, protocol)}
+        ssh_ready = False
+        if run.remote_management:
+            try:
+                with socket.create_connection(('127.0.0.1', REMOTE_PORTS['ssh'][1] + slot), timeout=2) as conn:
+                    ssh_ready = conn.recv(32).startswith(b'SSH-')
+            except OSError:
+                pass
         with self.lock:
             if self.runs.get(slot) is run and run.status == 'running':
-                run.ports_ready = ready
-                if len(ready) == 2:
+                run.ports_ready = web_ready | ({'ssh'} if ssh_ready else set())
+                if run.webfig_disabled:
+                    return
+                if len(web_ready) == 2:
                     run.management_error = ''
                 else:
-                    missing = '/'.join(protocol.upper() for protocol in ('http', 'https') if protocol not in ready)
+                    missing = '/'.join(protocol.upper() for protocol in ('http', 'https') if protocol not in web_ready)
                     run.management_error = f'WebFig не отвечает по {missing}. Консоль доступна.'
 
     def forward_options(self, slot):
-        public = self.public_ports(slot)
-        destinations = {'http': 80, 'https': 443, 'winbox': 8291}
-        forwards = [(public[protocol], local + slot)
-                    for protocol, local in (('http', 19000), ('https', 19400), ('winbox', 19800))]
-        rules = [f'hostfwd=tcp:127.0.0.1:{port}-10.77.0.15:{destination}'
-                 for (_, port), destination in zip(forwards, destinations.values())]
-        return ','.join(rules), forwards
+        rules = [f'hostfwd=tcp:127.0.0.1:{local + slot}-10.77.0.15:{destination}'
+                 for _, local, destination in (*WEB_PORTS.values(), *REMOTE_PORTS.values())]
+        web = [(public + slot, local + slot) for public, local, _ in WEB_PORTS.values()]
+        remote = [(public + slot, local + slot) for public, local, _ in REMOTE_PORTS.values()]
+        return ','.join(rules), web, remote
 
     def select_image(self, release=DEFAULT_VERSION):
         if release != DEFAULT_VERSION:
@@ -949,7 +1342,7 @@ class Lab:
         with self.lock:
             for node in self.lookup_selection(slots):
                 slot = node['id']
-                if node.get('kind', 'router') in STARTABLE and self.status(slot) == status:
+                if node.get('kind', 'router') in STARTABLE and self.status(slot) == status and not self.package_busy(slot):
                     operation(slot)
 
     def start(self, slot=None):
@@ -960,6 +1353,10 @@ class Lab:
                 if kind not in STARTABLE:
                     continue
                 key = node['id']
+                if self.package_busy(key):
+                    if slot is not None:
+                        raise RequestError('Дождитесь окончания установки пакетов', 409)
+                    continue
                 if self.status(key) not in ('stopped', 'error'):
                     continue
                 run = self.runs[key] = RouterRun(kind=kind)
@@ -1073,10 +1470,10 @@ class Lab:
             for kind in ('serial', 'qmp'):
                 self.path(slot, kind).unlink(missing_ok=True)
             (port,) = self.fabric.call(self.fabric.listen(slot, [1]))
-            command = self.qemu_command(node, disk, '768', 'virtio')
+            command = self.qemu_command(node, disk, memory=768, disk_bus='virtio')
             command.extend([
                 '-netdev', f'socket,id=net1,connect=127.0.0.1:{port}',
-                '-device', self.nic('nic1', 'net1', self.mac(slot, 1), 9),
+                '-device', self.device_arg(self.nic('nic1', 'net1', self.mac(slot, 1), 9)),
             ])
             command.extend(self.linux_boot_data(node))
             if not self.launch_qemu(slot, run, command, 'Загрузка Debian'):
@@ -1127,11 +1524,11 @@ class Lab:
         volume = {'driver': 'vvfat', 'dir': str(seed), 'label': 'CIDATA', 'node-name': 'seed', 'read-only': True}
         return ['-blockdev', json.dumps(volume), '-device', 'virtio-blk-pci,drive=seed,addr=0xa']
 
-    def qemu_command(self, node, disk, memory='256', disk_bus='ide'):
+    def qemu_command(self, node, disk, *, memory, vcpus=1, disk_bus='ide', accel='tcg'):
         slot = node['id']
         return [
-            'qemu-system-x86_64', '-name', node['name'], '-machine', 'pc,accel=tcg', '-cpu', 'max',
-            '-smp', '1', '-m', memory, '-display', 'none', '-monitor', 'none',
+            'qemu-system-x86_64', '-name', node['name'], '-machine', f'pc,accel={accel}', '-cpu', 'max',
+            '-smp', str(vcpus), '-m', str(memory), '-display', 'none', '-monitor', 'none',
             '-qmp', f'unix:{self.path(slot, "qmp")},server=on,wait=off',
             '-serial', f'unix:{self.path(slot, "serial")},server=on,wait=off',
             '-drive', f'file={disk},format=qcow2,if={disk_bus}', '-boot', 'order=c',
@@ -1168,6 +1565,7 @@ class Lab:
             if run.cancelled.is_set():
                 return
             release = node.get('routeros_version', DEFAULT_VERSION)
+            legacy = release.startswith('6.')
             if not ready.exists() and temporary.is_file() and overlay.is_file():
                 temporary.replace(ready)
             if ready.exists():
@@ -1187,18 +1585,26 @@ class Lab:
                 subprocess.run(['qemu-img', 'create', '-q', '-f', 'qcow2', '-F', 'raw',
                                 '-b', str(image), str(disk)], check=True, timeout=30)
 
-            for kind in ('serial', 'qmp'):
+            for kind in ('serial', 'qmp', 'ssh-known-hosts'):
                 self.path(slot, kind).unlink(missing_ok=True)
-            ports = self.fabric.call(self.fabric.listen(slot, node['ports']))
-            command = self.qemu_command(node, disk)
-            for port, listener in zip(node['ports'], ports):
+            listeners = self.fabric.call(self.fabric.listen(slot, node['ports']))
+            nics = {f'ether{port}': self.chr_data_nic(node, port) for port in node['ports']}
+            nics['lab-mgmt'] = self.nic('nicmgmt', 'netmgmt', self.mac(slot, node['management']), 20)
+            extended = any(port > CHR_ROOT_PORTS for port in node['ports'])
+            command = self.qemu_command(node, disk, memory=node.get('memory_mib', CHR_MEMORY_MIB[0]),
+                                        vcpus=node.get('vcpus', CHR_VCPUS[0]), accel='kvm:tcg')
+            if extended:
+                # Both bridges stay at fixed locations, including with a sparse list of ports.
+                for index in range(2):
+                    command.extend(['-device', f'pci-bridge,id=data-pci{index + 1},bus=pci.0,addr=0x{26 + index:x},'
+                                               f'chassis_nr={index + 1},shpc=off'])
+            for port, listener in zip(node['ports'], listeners):
                 command.extend(['-netdev', f'socket,id=net{port},connect=127.0.0.1:{listener}',
-                                '-device', self.nic(f'nic{port}', f'net{port}', self.data_mac(node, port),
-                                                    8 + port)])
-            rules, forwards = self.forward_options(slot)
+                                '-device', self.device_arg(nics[f'ether{port}'])])
+            rules, forwards, remote_forwards = self.forward_options(slot)
             command.extend([
                 '-netdev', f'user,id=netmgmt,restrict=on,net=10.77.0.0/24,{rules}',
-                '-device', self.nic('nicmgmt', 'netmgmt', self.mac(slot, node['management']), 20),
+                '-device', self.device_arg(nics['lab-mgmt']),
             ])
             process = self.launch_qemu(slot, run, command, 'Загрузка RouterOS')
             if process is None:
@@ -1207,23 +1613,41 @@ class Lab:
             self.wake_carrier.set()
 
             hardware = self.path(slot, 'hardware.json')
-            configured = json.loads(hardware.read_text()) if hardware.is_file() else None
+            configured = json.loads(hardware.read_text()) if hardware.is_file() else {}
+            if not isinstance(configured, dict):
+                configured = {}
             wanted = {'ports': node['ports'], 'management': node['management']}
+            ports_changed = any(configured.get(key) != value for key, value in wanted.items())
             fresh = not ready.exists()
             script = node.get('script', '')
-            if fresh or configured != wanted or script.strip():
+            fingerprint = None
+            try:
+                if legacy:
+                    run.remote_error = 'SSH-диагностика и API панели доступны для RouterOS 7.'
+                elif not shutil.which('ssh'):
+                    raise OSError('ssh unavailable')
+                else:
+                    public_key = self.diagnostic_public_key()
+                    fingerprint = hashlib.sha256(public_key.encode()).hexdigest()
+            except RUNTIME_ERRORS:
+                run.remote_error = 'Для SSH-диагностики нужен клиент OpenSSH и ключ панели.'
+            remote_configured = fingerprint is not None and not fresh and configured.get('remote_key') == fingerprint
+            needs_console = fresh or ports_changed or extended or bool(script.strip())
+            remote_pending = fingerprint is not None and not remote_configured
+            if needs_console or remote_pending:
                 password = secrets.token_hex(12) if fresh else ready.read_text().strip()
                 current_password = '' if fresh else password
                 with self.lock:
-                    run.phase = 'Настройка портов и служб RouterOS'
+                    run.phase = 'Настройка портов и служб RouterOS' if needs_console else 'Настройка SSH и RouterOS API на CHR'
                 try:
-                    with RouterConsole(self.path(slot, 'serial'), current_password) as console:
+                    with RouterConsole(self.path(slot, 'serial'), current_password,
+                                       login_timeout=480 if needs_console else 60, legacy=legacy) as console:
                         if run.cancelled.is_set():
                             return
-                        if fresh or configured != wanted:
-                            data_ports = {port: self.data_mac(node, port) for port in node['ports']}
-                            management_mac = self.mac(slot, node['management'])
-                            console.configure_ports(data_ports, management_mac)
+                        if fresh or ports_changed or extended:
+                            interfaces = self.detect_chr_interfaces(slot, run, console, nics, extended)
+                        if fresh or ports_changed:
+                            console.configure_ports(interfaces)
                             if fresh:
                                 config = ASSET / 'configs' / node['config'] if node.get('config') else None
                                 console.provision(node['name'], config, password)
@@ -1235,27 +1659,66 @@ class Lab:
                                     temporary.replace(ready)
                             else:
                                 console.enable_management()
+                            if remote_configured:
+                                wanted['remote_key'] = fingerprint
                             write_json(hardware, wanted)
-                        if script.strip():
+                        if remote_pending:
+                            diagnostic_password = secrets.token_hex(24)
                             with self.lock:
-                                run.phase = 'Выполнение скрипта запуска'
+                                run.phase = 'Настройка SSH и RouterOS API на CHR'
                             try:
-                                console.import_script(script.rstrip() + '\n', 'lab-start.rsc')
+                                console.enable_remote_management(public_key, diagnostic_password)
+                                wanted['remote_key'] = fingerprint
+                                write_json(hardware, wanted)
+                                remote_configured = True
                             except (OSError, RuntimeError) as exc:
+                                sanitized = str(exc).replace(diagnostic_password, '***').replace(password, '***')
+                                print(f'{node["name"]}: SSH/API: {sanitized}', flush=True)
+                                run.remote_error = 'Не удалось настроить SSH и RouterOS API. Проверьте консоль CHR.'
+                        if script.strip():
+                            try:
+                                parts = script_parts(script)
+                                for index, (line, part) in enumerate(parts, 1):
+                                    if run.cancelled.is_set():
+                                        return
+                                    with self.lock:
+                                        run.phase = (f'Выполнение скрипта запуска ({index}/{len(parts)})'
+                                                     if len(parts) > 1 else 'Выполнение скрипта запуска')
+                                    try:
+                                        console.import_script(part, 'lab-start.rsc')
+                                    except (OSError, RuntimeError) as exc:
+                                        if len(parts) > 1:
+                                            raise RuntimeError(f'Часть {index} из {len(parts)}, строка {line}: {exc}') from exc
+                                        raise
+                            except (OSError, RuntimeError, RscError) as exc:
                                 run.script_error = f'Скрипт запуска не выполнен: {exc}'
                 except (OSError, RuntimeError) as exc:
                     sanitized = str(exc).replace(password, '***')
-                    run.management_error = f'{run.phase}: {sanitized}'
-                    run.webfig_disabled = True
-                    print(f'{node["name"]}: {run.management_error}', flush=True)
+                    print(f'{node["name"]}: {run.phase}: {sanitized}', flush=True)
+                    if needs_console:
+                        run.management_error = f'{run.phase}: {sanitized}'
+                        run.webfig_disabled = True
+                    if remote_pending and not remote_configured:
+                        run.remote_error = 'Не удалось настроить SSH и RouterOS API. Проверьте консоль CHR.'
 
             if process.poll() is not None:
                 raise RuntimeError(f'Процесс QEMU завершился с кодом {process.returncode}')
+            try:
+                run.acceleration = 'KVM' if qmp(self.path(slot, 'qmp'), 'query-kvm')['enabled'] else 'TCG'
+            except RUNTIME_ERRORS:
+                pass
             try:
                 self.fabric.call(self.fabric.open_web_ports(slot, self.bind or '0.0.0.0', forwards))
             except OSError as exc:
                 run.management_error = f'Не удалось открыть TCP-порты управления: {exc}'
                 run.webfig_disabled = True
+            if remote_configured:
+                try:
+                    self.fabric.call(self.fabric.open_web_ports(slot, self.bind or '0.0.0.0', remote_forwards))
+                    run.remote_management = True
+                except OSError as exc:
+                    print(f'{node["name"]}: SSH/API: {exc}', flush=True)
+                    run.remote_error = 'Не удалось открыть TCP-порты SSH и RouterOS API.'
             with self.lock:
                 if not run.cancelled.is_set():
                     # CHR remains usable through its serial console if a web service is unavailable.
@@ -1299,9 +1762,58 @@ class Lab:
         index = 128 + port if port == node['management'] else port
         return self.mac(node['id'], index)
 
+    def chr_data_nic(self, node, port):
+        bus, address = 'pci.0', 8 + port
+        if port > CHR_ROOT_PORTS:
+            bridge, offset = divmod(port - CHR_ROOT_PORTS - 1, CHR_PORTS_PER_BRIDGE)
+            bus, address = f'data-pci{bridge + 1}', offset + 1
+        return self.nic(f'nic{port}', f'net{port}', self.data_mac(node, port), address, bus=bus)
+
+    def detect_chr_interfaces(self, slot, run, console, nics, extended):
+        interfaces = {name: nic['mac'] for name, nic in nics.items()}
+        missing = console.wait_for_ports(interfaces, 6 if extended else 100)
+        if extended:
+            for _ in range(3):
+                if not missing:
+                    break
+                self.reconnect_chr_nics(slot, run, nics, missing)
+                missing = console.wait_for_ports(interfaces, 10)
+        if missing:
+            raise RuntimeError(f'{slot}: CHR не обнаружил порты: {", ".join(missing)}')
+        return interfaces
+
+    def reconnect_chr_nics(self, slot, run, nics, missing):
+        path = self.path(slot, 'qmp')
+        devices = [nics[name] for name in missing]
+        identifiers = {nic['id'] for nic in devices}
+        print(f'{slot}: Повторное подключение адаптеров CHR: {", ".join(missing)}', flush=True)
+        if run.cancelled.is_set():
+            raise RuntimeError('Подготовка CHR отменена')
+        for nic in devices:
+            qmp(path, 'device_del', {'id': nic['id']})
+        self.wait_for(run, lambda: not identifiers.intersection(
+            item['name'] for item in qmp(path, 'qom-list', {'path': '/machine/peripheral'})),
+            12, 'отключения адаптеров CHR')
+        for nic in devices:
+            qmp(path, 'device_add', nic)
+        with self.lock:
+            for name in missing:
+                if name.startswith('ether'):
+                    self.carriers.pop((slot, int(name.removeprefix('ether'))), None)
+            self.wake_carrier.set()
+
     @staticmethod
-    def nic(name, network, mac, address):
-        return f'virtio-net-pci,id={name},netdev={network},mac={mac},addr=0x{address:x},romfile='
+    def nic(name, network, mac, address, *, bus='pci.0'):
+        nic = {'driver': 'virtio-net-pci', 'id': name, 'netdev': network, 'mac': mac,
+               'bus': bus, 'addr': f'0x{address:x}', 'romfile': ''}
+        # A single-vCPU CHR can run out of MSI-X vectors with many virtio NICs on the PCI bridges.
+        if bus != 'pci.0':
+            nic['vectors'] = 0
+        return nic
+
+    @staticmethod
+    def device_arg(device):
+        return ','.join([device['driver'], *(f'{name}={value}' for name, value in device.items() if name != 'driver')])
 
     def wait_for(self, run, predicate, timeout, description):
         deadline = time.monotonic() + timeout
@@ -1336,6 +1848,10 @@ class Lab:
                 self.lookup(slot)
             targets = self.runs.items() if slot is None else [(slot, self.runs.get(slot))]
             for key, run in targets:
+                if self.package_busy(key) and not self.closing.is_set():
+                    if slot is not None:
+                        raise RequestError('Дождитесь окончания установки пакетов', 409)
+                    continue
                 if run is None or self.status(key) in ('stopped', 'error', 'stopping'):
                     continue
                 status = run.status
@@ -1380,6 +1896,7 @@ class Lab:
         self.closing.set()
         self.wake_carrier.set()
         self.stop()
+        self.package_worker.shutdown(wait=True, cancel_futures=True)
         self.work.shutdown(wait=True)
         for process in list(self.children):
             try:
@@ -1420,14 +1937,14 @@ class Handler(BaseHTTPRequestHandler):
     def json_reply(self, data, status=200):
         self.reply(json.dumps(data, ensure_ascii=False).encode(), 'application/json; charset=utf-8', status)
 
-    def read_json(self):
+    def read_json(self, limit=32768):
         if self.headers.get_content_type() != 'application/json':
             raise RequestError('Ожидается application/json', 415)
         if self.headers.get('Sec-Fetch-Site') == 'cross-site':
             raise RequestError('Запрос с другого сайта отклонён', 403)
         try:
             size = int(self.headers.get('Content-Length', '0'))
-            if not 0 < size <= 32768:
+            if not 0 < size <= limit:
                 raise ValueError()
             data = json.loads(self.rfile.read(size))
             if not isinstance(data, dict):
@@ -1516,15 +2033,69 @@ class Handler(BaseHTTPRequestHandler):
                 return
         raise RequestError('Операция не найдена', 404)
 
+    def upload_chr_image(self, lab, query):
+        if self.headers.get('Sec-Fetch-Site') == 'cross-site':
+            raise RequestError('Запрос с другого сайта отклонён', 403)
+        if self.headers.get_content_type() != 'application/octet-stream':
+            raise RequestError('Выберите файл образа .img или .zip', 415)
+        options = parse_qs(query)
+        version = options.get('version', [''])[0]
+        format_name = options.get('format', [''])[0]
+        expected = options.get('sha256', [''])[0].lower()
+        if not valid_version(version) or format_name not in ('img', 'zip'):
+            raise RequestError('Укажите версию RouterOS и файл .img или .zip')
+        try:
+            length = int(self.headers.get('Content-Length', '0'))
+        except ValueError:
+            length = 0
+        if not 0 < length <= (MAX_IMAGE if format_name == 'img' else MAX_ZIP):
+            raise RequestError('Некорректный размер файла образа CHR', 413)
+        self.connection.settimeout(45)
+        with tempfile.TemporaryDirectory(dir=lab.chr.root, prefix='.image-upload-') as scratch:
+            source = Path(scratch) / 'upload'
+            with source.open('wb') as file:
+                while length:
+                    chunk = self.rfile.read(min(length, 1024**2))
+                    if not chunk:
+                        raise RequestError('Передача файла образа прервана')
+                    file.write(chunk)
+                    length -= len(chunk)
+            self.json_reply(lab.chr.import_image(version, source, format_name, expected), 201)
+
     def dispatch(self, method):
         path = urlsplit(self.path).path
         lab = self.server.lab
         try:
+            capture = re.fullmatch(r'/api/links/([A-Za-z0-9-]{1,48})/capture', path)
+            if method == 'GET' and capture:
+                if self.headers.get('Sec-Fetch-Site') == 'cross-site':
+                    raise RequestError('Запрос с другого сайта отклонён', 403)
+                data = lab.download_capture(capture[1])
+                self.send_headers(len(data), 'application/vnd.tcpdump.pcap',
+                                  attachment=f'cable-{capture[1]}.pcap')
+                self.wfile.write(data)
+                return
             if path == '/api/lab/archive' or path == '/api/configurations' or path.startswith('/api/configurations/'):
                 self.archive_request(lab, path, method)
                 return
             if method == 'GET' and path == '/api/chr':
                 self.json_reply(lab.chr.snapshot())
+                return
+            if method == 'POST' and path == '/api/chr/upload':
+                self.upload_chr_image(lab, urlsplit(self.path).query)
+                return
+            package = re.fullmatch(r'/api/chr/([A-Za-z0-9.]+)/packages(?:/([a-z0-9-]+))?', path)
+            image = re.fullmatch(r'/api/chr/([A-Za-z0-9.]+)/image', path)
+            node = re.fullmatch(r'/api/nodes/(\d+)(?:/(start|stop|credentials|console|settings|terminal|diagnostics|packages|image|rsc))?', path)
+            if method == 'GET' and image:
+                self.json_reply(lab.chr.image_checksum(image[1]))
+                return
+            if method == 'GET' and package and not package[2]:
+                self.json_reply(lab.chr.packages(package[1]))
+                return
+            if method == 'GET' and node and node[2] == 'packages':
+                inventory = parse_qs(urlsplit(self.path).query).get('inventory') == ['1']
+                self.json_reply(lab.router_packages(int(node[1]), inventory))
                 return
             changelog = re.fullmatch(r'/api/chr/([A-Za-z0-9.]+)/changelog', path)
             if method == 'GET' and changelog:
@@ -1541,7 +2112,9 @@ class Handler(BaseHTTPRequestHandler):
                 file = ASSET / 'ui' / files[path]
                 self.reply(file.read_bytes(), mimetypes.guess_type(file)[0])
                 return
-            data = self.read_json()
+            payload_limit = 12 * MAX_RSC + 32768 if node and node[2] == 'rsc' else (
+                6 * MAX_RSC + 32768 if node and node[2] == 'settings' else 32768)
+            data = self.read_json(payload_limit)
             translation = re.fullmatch(r'/api/chr/([A-Za-z0-9.]+)/changelog/translation', path)
             if method == 'POST' and translation:
                 self.json_reply(lab.chr.changelog_translation(translation[1], data.get('language')))
@@ -1555,7 +2128,24 @@ class Handler(BaseHTTPRequestHandler):
             if method == 'POST' and path == '/api/chr/default':
                 self.json_reply(lab.chr.set_default(data.get('version')))
                 return
-            node = re.fullmatch(r'/api/nodes/(\d+)(?:/(start|stop|credentials|console|settings|terminal))?', path)
+            pause = re.fullmatch(r'/api/chr/([A-Za-z0-9.]+)/downloads/pause', path)
+            if method == 'POST' and pause:
+                self.json_reply(lab.chr.pause_download(pause[1]))
+                return
+            discard = re.fullmatch(r'/api/chr/([A-Za-z0-9.]+)/downloads', path)
+            if method == 'DELETE' and discard:
+                self.json_reply(lab.chr.discard_download(discard[1]))
+                return
+            if method == 'DELETE' and image:
+                self.json_reply(lab.delete_chr_image(image[1]))
+                return
+            if package:
+                if method == 'POST' and not package[2]:
+                    self.json_reply(lab.chr.enqueue_packages(package[1], data.get('packages')), 202)
+                    return
+                if method == 'DELETE' and package[2]:
+                    self.json_reply(lab.delete_chr_package(*package.groups()))
+                    return
             link = re.fullmatch(r'/api/links/([A-Za-z0-9-]+)', path)
             action = re.fullmatch(r'/api/lab/(start|stop)', path)
             if method == 'POST' and path == '/api/nodes':
@@ -1574,6 +2164,10 @@ class Handler(BaseHTTPRequestHandler):
                 getattr(lab, action[1])()
             elif method == 'DELETE' and link:
                 lab.update_link(link[1], delete=True)
+            elif method == 'PATCH' and link:
+                lab.set_link_state(link[1], data.get('enabled'))
+            elif method == 'POST' and capture:
+                lab.control_capture(capture[1], data.get('action'))
             elif node:
                 slot = int(node[1])
                 if method in ('POST', 'DELETE') and node[2] == 'console':
@@ -1581,6 +2175,18 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 if method == 'POST' and node[2] == 'terminal':
                     self.json_reply(lab.pc_command(slot, data.get('command')))
+                    return
+                if method == 'POST' and node[2] == 'diagnostics':
+                    self.json_reply(lab.router_diagnostics(slot, data.get('command')))
+                    return
+                if method == 'POST' and node[2] == 'packages':
+                    self.json_reply(lab.install_packages(slot, data.get('packages'), data.get('reboot')), 202)
+                    return
+                if method == 'POST' and node[2] == 'image':
+                    self.json_reply(lab.change_chr_image(slot, data.get('version'), data.get('confirmed')))
+                    return
+                if method == 'POST' and node[2] == 'rsc':
+                    self.json_reply(lab.preview_rsc(slot, data))
                     return
                 if method == 'PATCH' and node[2] == 'settings':
                     lab.edit_node(slot, data)
@@ -1600,7 +2206,7 @@ class Handler(BaseHTTPRequestHandler):
             self.json_reply(lab.snapshot())
         except (RequestError, CatalogError) as exc:
             self.json_reply({'error': str(exc)}, exc.status)
-        except ArchiveError as exc:
+        except (ArchiveError, RscError) as exc:
             self.json_reply({'error': str(exc)}, 400)
         except (BrokenPipeError, ConnectionResetError):
             return

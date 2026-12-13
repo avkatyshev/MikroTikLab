@@ -1,0 +1,17 @@
+{
+  "title": "Интернет через CHR",
+  "next_id": 5,
+  "nodes": [
+    {"id": 1, "name": "CHR1", "kind": "router", "x": 480, "y": 250, "ports": [1, 2], "management": 55,
+      "script": ":if ([:len [/ip dhcp-client find interface=ether1]] = 0) do={ /ip dhcp-client add interface=ether1 disabled=no } else={ /ip dhcp-client enable [/ip dhcp-client find interface=ether1] }\n:if ([:len [/ip address find address=192.0.2.1/24 interface=ether2]] = 0) do={ /ip address add address=192.0.2.1/24 interface=ether2 }\n:if ([:len [/ip firewall nat find chain=srcnat out-interface=ether1 action=masquerade]] = 0) do={ /ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade }\n"},
+    {"id": 2, "name": "NAT1", "kind": "nat", "x": 240, "y": 250, "ports": [1]},
+    {"id": 3, "name": "SW1", "kind": "switch", "x": 720, "y": 250, "ports": [1, 2]},
+    {"id": 4, "name": "PC1", "kind": "pc", "x": 960, "y": 250, "ports": [1],
+      "network": {"mode": "static", "address": "192.0.2.10/24", "gateway": "192.0.2.1", "dns": "1.1.1.1"}}
+  ],
+  "links": [
+    {"id": "example-wan", "a": [2, 1], "b": [1, 1]},
+    {"id": "example-lan", "a": [1, 2], "b": [3, 1]},
+    {"id": "example-pc", "a": [3, 2], "b": [4, 1]}
+  ]
+}
