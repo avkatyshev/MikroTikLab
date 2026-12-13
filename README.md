@@ -13,6 +13,27 @@ MikroTik Lab — стенд для сборки и проверки тополо
 - **Сохранение сценариев.** Сохраняйте схему, скрипты и диски CHR и Linux-ПК во внутренний каталог или в переносимый ZIP. В каталоге есть папки, список устройств и предварительный просмотр схемы.
 - **Языки панели.** Русский, английский и латышский. Язык меняется кнопкой с глобусом.
 
+## Скриншоты v3 r3
+
+[![Топология с CHR, коммутатором, облаком NAT и тестовым ПК](screenshots/v3-r3/01-topology.jpg)](screenshots/v3-r3/01-topology.jpg)
+
+[Все 37 скриншотов из видеодемонстрации](screenshots/v3-r3/)
+
+<details>
+<summary>Устройства, диагностика и конфигурации</summary>
+
+| Добавление CHR | Каталог RouterOS и пакеты |
+| --- | --- |
+| [![Выбор версии RouterOS, портов, RAM и vCPU при добавлении CHR](screenshots/v3-r3/05-add-chr.jpg)](screenshots/v3-r3/05-add-chr.jpg) | [![Вкладка дополнительных пакетов в карточке версии RouterOS](screenshots/v3-r3/11-routeros-packages.jpg)](screenshots/v3-r3/11-routeros-packages.jpg) |
+| **Адаптация скрипта запуска** | **Захват кадров** |
+| [![Сравнение исходного экспорта RouterOS и адаптированного скрипта](screenshots/v3-r3/14-rsc-diff.jpg)](screenshots/v3-r3/14-rsc-diff.jpg) | [![Счётчик кадров и кнопка выгрузки PCAP на выбранном кабеле](screenshots/v3-r3/26-capture-pcap.jpg)](screenshots/v3-r3/26-capture-pcap.jpg) |
+| **WebFig** | **WinBox** |
+| [![Настройки запущенного CHR в WebFig](screenshots/v3-r3/19-webfig.jpg)](screenshots/v3-r3/19-webfig.jpg) | [![Подключение WinBox к Demo-CHR](screenshots/v3-r3/20-winbox.jpg)](screenshots/v3-r3/20-winbox.jpg) |
+| **Терминал тестового ПК** | **Каталог конфигураций** |
+| [![Проверка связи с CHR командой ping в терминале тестового ПК](screenshots/v3-r3/24-pc-ping.jpg)](screenshots/v3-r3/24-pc-ping.jpg) | [![Дерево папок, описание устройств и предпросмотр сохранённой схемы](screenshots/v3-r3/30-configuration-preview.jpg)](screenshots/v3-r3/30-configuration-preview.jpg) |
+
+</details>
+
 ## Быстрый запуск в VMware
 
 1. Скачайте `MikroTik-Lab-Public-v3-r3.zip` из папки выпуска на Google Диске. Там же находятся файл SHA‑256 и видеодемонстрация. Инструкция входит в ZIP.
