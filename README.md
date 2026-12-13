@@ -2,7 +2,7 @@
 
 MikroTik Lab — стенд для сборки и проверки топологий RouterOS в браузере. Веб-панель работает в Linux, а роутеры CHR запускаются в QEMU. Доступны готовая ВМ для VMware Workstation и установка из исходников на Debian или Ubuntu.
 
-[MikroTik Lab v3 r3 — ZIP, SHA‑256 и видеодемонстрация](https://github.com/avkatyshev/MikroTikLab/releases/tag/v3-r3) · [Что изменилось в выпуске](CHANGELOG.md)
+[Выпуск v3 r3 на Google Диске](https://drive.google.com/drive/folders/1MxC5gMtqmBtK2ehDhB7I_fVGH5SjJri1) · [ZIP](https://drive.google.com/file/d/1mCaEnexxGbUCa13EMVCN5GJOFENryOSK/view?usp=drivesdk) · [SHA‑256](https://drive.google.com/file/d/1cxe1U-7ISWbZnrZ_Lh9BuJeaL6jRIR3v/view?usp=drivesdk) · [Видеодемонстрация](https://drive.google.com/file/d/1QDvWOnLkGYURT6hf99_aN3DyRCrkLo7W/view?usp=drivesdk) · [Что изменилось в выпуске](CHANGELOG.md)
 
 ## Что умеет стенд
 
@@ -15,7 +15,7 @@ MikroTik Lab — стенд для сборки и проверки тополо
 
 ## Быстрый запуск в VMware
 
-1. Скачайте `MikroTik-Lab-Public-v3-r3.zip` со страницы выпуска. Там же находятся файл SHA‑256 и видеодемонстрация. Инструкция входит в ZIP.
+1. Скачайте `MikroTik-Lab-Public-v3-r3.zip` из папки выпуска на Google Диске. Там же находятся файл SHA‑256 и видеодемонстрация. Инструкция входит в ZIP.
 2. Распакуйте архив и откройте `MikroTik-Lab-Public.vmx` в VMware Workstation. Файл `MikroTik-Lab-Public.vmdk` должен лежать рядом. Если VMware спросит, выберите **I copied it**.
 3. Запустите ВМ. В консоли задайте пароль для пользователя `lab`, затем войдите под этим пользователем и выполните `lab-web-url`. Откройте показанный адрес в браузере на хосте.
 4. На пустой схеме добавьте CHR и нужные устройства через **+ Устройство**, соедините их порты и запустите роутер. После запуска откройте его карточку или консоль QEMU.
