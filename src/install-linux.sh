@@ -3,8 +3,9 @@ set -eu
 
 usage() {
     cat <<'EOF'
-Usage: sudo sh src/install-linux.sh [--bind IPv4] [--port PORT] [--preset empty|example]
+Usage: sudo sh install-linux.sh [--from-github] [--bind IPv4] [--port PORT] [--preset empty|example]
 
+Use --from-github to install the current main branch of avkatyshev/MikroTikLab.
 Defaults for a fresh installation: 127.0.0.1, 8088, empty.
 An existing native installation keeps the saved state and any options you omit.
 EOF
@@ -15,9 +16,11 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 bind=''
 port=''
 preset=''
+from_github=0
 while [ "$#" -gt 0 ]; do
     case "$1" in
         -h|--help) usage; exit 0 ;;
+        --from-github) from_github=1; shift ;;
         --bind|--port|--preset)
             if [ "$#" -lt 2 ] || [ -z "$2" ]; then fail "An argument is required for $1."; fi
             case "$1" in
@@ -107,16 +110,20 @@ case "$preset" in empty|example) ;; *) fail 'Choose --preset empty or --preset e
 case "$bind" in ''|*[!0-9.]*) fail 'Choose an IPv4 address with --bind.' ;; esac
 case "$port" in ''|*[!0-9]*) fail 'Choose a TCP port with --port.' ;; esac
 
-cd "$source_dir"
 set -- lab.py archive_store.py fabric.py routeros.py serial_console.py ui/index.html ui/app.js \
     ui/style.css ui/favicon.svg ui/vendor/xterm.js ui/vendor/xterm.css ui/vendor/xterm.LICENSE
 case "$preset" in
     empty) topology=topology.json ;;
     example) topology=example-topology.json ;;
 esac
-for asset in "$@" "$topology"; do
-    if [ ! -f "$asset" ] || [ -L "$asset" ]; then fail "Installation file is missing: $asset"; fi
-done
+check_source_files() {
+    for asset in "$@"; do
+        if [ ! -f "$source_dir/$asset" ] || [ -L "$source_dir/$asset" ]; then
+            fail "Installation file is missing: $asset"
+        fi
+    done
+}
+if [ "$from_github" -eq 0 ]; then check_source_files "$@" "$topology"; fi
 
 needs_profile=0
 if [ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ] \
@@ -129,33 +136,6 @@ apt-get update
 # Word splitting is intentional for the fixed package list.
 # shellcheck disable=SC2086
 DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $dependencies
-
-python3 -I - "$bind" "$port" "$topology" "$@" <<'PY'
-import ipaddress
-import json
-import sys
-from pathlib import Path
-
-bind, port, seed, *assets = sys.argv[1:]
-try:
-    ipaddress.IPv4Address(bind)
-    number = int(port)
-    router_ports = (18000, 18400, 18800, 19000, 19400, 19800, 20000, 20400, 20800, 21000, 21400, 21800)
-    if not 1024 <= number <= 65535 or any(start < number <= start + 254 for start in router_ports):
-        sys.exit('Choose a panel port between 1024 and 65535 outside the CHR management ports.')
-    graph = json.loads(Path(seed).read_bytes())
-    if not isinstance(graph, dict) or set(('nodes', 'links', 'next_id')) - graph.keys():
-        sys.exit('Invalid seed topology.')
-    for filename in assets:
-        if filename.endswith('.py'):
-            compile(Path(filename).read_bytes(), filename, 'exec')
-except (SyntaxError, ValueError) as error:
-    sys.exit(str(error))
-PY
-
-if [ -z "$entry" ]; then
-    useradd --system --user-group --home-dir "$state" --no-create-home --shell /usr/sbin/nologin "$account"
-fi
 
 umask 077
 work=$(mktemp -d /opt/.mikrotik-native.XXXXXXXX)
@@ -216,6 +196,46 @@ finalize() {
 trap finalize EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+
+if [ "$from_github" -eq 1 ]; then
+    printf '%s\n' 'Downloading MikroTik Lab from GitHub (main branch).'
+    curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 10 --max-time 120 \
+        'https://codeload.github.com/avkatyshev/MikroTikLab/tar.gz/refs/heads/main' -o "$work/source.tar.gz"
+    source_dir="$work/source"
+    mkdir "$source_dir"
+    printf 'MikroTikLab-main/src/%s\n' "$@" "$topology" > "$work/source-files"
+    tar -xzf "$work/source.tar.gz" -C "$source_dir" --strip-components=2 \
+        --no-same-owner --no-same-permissions --no-recursion -T "$work/source-files"
+    check_source_files "$@" "$topology"
+fi
+
+cd "$source_dir"
+python3 -I - "$bind" "$port" "$topology" "$@" <<'PY'
+import ipaddress
+import json
+import sys
+from pathlib import Path
+
+bind, port, seed, *assets = sys.argv[1:]
+try:
+    ipaddress.IPv4Address(bind)
+    number = int(port)
+    router_ports = (18000, 18400, 18800, 19000, 19400, 19800, 20000, 20400, 20800, 21000, 21400, 21800)
+    if not 1024 <= number <= 65535 or any(start < number <= start + 254 for start in router_ports):
+        sys.exit('Choose a panel port between 1024 and 65535 outside the CHR management ports.')
+    graph = json.loads(Path(seed).read_bytes())
+    if not isinstance(graph, dict) or set(('nodes', 'links', 'next_id')) - graph.keys():
+        sys.exit('Invalid seed topology.')
+    for filename in assets:
+        if filename.endswith('.py'):
+            compile(Path(filename).read_bytes(), filename, 'exec')
+except (SyntaxError, ValueError) as error:
+    sys.exit(str(error))
+PY
+
+if [ -z "$entry" ]; then
+    useradd --system --user-group --home-dir "$state" --no-create-home --shell /usr/sbin/nologin "$account"
+fi
 
 install -d -m 0755 "$work/app" "$work/app/ui" "$work/app/ui/vendor"
 for asset in "$@"; do install -m 0644 "$asset" "$work/app/$asset"; done
