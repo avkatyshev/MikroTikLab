@@ -24,32 +24,28 @@ MikroTik Lab — стенд для сборки и проверки тополо
 
 Рекомендуемая среда — Debian 13 или Ubuntu 24.04 LTS на `amd64` с systemd. Подойдёт Linux на физическом ПК или в виртуальной машине, в том числе в Proxmox VE. Для виртуальной машины выделите от 2 vCPU, 4 ГиБ RAM и место для образов и дисков устройств.
 
-Если `curl` ещё не установлен, добавьте его вместе с корневыми сертификатами.
+Скопируйте весь блок в терминал Debian или Ubuntu. Команда при необходимости установит `curl` и корневые сертификаты, скачает установщик из ветки `main` на GitHub и запустит его.
 
 ```bash
-sudo apt-get update && sudo apt-get install -y --no-install-recommends ca-certificates curl
+sudo sh -eu -s -- <<'INSTALL'
+if ! command -v curl >/dev/null 2>&1 || [ ! -s /etc/ssl/certs/ca-certificates.crt ]; then
+  apt-get update
+  DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates curl
+fi
+installer=$(mktemp)
+trap 'rm -f -- "$installer"' EXIT
+curl -q -fsSL --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 10 --max-time 120 \
+  https://raw.githubusercontent.com/avkatyshev/MikroTikLab/main/src/install-linux.sh -o "$installer"
+sh "$installer" --from-github "$@"
+INSTALL
 ```
 
-Установите стенд из ветки `main` на GitHub одной командой.
+Установщик добавит QEMU, Python, клиент OpenSSH и сетевые утилиты из репозиториев дистрибутива, затем запустит и включит службу `mikrotik-lab-web.service`. По умолчанию открывается пустой стенд по адресу `http://127.0.0.1:8088/`. Если вы уже вошли как `root`, выполните этот же блок без `sudo`.
+
+Для старта с примером и доступа по IP виртуальной машины замените первую строку блока.
 
 ```bash
-(
-  set -e
-  installer=$(mktemp)
-  trap 'rm -f -- "$installer"' EXIT
-  curl -fsSL --proto '=https' --proto-redir '=https' \
-    https://raw.githubusercontent.com/avkatyshev/MikroTikLab/main/src/install-linux.sh \
-    -o "$installer"
-  sudo sh "$installer" --from-github
-)
-```
-
-Установщик добавит зависимости из репозиториев дистрибутива и включит службу `mikrotik-lab-web.service`. По умолчанию открывается пустой стенд по адресу `http://127.0.0.1:8088/`.
-
-Для старта с примером и доступа по IP виртуальной машины замените последнюю строку с `sudo` в команде установки.
-
-```bash
-sudo sh "$installer" --from-github --bind 192.168.10.50 --port 8088 --preset example
+sudo sh -eu -s -- --bind 192.168.10.50 --port 8088 --preset example <<'INSTALL'
 ```
 
 Укажите IPv4, назначенный вашей системе. Панель не требует входа, поэтому используйте адрес доверенной сети. Для удалённого доступа к панели с настройкой по умолчанию откройте SSH-туннель `ssh -N -L 8088:127.0.0.1:8088 user@linux-host` и перейдите на `http://127.0.0.1:8088/` в своём браузере.

@@ -130,7 +130,7 @@ if [ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ] \
         && [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" = 1 ]; then
     needs_profile=1
 fi
-dependencies='ca-certificates curl iproute2 iputils-ping kmod mount openssh-client passwd python3 qemu-system-x86 qemu-utils traceroute util-linux'
+dependencies='ca-certificates curl gzip iproute2 iputils-ping kmod mount openssh-client passwd python3 qemu-system-x86 qemu-utils tar traceroute util-linux'
 if [ "$needs_profile" -eq 1 ]; then dependencies="$dependencies apparmor"; fi
 apt-get update
 # Word splitting is intentional for the fixed package list.
@@ -199,7 +199,7 @@ trap 'exit 143' TERM
 
 if [ "$from_github" -eq 1 ]; then
     printf '%s\n' 'Downloading MikroTik Lab from GitHub (main branch).'
-    curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 10 --max-time 120 \
+    curl -q -fsSL --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 10 --max-time 120 \
         'https://codeload.github.com/avkatyshev/MikroTikLab/tar.gz/refs/heads/main' -o "$work/source.tar.gz"
     source_dir="$work/source"
     mkdir "$source_dir"
