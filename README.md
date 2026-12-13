@@ -24,29 +24,15 @@ MikroTik Lab — стенд для сборки и проверки тополо
 
 Рекомендуемая среда — Debian 13 или Ubuntu 24.04 LTS на `amd64` с systemd. Подойдёт Linux на физическом ПК или в виртуальной машине, в том числе в Proxmox VE. Для виртуальной машины выделите от 2 vCPU, 4 ГиБ RAM и место для образов и дисков устройств.
 
-Скопируйте весь блок в терминал Debian или Ubuntu. Команда при необходимости установит `curl` и корневые сертификаты, скачает установщик из ветки `main` на GitHub и запустит его.
+Если `curl` уже установлен, выполните в терминале одну команду.
 
 ```bash
-sudo sh -eu -s -- <<'INSTALL'
-if ! command -v curl >/dev/null 2>&1 || [ ! -s /etc/ssl/certs/ca-certificates.crt ]; then
-  apt-get update
-  DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates curl
-fi
-installer=$(mktemp)
-trap 'rm -f -- "$installer"' EXIT
-curl -q -fsSL --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 10 --max-time 120 \
-  https://raw.githubusercontent.com/avkatyshev/MikroTikLab/main/src/install-linux.sh -o "$installer"
-sh "$installer" --from-github "$@"
-INSTALL
+curl -fsSL https://raw.githubusercontent.com/avkatyshev/MikroTikLab/main/src/install-linux.sh | sudo sh -s -- --from-github
 ```
 
-Установщик добавит QEMU, Python, клиент OpenSSH и сетевые утилиты из репозиториев дистрибутива, затем запустит и включит службу `mikrotik-lab-web.service`. По умолчанию открывается пустой стенд по адресу `http://127.0.0.1:8088/`. Если вы уже вошли как `root`, выполните этот же блок без `sudo`.
+Установщик добавит QEMU, Python, клиент OpenSSH и сетевые утилиты из репозиториев дистрибутива, затем запустит и включит службу `mikrotik-lab-web.service`. По умолчанию открывается пустой стенд по адресу `http://127.0.0.1:8088/`. Если вы уже вошли как `root`, выполните команду без `sudo`.
 
-Для старта с примером и доступа по IP виртуальной машины замените первую строку блока.
-
-```bash
-sudo sh -eu -s -- --bind 192.168.10.50 --port 8088 --preset example <<'INSTALL'
-```
+Для старта с примером и доступа по IP виртуальной машины добавьте в конец команды `--bind 192.168.10.50 --port 8088 --preset example`.
 
 Укажите IPv4, назначенный вашей системе. Панель не требует входа, поэтому используйте адрес доверенной сети. Для удалённого доступа к панели с настройкой по умолчанию откройте SSH-туннель `ssh -N -L 8088:127.0.0.1:8088 user@linux-host` и перейдите на `http://127.0.0.1:8088/` в своём браузере.
 
