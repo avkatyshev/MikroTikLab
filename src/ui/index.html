@@ -52,6 +52,7 @@
     <div class="top-actions">
       <button id="open-chr-catalog" class="button secondary"><svg><use href="#i-archive"></use></svg>Каталог RouterOS</button>
       <button id="configurations" class="button secondary" disabled><svg><use href="#i-archive"></use></svg>Конфигурации</button>
+      <button id="open-services" class="button secondary" type="button" aria-haspopup="dialog" aria-controls="services-dialog"><svg><use href="#i-network"></use></svg>MCP</button>
       <button id="stop-all" class="button secondary" disabled><svg><use href="#i-stop"></use></svg>Остановить все</button>
       <button id="start-all" class="button primary" disabled><svg><use href="#i-play"></use></svg>Запустить все</button>
       <details class="language-picker" id="interface-language">
@@ -65,10 +66,14 @@
     </div>
   </header>
 
-  <main class="workspace">
+  <main class="workspace" id="workspace">
     <aside id="inventory" class="inventory" aria-label="Устройства">
       <div class="inventory-heading"><h2>Устройства</h2><span id="node-count" class="count">0</span></div>
       <ul id="inventory-list" class="device-list"></ul>
+      <section id="inventory-summary" class="inventory-summary" aria-labelledby="inventory-summary-title" hidden>
+        <h3 id="inventory-summary-title">Сводка стенда</h3>
+        <div id="inventory-summary-content"></div>
+      </section>
     </aside>
 
     <section class="canvas" aria-labelledby="canvas-title">
@@ -88,6 +93,7 @@
         <button id="add-node" class="button light" aria-haspopup="dialog" aria-controls="equipment-picker" aria-expanded="false" disabled><svg aria-hidden="true"><use href="#i-plus"></use></svg>Устройство</button>
       </div>
       <div class="canvas-map">
+        <div id="role-legend" class="role-legend" aria-label="Роли устройств" hidden></div>
         <div id="rsc-topology-pick" class="rsc-topology-pick" hidden>
           <span>Выберите CHR на схеме</span><button id="rsc-pick-cancel" class="button light" type="button">Отмена</button>
         </div>
@@ -169,11 +175,103 @@
   </section>
   <div id="node-menu" class="node-menu" popover="manual" role="menu" aria-label="Действия устройства"></div>
 
+  <dialog id="services-dialog" aria-labelledby="services-title">
+    <header class="services-title">
+      <span class="detail-icon"><svg><use href="#i-network"></use></svg></span>
+      <div><h2 id="services-title">Сервис MCP</h2><p>Подключения клиентов к лабораторному стенду</p></div>
+      <div class="services-actions">
+        <label class="mcp-toggle"><input id="mcp-enabled" type="checkbox" disabled>Встроенный MCP включён</label>
+        <form method="dialog"><button class="button light" autofocus>Закрыть</button></form>
+      </div>
+    </header>
+    <p class="form-note" id="mcp-status" role="status"></p>
+    <div class="services-workspace">
+      <nav class="mcp-navigation" aria-label="Сервис MCP">
+        <button type="button" class="mcp-nav-button" data-mcp-panel="mcp-connection" aria-controls="mcp-connection" aria-current="page">Подключение и права</button>
+        <button type="button" class="mcp-nav-button" data-mcp-panel="mcp-tools" aria-controls="mcp-tools"><span>Инструменты MCP</span><span class="chr-badge" id="mcp-tool-total" aria-hidden="true"></span></button>
+        <button type="button" class="mcp-nav-button" data-mcp-panel="mcp-fleet" aria-controls="mcp-fleet">CHR на стенде</button>
+        <button type="button" class="mcp-nav-button" data-mcp-panel="mcp-journal" aria-controls="mcp-journal">Журнал проверок</button>
+      </nav>
+      <div class="mcp-panels">
+        <div class="mcp-connection" id="mcp-connection">
+        <section class="mcp-card" id="mcp-builtin">
+          <div class="mcp-card-title"><h2>Встроенный сервер</h2><span id="mcp-builtin-state" class="chr-badge"></span></div>
+          <div class="mcp-flow"><span>MCP-клиент</span><span aria-hidden="true">→</span><span>MikroTik Lab</span></div>
+          <label for="mcp-http-url">Streamable HTTP</label>
+          <div class="access-field"><input id="mcp-http-url" type="text" readonly translate="no">
+            <button type="button" class="button light copy-icon" data-mcp-copy="mcp-http-url" aria-label="Копировать адрес"><svg><use href="#i-copy"></use></svg></button>
+          </div>
+          <label class="mcp-toggle"><input id="mcp-legacy" type="checkbox" disabled>HTTP + SSE для старых клиентов</label>
+          <div class="access-field" id="mcp-sse-field" hidden><input id="mcp-sse-url" type="text" readonly aria-label="Адрес HTTP + SSE" translate="no">
+            <button type="button" class="button light copy-icon" data-mcp-copy="mcp-sse-url" aria-label="Копировать адрес"><svg><use href="#i-copy"></use></svg></button>
+          </div>
+          <button type="button" id="mcp-check-builtin" class="button light" disabled><svg><use href="#i-refresh"></use></svg>Проверить встроенный сервер</button>
+          <p id="mcp-result-builtin" class="mcp-result" aria-live="polite"></p>
+        </section>
+        <section class="mcp-card" id="mcp-access">
+          <div class="mcp-card-title"><h2>Токен и права</h2><button type="button" id="mcp-rotate" class="button light" disabled><svg><use href="#i-refresh"></use></svg><span>Выпустить токен</span></button></div>
+          <p class="form-note" id="mcp-token-status"></p>
+          <div class="mcp-token" id="mcp-token" hidden>
+            <label for="mcp-new-token">Новый Bearer-токен</label>
+            <div class="access-field"><input id="mcp-new-token" type="text" readonly autocomplete="off" spellcheck="false" translate="no">
+              <button type="button" class="button light copy-icon" data-mcp-copy="mcp-new-token" aria-label="Копировать токен"><svg><use href="#i-copy"></use></svg></button>
+            </div>
+            <p class="form-note">Скопируйте токен сейчас. Повторно его посмотреть нельзя.</p>
+            <button type="button" id="mcp-hide-token" class="button light">Скрыть токен</button>
+          </div>
+          <p id="mcp-read-scope" class="mcp-read-scope"><svg><use href="#i-check"></use></svg>Чтение топологии и диагностика RouterOS</p>
+          <label class="mcp-toggle"><input id="mcp-power" type="checkbox" disabled>Запуск и остановка устройств</label>
+          <label class="mcp-toggle"><input id="mcp-links" type="checkbox" disabled>Управление кабелями и захватом пакетов</label>
+          <label class="mcp-toggle"><input id="mcp-chr-write" type="checkbox" disabled>Изменение настроек RouterOS</label>
+          <label class="mcp-toggle"><input id="mcp-archives" type="checkbox" disabled>Сохранение и восстановление архивов стенда</label>
+        </section>
+        </div>
+        <section class="mcp-card" id="mcp-tools" hidden>
+          <div class="mcp-tools-head">
+            <h2>Инструменты MCP</h2>
+            <div class="mcp-tool-filters">
+              <input id="mcp-tool-search" type="search" placeholder="Поиск по команде или описанию" aria-label="Поиск по команде или описанию">
+              <select id="mcp-tool-group" aria-label="Группа инструментов"></select>
+              <span id="mcp-tool-count" class="form-note" aria-live="polite"></span>
+            </div>
+          </div>
+          <div class="mcp-tool-scroll" tabindex="0" role="region" aria-label="Инструменты MCP">
+            <p class="form-note" id="mcp-tools-empty" hidden>Инструменты не найдены.</p>
+            <ul id="mcp-tool-list" class="mcp-tool-list"></ul>
+          </div>
+        </section>
+        <section class="mcp-card" id="mcp-fleet" hidden>
+          <div class="mcp-tools-head"><h2>CHR на стенде</h2></div>
+          <div class="mcp-fleet-scroll" tabindex="0" role="region" aria-label="CHR на стенде">
+            <p class="form-note" id="mcp-fleet-empty">В топологии пока нет CHR.</p>
+            <table id="mcp-fleet-table" hidden>
+              <thead><tr><th>Устройство</th><th>RouterOS</th><th>Состояние</th><th>SSH</th><th>HTTP</th></tr></thead>
+              <tbody id="mcp-fleet-rows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="mcp-card" id="mcp-journal" hidden>
+          <h2>Журнал проверок</h2>
+          <p class="form-note" id="mcp-empty-journal">Проверок пока нет.</p>
+          <table id="mcp-journal-table" hidden>
+            <thead><tr><th>Время</th><th>Сервер</th><th>Результат</th></tr></thead>
+            <tbody id="mcp-journal-rows"></tbody>
+          </table>
+          <div class="mcp-pager" id="mcp-journal-pager" hidden>
+            <button type="button" class="button light" data-mcp-page="-1" aria-label="Предыдущая страница">‹</button>
+            <span class="form-note" aria-live="polite"></span>
+            <button type="button" class="button light" data-mcp-page="1" aria-label="Следующая страница">›</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
   <footer class="statusbar">
     <span><i class="status-dot running"></i><span id="running-count">0 из 0</span> запущено</span>
     <span id="link-count">Соединений: 0</span>
     <span id="server-status" role="status">Соединение с сервером…</span>
-    <span id="lab-version" class="lab-version" title="Версия стенда" translate="no">v3 r3</span>
+    <span id="lab-version" class="lab-version" title="Версия стенда" translate="no">v3 r4</span>
   </footer>
 
   <dialog id="new-device">
@@ -194,6 +292,7 @@
       <label>Комментарий
         <textarea id="new-comment" class="device-comment-input" name="comment" rows="3" maxlength="500"></textarea>
       </label>
+      <label id="new-role-field" hidden>Роль<select id="new-role"></select></label>
       <label id="new-ports-field">Количество портов
         <input id="new-ports" name="ports" type="number" min="1" max="54" value="3" required>
       </label>
@@ -218,6 +317,7 @@
     <header class="chr-catalog-header">
       <div><h2 id="chr-catalog-title">Каталог RouterOS CHR</h2><p>Образы в стенде и версии, доступные на сайте MikroTik</p></div>
       <div class="chr-header-actions">
+        <button id="choose-chr-image" class="button confirm" type="button" hidden disabled>Выбрать для CHR</button>
         <button id="open-chr-upload" class="button light" type="button">Добавить из файла…</button>
         <form method="dialog"><button class="button light">Закрыть</button></form>
       </div>
@@ -387,6 +487,7 @@
         <label>Комментарий
           <textarea id="settings-comment-input" class="device-comment-input" rows="3" maxlength="500"></textarea>
         </label>
+        <label id="settings-role-field" hidden>Роль<select id="settings-role"></select></label>
       </div>
       <fieldset id="settings-ports" hidden>
         <legend>Интерфейсы</legend>
@@ -406,6 +507,18 @@
         <button id="open-rsc-from-script" class="button light" type="button" hidden>Адаптировать экспорт .rsc</button>
         <button id="cancel-settings" type="button" class="button light">Отмена</button>
         <button type="submit" class="button confirm">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="role-assignment" aria-labelledby="role-assignment-title">
+    <form id="role-assignment-form">
+      <h2 id="role-assignment-title">Назначить роль</h2>
+      <p class="form-note" id="role-assignment-devices"></p>
+      <label>Роль<select id="role-assignment-select"></select></label>
+      <p class="form-error" id="role-assignment-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="button light" id="role-assignment-cancel">Отмена</button>
+        <button type="submit" class="button confirm" id="role-assignment-submit">Назначить</button>
       </div>
     </form>
   </dialog>

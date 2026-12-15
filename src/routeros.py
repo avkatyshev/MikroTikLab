@@ -1,12 +1,13 @@
 from concurrent.futures import ThreadPoolExecutor
+from base64 import b64encode
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from difflib import SequenceMatcher
 import hashlib
 import io
-from ipaddress import ip_address
+from ipaddress import IPv4Network, ip_address, ip_network
 from html.parser import HTMLParser
-from http.client import HTTPException
+from http.client import HTTPConnection, HTTPException
 import json
 import os
 from pathlib import Path
@@ -44,12 +45,182 @@ DIAGNOSTIC_COMMANDS = {
     'interfaces': '/interface/print without-paging',
     'addresses': '/ip/address/print without-paging',
     'routes': '/ip/route/print without-paging',
+    'ipv6-addresses': '/ipv6/address/print without-paging',
+    'ipv6-routes': '/ipv6/route/print without-paging',
+    'bridge-ports': '/interface/bridge/port/print without-paging',
+    'bridge-vlans': '/interface/bridge/vlan/print without-paging',
+    'vlans': '/interface/vlan/print without-paging',
     'ospf': '/routing/ospf/neighbor/print without-paging',
     'bgp': '/routing/bgp/session/print without-paging',
     'ldp': '/mpls/ldp/neighbor/print without-paging',
+    'mpls': '/mpls/forwarding-table/print without-paging',
+    'vpls': '/interface/vpls/print without-paging',
+    'vrf': '/ip/vrf/print without-paging',
+    'vpnv4': '/routing/route/print without-paging where afi=vpnv4',
+    'dhcp-leases': '/ip/dhcp-server/lease/print without-paging',
+    'firewall-counters': '/ip/firewall/filter/print stats without-paging',
     'packages': '/system/package/print terse without-paging',
 }
 DIAGNOSTIC_OUTPUT_LIMIT = 64 * 1024
+MANAGEMENT_SUBNET = IPv4Network('10.77.0.0/24')
+ROUTER_VIEWS = {
+    'identity': ('system/identity', 'name'),
+    'system': ('system/resource', 'version board-name architecture-name uptime cpu-load free-memory total-memory'),
+    'clock': ('system/clock', 'time date time-zone-name gmt-offset'),
+    'packages': ('system/package', 'name version disabled scheduled'),
+    'interfaces': ('interface', 'name type running disabled mtu actual-mtu mac-address rx-byte tx-byte'),
+    'ethernet': ('interface/ethernet', 'name running disabled mtu mac-address orig-mac-address speed full-duplex'),
+    'interface-lists': ('interface/list', 'name include exclude'),
+    'interface-list-members': ('interface/list/member', 'list interface dynamic'),
+    'bridges': ('interface/bridge', 'name running disabled protocol-mode vlan-filtering mtu'),
+    'bridge-ports': ('interface/bridge/port', 'bridge interface pvid frame-types ingress-filtering inactive disabled'),
+    'bridge-vlans': ('interface/bridge/vlan', 'bridge vlan-ids tagged untagged current-tagged current-untagged'),
+    'bridge-hosts': ('interface/bridge/host', 'bridge on-interface mac-address vid dynamic local'),
+    'vlans': ('interface/vlan', 'name interface vlan-id mtu running disabled'),
+    'ipv4-addresses': ('ip/address', 'address network interface actual-interface dynamic disabled invalid'),
+    'ipv6-addresses': ('ipv6/address', 'address interface advertise dynamic disabled invalid'),
+    'ipv4-neighbors': ('ip/arp', 'address mac-address interface status dynamic disabled'),
+    'ipv6-neighbors': ('ipv6/neighbor', 'address mac-address interface status router'),
+    'neighbors': ('ip/neighbor', 'interface address address6 mac-address identity platform version'),
+    'static-routes': ('ip/route', 'dst-address gateway routing-table distance static active disabled dynamic'),
+    'ipv6-routes': ('ipv6/route', 'dst-address gateway routing-table distance active disabled'),
+    'routing-tables': ('routing/table', 'name fib disabled'),
+    'routing-rules': ('routing/rule', 'src-address dst-address interface routing-mark action table disabled'),
+    'ospf': ('routing/ospf/neighbor', 'router-id address state interface instance area state-changes'),
+    'bgp': ('routing/bgp/session', 'name remote.address remote.as local.role established uptime prefix-count'),
+    'ldp': ('mpls/ldp/neighbor', 'transport lsr-id neighbor local-transport operational on-interface'),
+    'vpls': ('interface/vpls', 'name peer running disabled dynamic pw-type'),
+    'vrf': ('ip/vrf', 'name interfaces'),
+    'dhcp-servers': ('ip/dhcp-server', 'name interface address-pool lease-time disabled invalid'),
+    'dhcp-clients': ('ip/dhcp-client', 'interface status address gateway disabled add-default-route'),
+    'dhcp-leases': ('ip/dhcp-server/lease', 'address mac-address host-name server status expires-after dynamic'),
+    'dhcp-networks': ('ip/dhcp-server/network', 'address gateway dns-server domain netmask'),
+    'dhcpv6-clients': ('ipv6/dhcp-client', 'interface status request pool-name prefix disabled'),
+    'dhcpv6-bindings': ('ipv6/dhcp-server/binding', 'address duid server status expires-after dynamic'),
+    'ip-pools': ('ip/pool', 'name ranges next-pool'),
+    'dns': ('ip/dns', 'servers dynamic-servers allow-remote-requests cache-size cache-used'),
+    'dns-records': ('ip/dns/static', 'name type address cname ttl disabled'),
+    'firewall-ipv4': ('ip/firewall/filter', 'chain action protocol src-address dst-address in-interface out-interface packets bytes disabled'),
+    'firewall-ipv6': ('ipv6/firewall/filter', 'chain action protocol src-address dst-address in-interface out-interface packets bytes disabled'),
+    'nat': ('ip/firewall/nat', 'chain action protocol src-address dst-address to-addresses to-ports packets bytes disabled'),
+    'mangle': ('ip/firewall/mangle', 'chain action protocol src-address dst-address packets bytes disabled'),
+    'firewall-address-lists': ('ip/firewall/address-list', 'list address timeout dynamic disabled'),
+    'queues': ('queue/simple', 'name target parent max-limit limit-at rate queued-packets dropped disabled'),
+    'queue-trees': ('queue/tree', 'name parent packet-mark max-limit rate dropped disabled'),
+    'ntp': ('system/ntp/client', 'enabled mode status synced-server system-offset'),
+    'ntp-servers': ('system/ntp/client/servers', 'address resolved-address min-poll max-poll iburst'),
+    'vrrp': ('interface/vrrp', 'name interface vrid priority interval running disabled'),
+    'interface-bonding': ('interface/bonding', 'name slaves mode link-monitoring running disabled'),
+    'wireguard-interfaces': ('interface/wireguard', 'name listen-port mtu public-key running disabled'),
+    'wireguard-peers': ('interface/wireguard/peers',
+                        'interface public-key allowed-address endpoint-address endpoint-port persistent-keepalive '
+                        'last-handshake rx tx disabled'),
+    'ipsec-sessions': ('ip/ipsec/active-peers', 'local-address remote-address state side uptime ph2-total'),
+    'ipsec-profiles': ('ip/ipsec/profile', 'name enc-algorithm hash-algorithm dh-group nat-traversal default'),
+    'ipsec-proposals': ('ip/ipsec/proposal', 'name auth-algorithms enc-algorithms pfs-group lifetime disabled'),
+    'ipsec-peers': ('ip/ipsec/peer', 'name address local-address profile exchange-mode passive responder disabled'),
+    'ipsec-identities': ('ip/ipsec/identity', 'peer auth-method certificate remote-certificate match-by generate-policy disabled'),
+    'ipsec-policies': ('ip/ipsec/policy', 'peer src-address dst-address proposal tunnel action template ph2-state disabled'),
+    'ipsec-associations': ('ip/ipsec/installed-sa', 'src-address dst-address spi state auth-algorithm enc-algorithm current-bytes'),
+    'ppp-profiles': ('ppp/profile', 'name local-address remote-address use-encryption only-one change-tcp-mss'),
+    'ppp-accounts': ('ppp/secret', 'name service profile local-address remote-address disabled'),
+    'ppp-sessions': ('ppp/active', 'name service caller-id address uptime encoding'),
+    'pppoe-servers': ('interface/pppoe-server/server', 'service-name interface default-profile authentication disabled'),
+    'pppoe-clients': ('interface/pppoe-client', 'name interface service-name profile add-default-route disabled running'),
+    'certificates': ('certificate', 'name common-name issuer fingerprint expires-after trusted'),
+    'radius-clients': ('radius', 'address service protocol authentication-port accounting-port timeout disabled'),
+    'login-aaa': ('user/aaa', 'use-radius accounting default-group exclude-groups'),
+    'ppp-aaa': ('ppp/aaa', 'use-radius accounting interim-update'),
+    'logging-rules': ('system/logging', 'topics action prefix disabled'),
+    'logging-actions': ('system/logging/action', 'name target memory-lines memory-stop-on-full'),
+    'log-topics': ('log', 'time topics'),
+}
+# The first tuple contains the fields that identify a record and the second contains
+# the other values accepted by this MCP tool. Paths and fields are server-defined.
+ROUTER_RECORDS = {
+    'bridge': ('interface/bridge', ('name',), ('protocol-mode',)),
+    'bridge-port': ('interface/bridge/port', ('bridge', 'port'), ('pvid',)),
+    'vlan': ('interface/vlan', ('name',), ('port', 'vlan-id')),
+    'routing-table': ('routing/table', ('name',), ('fib',)),
+    'static-route': ('ip/route', ('dst-address', 'routing-table'), ('gateway', 'distance')),
+    'ipv6-address': ('ipv6/address', ('address', 'port'), ('advertise',)),
+    'ipv6-static-route': ('ipv6/route', ('dst-address', 'routing-table'), ('gateway', 'distance')),
+    'dns-a': ('ip/dns/static', ('name', 'type'), ('address',)),
+    'dns-aaaa': ('ip/dns/static', ('name', 'type'), ('address',)),
+    'dns-cname': ('ip/dns/static', ('name', 'type'), ('cname',)),
+    'dhcp-pool': ('ip/pool', ('name',), ('ranges',)),
+    'dhcp-network': ('ip/dhcp-server/network', ('address',), ('gateway', 'dns-server')),
+    'dhcp-server': ('ip/dhcp-server', ('name',), ('port', 'address-pool')),
+    'ntp-server': ('system/ntp/client/servers', ('address',), ()),
+    'vrrp': ('interface/vrrp', ('name',), ('port', 'vrid', 'priority')),
+    'simple-queue': ('queue/simple', ('name',), ('target', 'max-limit', 'disabled')),
+    'firewall-address': ('ip/firewall/address-list', ('list', 'address'), ('comment', 'disabled')),
+    'logging-memory-rule': ('system/logging', ('topics', 'action', 'prefix'), ('disabled',)),
+    'wireguard-interface': ('interface/wireguard', ('name',), ('listen-port', 'mtu')),
+    'wireguard-peer': ('interface/wireguard/peers', ('interface', 'public-key'),
+                       ('allowed-address', 'endpoint-address', 'endpoint-port', 'persistent-keepalive')),
+    'wireguard-address': ('ip/address', ('address',), ('interface',)),
+    'ipsec-profile': ('ip/ipsec/profile', ('name',), ('enc-algorithm', 'hash-algorithm', 'dh-group', 'nat-traversal')),
+    'ipsec-proposal': ('ip/ipsec/proposal', ('name',), ('auth-algorithms', 'enc-algorithms', 'pfs-group', 'lifetime')),
+    'ipsec-peer': ('ip/ipsec/peer', ('name',), ('address', 'local-address', 'profile', 'exchange-mode', 'passive', 'disabled')),
+    'ipsec-identity': ('ip/ipsec/identity', ('peer',), ('auth-method', 'certificate', 'remote-certificate', 'match-by',
+                                                         'generate-policy', 'disabled')),
+    'ipsec-policy': ('ip/ipsec/policy', ('src-address', 'dst-address'), ('peer', 'proposal', 'tunnel', 'action', 'disabled')),
+    'ppp-profile': ('ppp/profile', ('name',), ('local-address', 'remote-address', 'use-encryption', 'only-one')),
+    'pppoe-server': ('interface/pppoe-server/server', ('service-name', 'port'),
+                    ('default-profile', 'authentication', 'disabled')),
+}
+ROUTER_UPDATE_RECORDS = frozenset({
+    'bridge', 'bridge-port', 'vlan', 'static-route', 'ipv6-address', 'ipv6-static-route',
+    'dns-a', 'dns-aaaa', 'dns-cname', 'dhcp-pool', 'dhcp-network', 'dhcp-server', 'vrrp',
+    'wireguard-interface', 'wireguard-peer', 'ipsec-profile', 'ipsec-proposal',
+    'ipsec-peer', 'ppp-profile', 'pppoe-server', 'simple-queue', 'firewall-address',
+})
+# Each of these tables has a complete writable projection without credential fields.
+DNS_RECREATE_FIELDS = ('ttl', 'match-subdomain', 'address-list', 'regexp', 'comment', 'disabled')
+ROUTER_RECREATE_FIELDS = {
+    'dns-a': DNS_RECREATE_FIELDS, 'dns-aaaa': DNS_RECREATE_FIELDS, 'dns-cname': DNS_RECREATE_FIELDS,
+    'dhcp-pool': ('next-pool', 'comment'),
+    'ipsec-proposal': ('disabled', 'comment'),
+}
+ROUTER_CONFIG_VIEWS = {
+    'identity': 'name',
+    'ethernet': 'name disabled mtu orig-mac-address',
+    'interface-lists': 'name include exclude',
+    'interface-list-members': 'list interface dynamic',
+    'bridges': 'name disabled protocol-mode vlan-filtering mtu',
+    'bridge-ports': 'bridge interface pvid frame-types ingress-filtering disabled',
+    'bridge-vlans': 'bridge vlan-ids tagged untagged dynamic',
+    'vlans': 'name interface vlan-id mtu disabled',
+    'ipv4-addresses': 'address network interface disabled dynamic',
+    'ipv6-addresses': 'address interface disabled advertise dynamic',
+    'static-routes': 'dst-address gateway routing-table distance disabled static',
+    'ipv6-routes': 'dst-address gateway routing-table distance disabled static',
+    'routing-tables': 'name fib disabled',
+    'routing-rules': 'src-address dst-address interface routing-mark action table disabled',
+    'vrf': 'name interfaces',
+    'dhcp-servers': 'name interface address-pool lease-time disabled',
+    'dhcp-networks': 'address gateway dns-server domain netmask',
+    'ip-pools': 'name ranges next-pool',
+    'dns': 'servers allow-remote-requests cache-size',
+    'dns-records': 'name type address cname ttl disabled dynamic',
+    'firewall-ipv4': 'chain action protocol src-address dst-address in-interface out-interface disabled dynamic',
+    'firewall-ipv6': 'chain action protocol src-address dst-address in-interface out-interface disabled dynamic',
+    'nat': 'chain action protocol src-address dst-address to-addresses to-ports disabled dynamic',
+    'mangle': 'chain action protocol src-address dst-address disabled dynamic',
+    'ntp-servers': 'address min-poll max-poll iburst',
+    'vrrp': 'name interface vrid priority interval disabled',
+    'wireguard-interfaces': 'name listen-port mtu public-key disabled',
+    'wireguard-peers': 'interface public-key allowed-address endpoint-address endpoint-port persistent-keepalive disabled',
+    'ipsec-profiles': 'name enc-algorithm hash-algorithm dh-group nat-traversal',
+    'ipsec-proposals': 'name auth-algorithms enc-algorithms pfs-group lifetime disabled',
+    'ipsec-peers': 'name address local-address profile exchange-mode passive disabled',
+    'ipsec-identities': 'peer auth-method certificate remote-certificate match-by generate-policy disabled dynamic',
+    'ipsec-policies': 'peer src-address dst-address proposal tunnel action template disabled dynamic',
+    'ppp-profiles': 'name local-address remote-address use-encryption only-one change-tcp-mss',
+    'ppp-accounts': 'name service profile local-address remote-address disabled',
+    'pppoe-servers': 'service-name interface default-profile authentication disabled',
+}
 CHUNK_SIZE = 256 * 1024
 MAX_IMAGE = 256 * 1024**2
 MAX_ZIP = 160 * 1024**2
@@ -1033,6 +1204,487 @@ def ssh_diagnostic(port, key, known_hosts, command):
         'truncated': truncated,
         'exitCode': code,
     }
+
+
+class RouterRest:
+    """Typed operations over the guest's private management link."""
+
+    def __init__(self, port, password):
+        self.port = port
+        auth = b64encode(f'admin:{password}'.encode()).decode('ascii')
+        self.headers = {'Authorization': f'Basic {auth}', 'Content-Type': 'application/json'}
+
+    def request(self, method, path, body=None, *, timeout=5):
+        conn = HTTPConnection('127.0.0.1', self.port, timeout=timeout)
+        try:
+            conn.request(method, path, json.dumps(body) if body is not None else None, self.headers)
+            with conn.getresponse() as response:
+                if not 200 <= response.status < 300:
+                    raise RuntimeError(f'RouterOS REST API: HTTP {response.status}')
+                data = response.read(DIAGNOSTIC_OUTPUT_LIMIT + 1)
+                if len(data) > DIAGNOSTIC_OUTPUT_LIMIT:
+                    raise RuntimeError('Слишком большой ответ RouterOS REST API')
+                return json.loads(data) if data else None
+        finally:
+            conn.close()
+
+    def view(self, name, limit, offset):
+        path, projection = ROUTER_VIEWS[name]
+        rows = self.view_rows(path, projection)
+        return {'view': name, 'rows': rows[offset:offset + limit], 'total': len(rows), 'offset': offset,
+                'hasMore': offset + limit < len(rows)}
+
+    def view_rows(self, path, projection, *, clip=True):
+        fields = projection.split()
+        data = self.request('GET', f'/rest/{path}?{urlencode({".proplist": ",".join(fields)})}')
+        rows = [data] if isinstance(data, dict) else data
+        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+            raise RuntimeError('RouterOS не вернул данные для выбранного представления')
+        items = []
+        for row in rows:
+            items.append({key: value[:512] if clip and isinstance(value, str) else value for key in fields
+                          if isinstance(value := row.get(key), (str, bool, int, float))})
+        return items
+
+    def command_rows(self, path, arguments, fields):
+        data = self.request('POST', f'/rest/{path}', {**arguments, '.proplist': ','.join(fields)})
+        rows = [data] if isinstance(data, dict) else data
+        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+            raise RuntimeError('RouterOS не подтвердил результат диагностики')
+        return [{key: value[:512] if isinstance(value, str) else value for key in fields
+                 if isinstance(value := row.get(key), (str, bool, int, float))} for row in rows]
+
+    def probe(self, address, trace):
+        if trace:
+            fields = ('hop', 'address', 'status', 'loss', 'sent', 'last', 'avg', 'best', 'worst')
+            rows = self.command_rows('tool/traceroute', {'address': str(address), 'count': 1, 'duration': '3s',
+                                                         'max-hops': 12, 'use-dns': False}, fields)
+            rows = [{'hop': index, **row} for index, row in enumerate(rows, 1)]
+        else:
+            fields = ('seq', 'host', 'status', 'time', 'ttl', 'sent', 'received', 'packet-loss', 'min-rtt', 'avg-rtt', 'max-rtt')
+            rows = self.command_rows('ping', {'address': str(address), 'count': 3, 'interval': '300ms'}, fields)
+        return {'address': str(address), 'rows': rows}
+
+    def route_lookup(self, address, table):
+        rows = self.view_rows('routing/route', 'dst-address routing-table active gateway immediate-gw distance')
+        best, matches = -1, []
+        for row in rows:
+            if row.get('routing-table') != table or row.get('active') not in ('true', True):
+                continue
+            try:
+                prefix = ip_network(row['dst-address'])
+            except (KeyError, ValueError):
+                continue
+            if prefix.prefixlen >= best and address in prefix:
+                if prefix.prefixlen > best:
+                    matches = []
+                    best = prefix.prefixlen
+                matches.append(row)
+        return {'address': str(address), 'table': table, 'routes': matches}
+
+    def port_traffic(self, mac):
+        interface = self.ethernet(mac)['name']
+        fields = ('name', 'rx-bits-per-second', 'tx-bits-per-second', 'rx-packets-per-second', 'tx-packets-per-second')
+        return {'interface': interface, 'rows': self.command_rows('interface/monitor-traffic',
+                                                                 {'interface': interface, 'once': ''}, fields)}
+
+    def manage_certificate(self, name, action):
+        endpoint = '/rest/certificate'
+
+        def find():
+            records = [row for row in self.view_rows('certificate', '.id name common-name fingerprint trusted trust-store')
+                       if row.get('name') == name]
+            if len(records) > 1:
+                raise RuntimeError('Имя сертификата неоднозначно')
+            return records[0] if records else None
+
+        certificate = find()
+        if action == 'issue':
+            if certificate is None:
+                self.request('PUT', endpoint, {'name': name, 'common-name': name, 'key-size': 2048,
+                                               'days-valid': 365, 'key-usage': 'key-cert-sign,crl-sign', 'trusted': False})
+                certificate = find()
+            if not certificate or certificate.get('common-name') != name:
+                return {'conflict': True}
+            if certificate.get('fingerprint'):
+                return {'resource': 'certificate', 'certificate': certificate, 'changed': False}
+            self.request('POST', f'{endpoint}/sign', {'.id': self.record_id(certificate)}, timeout=30)
+            for _ in range(10):
+                certificate = find()
+                if certificate and certificate.get('fingerprint'):
+                    break
+                time.sleep(.5)
+            if certificate and certificate.get('trusted') in (True, 'true'):
+                self.request('POST', f'{endpoint}/set', {'.id': self.record_id(certificate), 'trusted': False})
+        elif certificate is None or not certificate.get('fingerprint'):
+            return {'conflict': True}
+        else:
+            trusted = action == 'trust'
+            current_store = set(certificate.get('trust-store', '').split(','))
+            if certificate.get('trusted') in (trusted, str(trusted).lower()) and (
+                    not trusted or current_store == {'ipsec', 'radius'}):
+                return {'resource': 'certificate', 'certificate': certificate, 'changed': False}
+            values = {'trusted': trusted}
+            if trusted:
+                values['trust-store'] = 'ipsec,radius'
+            self.request('POST', f'{endpoint}/set', {'.id': self.record_id(certificate), **values})
+        updated = find()
+        expected = action == 'trust'
+        if (not updated or not updated.get('fingerprint')
+                or updated.get('trusted') not in (expected, str(expected).lower())
+                or expected and set(updated.get('trust-store', '').split(',')) != {'ipsec', 'radius'}):
+            raise RuntimeError('RouterOS не подтвердил сертификат')
+        return {'resource': 'certificate', 'certificate': updated, 'changed': True}
+
+    def manage_radius(self, address, service, action, secret):
+        def find():
+            rows = [row for row in self.view_rows('radius', '.id address service disabled protocol')
+                    if row.get('address') == address and service in row.get('service', '').split(',')]
+            if len(rows) > 1 or rows and rows[0].get('service') != service:
+                return {'conflict': True}
+            return rows[0] if rows else None
+
+        target = find()
+        result = {'resource': 'radius-client', 'address': address, 'service': service}
+        if target and target.get('conflict'):
+            return target
+        if action == 'add':
+            if target:
+                return {'conflict': True}
+            self.request('POST', '/rest/radius/add', {'address': address, 'service': service, 'secret': secret,
+                                                     'disabled': True})
+        elif target is None:
+            return {'conflict': True} if action != 'remove' else {**result, 'changed': False}
+        elif action == 'remove':
+            if target.get('disabled') not in (True, 'true'):
+                return {'conflict': True}
+            self.request('DELETE', f'/rest/radius/{self.record_id(target)}')
+            if find() is not None:
+                raise RuntimeError('RouterOS не подтвердил удаление клиента RADIUS')
+            return {**result, 'changed': True}
+        else:
+            disabled = action == 'disable'
+            if target.get('disabled') in (disabled, str(disabled).lower()):
+                return {**result, 'disabled': disabled, 'changed': False}
+            self.request('POST', '/rest/radius/set', {'.id': self.record_id(target), 'disabled': disabled})
+        disabled = action != 'enable'
+        updated = find()
+        if not updated or updated.get('disabled') not in (disabled, str(disabled).lower()):
+            raise RuntimeError('RouterOS не подтвердил состояние клиента RADIUS')
+        return {**result, 'disabled': disabled, 'changed': True}
+
+    def set_radius_aaa(self, scope, expected, enabled):
+        path = 'user/aaa' if scope == 'login' else 'ppp/aaa'
+        current = self.view_rows(path, 'use-radius')
+        if len(current) != 1 or current[0].get('use-radius') not in (True, False, 'true', 'false'):
+            raise RuntimeError('RouterOS не вернул состояние AAA')
+        old = current[0]['use-radius'] in (True, 'true')
+        result = {'resource': 'radius-aaa', 'scope': scope, 'enabled': enabled, 'changed': old != enabled}
+        if old == enabled:
+            return result
+        if old != expected or enabled and not any(scope in row.get('service', '').split(',')
+                                                   and row.get('disabled') in (False, 'false')
+                                                   for row in self.view_rows('radius', 'service disabled')):
+            return {'conflict': True}
+        self.request('POST', f'/rest/{path}/set', {'use-radius': enabled})
+        if self.view_rows(path, 'use-radius') not in ([{'use-radius': enabled}], [{'use-radius': str(enabled).lower()}]):
+            raise RuntimeError('RouterOS не подтвердил новое состояние AAA')
+        return result
+
+    def config_snapshot(self, sections):
+        result = {}
+        for section in sections:
+            path, _ = ROUTER_VIEWS[section]
+            fields = ROUTER_CONFIG_VIEWS[section]
+            rows = self.view_rows(path, fields, clip=False)
+            result[section] = [{key: value for key, value in row.items() if key not in ('dynamic', 'static')}
+                               for row in rows if row.get('dynamic') not in (True, 'true')
+                               and ('static' not in fields.split() or row.get('static') in (True, 'true'))]
+        return {'sections': result}
+
+    @staticmethod
+    def record_id(row):
+        key = row.get('.id')
+        if not isinstance(key, str) or not re.fullmatch(r'\*[0-9A-Fa-f]+', key):
+            raise RuntimeError('RouterOS не подтвердил идентификатор записи')
+        return key
+
+    def ethernet(self, mac):
+        query = urlencode({'.proplist': '.id,name,comment,orig-mac-address', 'orig-mac-address': mac.upper()})
+        rows = self.request('GET', f'/rest/interface/ethernet?{query}')
+        if (not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict)
+                or str(rows[0].get('orig-mac-address', '')).casefold() != mac.casefold()
+                or not isinstance(rows[0].get('name'), str)):
+            raise RuntimeError('RouterOS не подтвердил интерфейс по MAC-адресу')
+        return rows[0]
+
+    def port_comment(self, mac, change=None, expected_id=None):
+        row = self.ethernet(mac)
+        name, current = row['name'], row.get('comment', '')
+        if not isinstance(current, str):
+            raise RuntimeError('RouterOS не вернул комментарий интерфейса')
+        data = {'interface': name, 'comment': current, 'recordId': self.record_id(row)}
+        if expected_id is not None and data['recordId'] != expected_id:
+            return {**data, 'conflict': True}
+        if change is None:
+            return data
+        expected, desired = change
+        if current == desired:
+            return {**data, 'changed': False}
+        if current != expected:
+            return {**data, 'conflict': True}
+        result = self.request('PATCH', f'/rest/interface/ethernet/{self.record_id(row)}', {'comment': desired})
+        if not isinstance(result, dict) or result.get('comment', '') != desired:
+            raise RuntimeError('RouterOS не подтвердил изменение комментария')
+        return {**data, 'comment': desired, 'changed': True}
+
+    def wireguard_state(self, interface, public_key, expected, disabled, dry_run):
+        endpoint = '/rest/interface/wireguard'
+        identity = {'name': interface}
+        if public_key:
+            endpoint += '/peers'
+            identity = {'interface': interface, 'public-key': public_key}
+        query = urlencode({**identity, '.proplist': '.id,disabled,' + ','.join(identity)})
+        rows = self.request('GET', f'{endpoint}?{query}')
+        if (not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict)
+                or any(rows[0].get(key) != value for key, value in identity.items())
+                or rows[0].get('disabled') not in ('true', 'false', True, False)):
+            raise RuntimeError('RouterOS не подтвердил объект WireGuard')
+        row = rows[0]
+        current = row['disabled'] in (True, 'true')
+        values = {'resource': 'wireguard-peer' if public_key else 'wireguard-interface', 'interface': interface,
+                  'before': current, 'disabled': disabled, 'dryRun': dry_run}
+        if current == disabled:
+            return {**values, 'changed': False, 'wouldChange': False}
+        if current != expected:
+            return {**values, 'conflict': True}
+        if dry_run:
+            return {**values, 'changed': False, 'wouldChange': True}
+        updated = self.request('PATCH', f'{endpoint}/{self.record_id(row)}', {'disabled': disabled})
+        if not isinstance(updated, dict) or updated.get('disabled') not in (disabled, str(disabled).lower()):
+            raise RuntimeError('RouterOS не подтвердил состояние WireGuard')
+        return {**values, 'changed': True, 'wouldChange': True}
+
+    def ppp_account_state(self, name, expected, disabled, dry_run):
+        endpoint = '/rest/ppp/secret'
+        query = urlencode({'name': name, '.proplist': '.id,name,disabled'})
+
+        def find():
+            rows = self.request('GET', f'{endpoint}?{query}')
+            if (not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict)
+                    or rows[0].get('name') != name or rows[0].get('disabled') not in ('true', 'false', True, False)):
+                raise RuntimeError('RouterOS не подтвердил учётную запись PPP')
+            return self.record_id(rows[0]), rows[0]['disabled'] in (True, 'true')
+
+        record, current = find()
+        data = {'resource': 'ppp-account', 'name': name, 'before': current, 'disabled': disabled, 'dryRun': dry_run}
+        if current == disabled:
+            return {**data, 'changed': False, 'wouldChange': False}
+        if current != expected:
+            return {**data, 'conflict': True}
+        if dry_run:
+            return {**data, 'changed': False, 'wouldChange': True}
+        # The set command returns no credentials. Verify with a projected GET afterwards.
+        self.request('POST', f'{endpoint}/set', {'.id': record, 'disabled': disabled})
+        if find() != (record, disabled):
+            raise RuntimeError('RouterOS не подтвердил состояние учётной записи PPP')
+        return {**data, 'changed': True, 'wouldChange': True}
+
+    def static_ipv4(self, mac, address, action, dry_run):
+        name = self.ethernet(mac)['name']
+        endpoint = '/rest/ip/address'
+        query = urlencode({'.proplist': '.id,address,interface,dynamic,disabled', 'address': address})
+        rows = self.request('GET', f'{endpoint}?{query}')
+        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+            raise RuntimeError('RouterOS не вернул список IPv4-адресов')
+        result = {'interface': name, 'address': address, 'action': action, 'dryRun': dry_run}
+        if rows and (len(rows) != 1 or rows[0].get('address') != address or rows[0].get('interface') != name
+                     or rows[0].get('dynamic') not in ('false', False)
+                     or action == 'add' and rows[0].get('disabled') not in ('false', False)):
+            return {**result, 'conflict': True}
+        would_change = bool(rows) if action == 'remove' else not rows
+        if dry_run or not would_change:
+            return {**result, 'changed': False, 'wouldChange': would_change}
+        if action == 'add':
+            created = self.request('PUT', endpoint, {'interface': name, 'address': address})
+            if not isinstance(created, dict) or created.get('address') != address or created.get('interface') != name:
+                raise RuntimeError('RouterOS не подтвердил добавление IPv4-адреса')
+        else:
+            self.request('DELETE', f'{endpoint}/{self.record_id(rows[0])}')
+        return {**result, 'changed': True, 'wouldChange': True}
+
+    def change_record(self, resource, action, values, dry_run, mac=None, *, expected_id=None, expect_absent=False):
+        path, keys, fields, values = self.resource_target(resource, values, mac)
+        identity = {key: values[key] for key in keys}
+        if resource == 'wireguard-address':
+            interfaces = self.view_rows('interface/wireguard', 'name')
+            if values['interface'] not in {row.get('name') for row in interfaces}:
+                return {'resource': resource, 'conflict': True}
+        projection = ','.join(('.id', *keys, *fields, 'dynamic'))
+        if resource == 'ipsec-peer':
+            projection += ',responder'
+        query = urlencode({**identity, '.proplist': projection})
+        target = f'/rest/{path}?{query}'
+        rows = self.request('GET', target)
+        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+            raise RuntimeError('RouterOS не вернул записи выбранного типа')
+        result = {'resource': resource, 'action': action, 'values': values, 'dryRun': dry_run}
+
+        if rows and (expect_absent or len(rows) != 1 or rows[0].get('dynamic') in ('true', True)
+                     or expected_id is not None and rows[0].get('.id') != expected_id
+                     or not self.record_matches(resource, rows[0], values)):
+            return {**result, 'conflict': True}
+        would_change = bool(rows) if action == 'remove' else not rows
+        if dry_run or not would_change:
+            return {**result, 'changed': False, 'wouldChange': would_change,
+                    'recordId': self.record_id(rows[0]) if rows else None}
+        if action == 'add':
+            body = values.copy()
+            if resource == 'routing-table' and body.pop('fib'):
+                body['fib'] = ''
+            if resource == 'wireguard-peer' and not body['endpoint-address']:
+                del body['endpoint-address'], body['endpoint-port']
+            self.request('PUT', f'/rest/{path}', body)
+            created = self.request('GET', target)
+            if (not isinstance(created, list) or len(created) != 1 or not isinstance(created[0], dict)
+                    or not self.record_matches(resource, created[0], values)):
+                raise RuntimeError('RouterOS не подтвердил создание записи')
+            result['recordId'] = self.record_id(created[0])
+        else:
+            if self.record_referenced(resource, values):
+                return {**result, 'conflict': True}
+            if resource == 'wireguard-interface':
+                query = urlencode({'interface': values['name'], '.proplist': 'interface,dynamic'})
+                peers = self.request('GET', f'/rest/interface/wireguard/peers?{query}')
+                addresses = self.request('GET', f'/rest/ip/address?{query}')
+                addresses6 = self.request('GET', f'/rest/ipv6/address?{query}')
+                if any(not isinstance(rows, list) for rows in (peers, addresses, addresses6)):
+                    raise RuntimeError('RouterOS не подтвердил зависимости интерфейса WireGuard')
+                if peers or any(row.get('dynamic') not in ('true', True) for row in addresses + addresses6):
+                    return {**result, 'conflict': True}
+            key = self.record_id(rows[0])
+            self.request('DELETE', f'/rest/{path}/{key}')
+        return {**result, 'changed': True, 'wouldChange': True}
+
+    def resource_target(self, resource, values, mac):
+        path, keys, fields = ROUTER_RECORDS[resource]
+        if mac is not None:
+            values = {key: value for key, value in values.items() if key != 'port'}
+            values['interface'] = self.ethernet(mac)['name']
+            keys = tuple('interface' if key == 'port' else key for key in keys)
+            fields = tuple('interface' if field == 'port' else field for field in fields)
+        return path, keys, fields, values
+
+    @staticmethod
+    def record_matches(resource, row, values):
+        for key, expected in values.items():
+            actual = row.get(key)
+            if (resource, key) in (('ipsec-peer', 'address'), ('ipsec-policy', 'src-address'),
+                                   ('ipsec-policy', 'dst-address')) and isinstance(actual, str):
+                try:
+                    actual = str(ip_network(actual))
+                except ValueError:
+                    return False
+            if resource == 'ipsec-peer' and key == 'passive' and actual is None:
+                actual = row.get('responder') in ('true', True)
+            if resource == 'wireguard-peer' and actual in (None, '', '0', '0s', 0):
+                actual = {'endpoint-address': '', 'endpoint-port': 0, 'persistent-keepalive': '0s'}.get(key, actual)
+            if key == 'fib' and actual in (None, '', 'true', 'false', True, False):
+                actual = actual in ('', 'true', True)
+            if type(expected) is bool and actual in ('true', 'false'):
+                actual = actual == 'true'
+            if str(actual) != str(expected):
+                return False
+        return True
+
+    def record_referenced(self, resource, values):
+        references = {
+            'simple-queue': (('queue/simple', 'parent'),),
+            'ipsec-profile': (('ip/ipsec/peer', 'profile'),),
+            'ipsec-proposal': (('ip/ipsec/policy', 'proposal'),),
+            'ipsec-peer': (('ip/ipsec/identity', 'peer'), ('ip/ipsec/policy', 'peer')),
+            'ppp-profile': (('ppp/secret', 'profile'), ('interface/pppoe-client', 'profile'),
+                            ('interface/pppoe-server/server', 'default-profile'),
+                            ('interface/l2tp-server/server', 'default-profile'),
+                            ('interface/ovpn-server/server', 'default-profile'),
+                            ('interface/sstp-server/server', 'default-profile'),
+                            ('interface/pptp-server/server', 'default-profile')),
+            'dhcp-pool': (('ip/pool', 'next-pool'), ('ip/dhcp-server', 'address-pool'),
+                          ('ppp/profile', 'local-address'), ('ppp/profile', 'remote-address'),
+                          ('ip/ipsec/mode-config', 'address-pool'), ('ip/hotspot', 'address-pool')),
+        }
+        for menu, field in references.get(resource, ()):
+            if any(values['name'] in str(row.get(field, '')).split(',') for row in self.view_rows(menu, field)):
+                return True
+        return False
+
+    def transaction_record(self, resource, identity, mac, *, recreate=False):
+        path, keys, fields, values = self.resource_target(resource, identity, mac)
+        selectors = {key: values[key] for key in keys}
+        projection = (*keys, *fields, *ROUTER_RECREATE_FIELDS.get(resource, ())) if recreate else (*keys, *fields)
+        extra = ('responder',) if resource == 'ipsec-peer' else ()
+        view = {} if recreate else {'.proplist': ','.join(('.id', *projection, 'dynamic', 'default', *extra))}
+        rows = self.request('GET', f'/rest/{path}?{urlencode({**selectors, **view})}')
+        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+            raise RuntimeError('RouterOS не подтвердил состояние записи')
+        if not rows:
+            return None
+        readonly = {'.id', 'dynamic', 'default', 'invalid'}
+        if recreate and resource == 'dhcp-pool':
+            if rows[0].get('used') not in (0, '0'):
+                return {'conflict': True}
+            readonly.update(('available', 'total', 'used'))
+        if (len(rows) != 1 or rows[0].get('dynamic') in (True, 'true') or rows[0].get('default') in (True, 'true')
+                or not self.record_matches(resource, rows[0], selectors)
+                or recreate and rows[0].keys() - set(projection) - readonly):
+            return {'conflict': True}
+        config = {key: rows[0][key] for key in projection if key in rows[0]}
+        if resource == 'ipsec-peer' and 'passive' not in config:
+            config['passive'] = rows[0].get('responder') in ('true', True)
+        return {'recordId': self.record_id(rows[0]), 'values': config}
+
+    def apply_existing_record(self, resource, action, expected, values, mac):
+        recreate = action == 'remove'
+        path, keys, fields, desired = self.resource_target(resource, values, mac)
+        actual = self.transaction_record(resource, values, mac, recreate=recreate)
+        if actual != expected:
+            return {'conflict': True}
+        record_path = f'/rest/{path}/{expected["recordId"]}'
+        if recreate:
+            if self.record_referenced(resource, desired):
+                return {'conflict': True}
+            self.request('DELETE', record_path)
+            if self.transaction_record(resource, values, mac, recreate=True) is not None:
+                raise RuntimeError('RouterOS не подтвердил удаление')
+            return {'before': actual, 'after': None}
+        patch = {key: desired[key] for key in fields if not self.record_matches(resource, actual['values'], {key: desired[key]})}
+        self.request('PATCH', record_path, patch)
+        after = self.transaction_record(resource, values, mac)
+        if (not after or after.get('recordId') != expected['recordId']
+                or not self.record_matches(resource, after['values'], desired)):
+            raise RuntimeError('RouterOS не подтвердил изменение записи')
+        return {'before': actual, 'after': after}
+
+    def undo_existing_record(self, resource, action, identity, receipt, mac, dry_run):
+        recreate = action == 'remove'
+        path, keys, fields, _ = self.resource_target(resource, identity, mac)
+        current = self.transaction_record(resource, identity, mac, recreate=recreate)
+        before, after = receipt['before'], receipt['after']
+        if current == before:
+            return True
+        if current != after:
+            return False
+        if dry_run:
+            return True
+        if recreate:
+            self.request('PUT', f'/rest/{path}', before['values'])
+        else:
+            restore = {key: before['values'].get(key, '') for key in fields
+                       if before['values'].get(key) != after['values'].get(key)}
+            self.request('PATCH', f'/rest/{path}/{after["recordId"]}', restore)
+        restored = self.transaction_record(resource, identity, mac, recreate=recreate)
+        return bool(restored and restored.get('values') == before['values']
+                    and (recreate or restored['recordId'] == before['recordId']))
 
 
 class RouterConsole:

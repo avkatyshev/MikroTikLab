@@ -675,6 +675,102 @@ const messages = new Map([
   ["Операция не найдена", ["Operation not found","Darbība nav atrasta"]],
   ["Страница не найдена", ["Page not found","Lapa nav atrasta"]],
   ["Операцию не удалось завершить. Проверьте диск и журнал панели.", ["The operation could not be completed. Check the disk and the panel log.","Darbību neizdevās pabeigt. Pārbaudiet disku un paneļa žurnālu."]],
+  ["Сводка стенда", ["Lab summary", "Laboratorijas pārskats"]],
+  ["Работают: {0}", ["Running: {0}", "Darbojas: {0}"]],
+  ["Остановлены: {0}", ["Stopped: {0}", "Apturētas: {0}"]],
+  ["В другом состоянии: {0}", ["Other states: {0}", "Citi stāvokļi: {0}"]],
+  ["Устройств: {0}", ["Devices: {0}", "Ierīces: {0}"]],
+  ["Запустить остановленные ({0})", ["Start stopped devices ({0})", "Palaist apturētās ierīces ({0})"]],
+  ["Остановить запущенные ({0})", ["Stop running devices ({0})", "Apturēt darbojošās ierīces ({0})"]],
+  ["Роли устройств", ["Device roles", "Ierīču lomas"]],
+  ["Свойства топологии", ["Topology properties", "Topoloģijas rekvizīti"]],
+  ["Роли и цвета", ["Roles and colors", "Lomas un krāsas"]],
+  ["Роль", ["Role", "Loma"]],
+  ["Без роли", ["No role", "Bez lomas"]],
+  ["Выберите роль", ["Select a role", "Atlasiet lomu"]],
+  ["Название роли", ["Role name", "Lomas nosaukums"]],
+  ["Цвет роли", ["Role color", "Lomas krāsa"]],
+  ["Назначить роль", ["Assign role", "Piešķirt lomu"]],
+  ["Назначить", ["Assign", "Piešķirt"]],
+  ["Назначить выделенным ({0})", ["Assign to selected devices ({0})", "Piešķirt atlasītajām ierīcēm ({0})"]],
+  ["Добавить роль", ["Add role", "Pievienot lomu"]],
+  ["Выбрать цвет роли", ["Choose a role color", "Izvēlēties lomas krāsu"]],
+  ["Роль не найдена", ["Role not found", "Loma nav atrasta"]],
+  ["Назначение роли доступно только для CHR", ["Roles can be assigned only to CHR", "Lomas var piešķirt tikai CHR"]],
+  ["Некорректная роль топологии", ["Invalid topology role", "Nederīga topoloģijas loma"]],
+  ["Введите название роли длиной от 1 до 48 символов в одну строку", ["Enter a role name of 1–48 characters on one line", "Ievadiet lomas nosaukumu vienā rindā ar 1–48 rakstzīmēm"]],
+  ["Роль с таким названием уже есть", ["A role with this name already exists", "Loma ar šādu nosaukumu jau pastāv"]],
+  ["Введите цвет роли в формате #RRGGBB", ["Enter a role color in #RRGGBB format", "Ievadiet lomas krāsu formātā #RRGGBB"]],
+  ["PE · граница сети", ["PE · provider edge", "PE · operatora tīkla mala"]],
+  ["CE · клиент", ["CE · customer edge", "CE · klienta tīkla mala"]],
+  ["Сервис MCP", ["MCP service", "MCP pakalpojums"]],
+  ["Токен и права", ["Token and permissions", "Marķieris un atļaujas"]],
+  ["Журнал проверок", ["Connection check log", "Savienojumu pārbaužu žurnāls"]],
+  ["К топологии", ["Back to topology", "Atpakaļ uz topoloģiju"]],
+  ["Подключения клиентов к лабораторному стенду", ["Client connections to the lab", "Klientu savienojumi ar laboratoriju"]],
+  ["Встроенный MCP включён", ["Enable built-in MCP", "Iespējot iebūvēto MCP"]],
+  ["Встроенный сервер", ["Built-in server", "Iebūvētais serveris"]],
+  ["MCP-клиент", ["MCP client", "MCP klients"]],
+  ["HTTP + SSE для старых клиентов", ["HTTP + SSE for legacy clients", "HTTP + SSE vecākiem klientiem"]],
+  ["Адрес HTTP + SSE", ["HTTP + SSE URL", "HTTP + SSE adrese"]],
+  ["Проверить встроенный сервер", ["Check built-in server", "Pārbaudīt iebūvēto serveri"]],
+  ["Копировать токен", ["Copy token", "Kopēt marķieri"]],
+  ["Токен скопирован", ["Token copied", "Marķieris nokopēts"]],
+  ["Скопируйте выделенный токен с помощью Ctrl+C", ["Copy the selected token with Ctrl+C", "Kopējiet atlasīto marķieri ar Ctrl+C"]],
+  ["Выпустить токен", ["Issue token", "Izsniegt marķieri"]],
+  ["Обновить токен", ["Rotate token", "Atjaunot marķieri"]],
+  ["Токен выпущен.", ["A token has been issued.", "Marķieris ir izsniegts."]],
+  ["Токен ещё не выпущен.", ["A token has not been issued yet.", "Marķieris vēl nav izsniegts."]],
+  ["Обновить токен MCP? Прежний токен перестанет действовать.", ["Rotate the MCP token? The previous token will be revoked.", "Atjaunot MCP marķieri? Iepriekšējais marķieris vairs nedarbosies."]],
+  ["Новый Bearer-токен", ["New bearer token", "Jaunais Bearer marķieris"]],
+  ["Скопируйте токен сейчас. Повторно его посмотреть нельзя.", ["Copy the token now. It is shown only once.", "Nokopējiet marķieri tagad. Tas tiek parādīts tikai vienreiz."]],
+  ["Скрыть токен", ["Hide token", "Paslēpt marķieri"]],
+  ["Чтение топологии и диагностика RouterOS", ["Read the topology and diagnose RouterOS", "Topoloģijas lasīšana un RouterOS diagnostika"]],
+  ["Запуск и остановка устройств", ["Start and stop devices", "Palaist un apturēt ierīces"]],
+  ["Включение и отключение кабелей", ["Enable and disable links", "Iespējot un atspējot kabeļus"]],
+  ["Изменение настроек RouterOS", ["Edit RouterOS settings", "Rediģēt RouterOS iestatījumus"]],
+  ["Сохранение и восстановление архивов стенда", ["Save and restore lab archives", "Saglabāt un atjaunot laboratorijas arhīvus"]],
+  ["CHR на стенде", ["CHR devices in the lab", "CHR ierīces laboratorijā"]],
+  ["В топологии пока нет CHR.", ["There are no CHRs in the topology yet.", "Topoloģijā vēl nav CHR."]],
+  ["Состояние", ["Status", "Statuss"]],
+  ["Инструменты MCP", ["MCP tools", "MCP rīki"]],
+  ["Подключение", ["Connection", "Savienojums"]],
+  ["Подключение и права", ["Connection and permissions", "Savienojums un atļaujas"]],
+  ["Поиск по команде или описанию", ["Search commands or descriptions", "Meklēt pēc komandas vai apraksta"]],
+  ["Группа инструментов", ["Tool group", "Rīku grupa"]],
+  ["Все инструменты", ["All tools", "Visi rīki"]],
+  ["Стенд", ["Lab", "Laboratorija"]],
+  ["Диагностика CHR", ["CHR diagnostics", "CHR diagnostika"]],
+  ["Настройки RouterOS", ["RouterOS settings", "RouterOS iestatījumi"]],
+  ["Транзакции", ["Transactions", "Transakcijas"]],
+  ["Архивы", ["Archives", "Arhīvi"]],
+  ["Журналы", ["Logs", "Žurnāli"]],
+  ["Чтение", ["Read", "Lasīšana"]],
+  ["Действие", ["Action", "Darbība"]],
+  ["Инструменты не найдены.", ["No matching tools.", "Nav atrasts neviens rīks."]],
+  ["Предыдущая страница", ["Previous page", "Iepriekšējā lapa"]],
+  ["Следующая страница", ["Next page", "Nākamā lapa"]],
+  ["Управление кабелями и захватом пакетов", ["Manage links and packet captures", "Pārvaldīt kabeļus un pakešu tveršanu"]],
+  ["Проверок пока нет.", ["No connection checks yet.", "Savienojums vēl nav pārbaudīts."]],
+  ["Время", ["Time", "Laiks"]],
+  ["Сервер", ["Server", "Serveris"]],
+  ["Результат", ["Result", "Rezultāts"]],
+  ["Копировать адрес", ["Copy address", "Kopēt adresi"]],
+  ["Выключен", ["Off", "Izslēgts"]],
+  ["Включён", ["On", "Ieslēgts"]],
+  ["Проверка пройдена", ["Check passed", "Pārbaude veiksmīga"]],
+  ["Проверяем подключение…", ["Checking the connection…", "Pārbauda savienojumu…"]],
+  ["Инструментов: {0}", ["Tools: {0}", "Rīki: {0}"]],
+  ["Инструмент lab_topology доступен.", ["The lab_topology tool is available.", "Rīks lab_topology ir pieejams."]],
+  ["Инструмента lab_topology нет в списке.", ["The tool list does not include lab_topology.", "Rīku sarakstā nav lab_topology."]],
+  ["Сначала включите встроенный MCP.", ["Enable the built-in MCP first.", "Vispirms iespējojiet iebūvēto MCP."]],
+  ["Неверные настройки MCP.", ["Invalid MCP settings.", "Nederīgi MCP iestatījumi."]],
+  ["Ответ MCP: HTTP {0}", ["MCP response: HTTP {0}", "MCP atbilde: HTTP {0}"]],
+  ["Сервер не вернул ответ MCP в формате JSON или SSE.", ["The server returned neither a JSON nor an SSE MCP response.", "Serveris neatgrieza MCP atbildi JSON vai SSE formātā."]],
+  ["Сервер отклонил запрос MCP или вернул неверный ответ.", ["The server rejected the MCP request or returned an invalid response.", "Serveris noraidīja MCP pieprasījumu vai atgrieza nederīgu atbildi."]],
+  ["Сервер использует неподдерживаемую версию протокола MCP.", ["The server uses an unsupported MCP protocol version.", "Serveris izmanto neatbalstītu MCP protokola versiju."]],
+  ["Требуется действующий Bearer-токен MCP.", ["A valid MCP bearer token is required.", "Nepieciešams derīgs MCP Bearer marķieris."]],
+  ["Ошибка соединения с MCP. Проверьте адрес и состояние сервера.", ["MCP connection failed. Check the URL and server status.", "Neizdevās izveidot MCP savienojumu. Pārbaudiet adresi un servera stāvokli."]],
 ]);
 
 const languages = ['ru', 'en', 'lv'];
@@ -804,10 +900,37 @@ const kinds = {
 };
 const portLimits = { router: 54, switch: 8, nat: 1, pc: 1, linux: 1 };
 const kindOf = (node) => node.kind || 'router';
-const commentOf = (node) => node.comment ?? node.role ?? '';
-const displayComment = (node) => node.comment ?? t(node.role ?? '');
-const subtitleOf = (node) => [kinds[kindOf(node)].label, displayComment(node)].filter(Boolean).join(' · ');
+const legacyRoleIds = new Map([['PE', 'pe'], ['Ядро', 'core'], ['P', 'core'], ['Клиент', 'ce'], ['CE', 'ce']]);
+const standardRoleNames = { pe: 'PE · граница сети', core: 'Ядро', ce: 'CE · клиент' };
+const roleLabel = (role) => standardRoleNames[role.id] === role.name ? t(role.name) : role.name;
+const roleById = (id, roles = lab.roles) => roles.find((role) => role.id === id);
+function roleOf(node, roles = lab.roles) {
+  if (kindOf(node) !== 'router' || node.role === '') return null;
+  return roleById(legacyRoleIds.get(node.role) ?? node.role, roles)
+    ?? roleById(legacyRoleIds.get(node.comment?.trim()), roles);
+}
+function displayComment(node, roles = lab.roles) {
+  if (node.comment !== undefined) return node.comment;
+  const role = roleOf(node, roles);
+  return role ? roleLabel(role) : t(node.role ?? '');
+}
+const subtitleOf = (node, roles = lab.roles) => [kinds[kindOf(node)].label, displayComment(node, roles)].filter(Boolean).join(' · ');
 const escapeText = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+const escapeAttribute = (text) => escapeText(text).replaceAll('"', '&quot;');
+const validRoleColor = (color) => /^#[0-9a-f]{6}$/i.test(color);
+const roleColor = (role) => roleDraft?.id === role.id && validRoleColor(roleDraft.color) ? roleDraft.color : role.color;
+const roleAccent = (role, position = '') => role
+  ? `data-accent-role="${role.id}" style="${position}--role-color:${roleColor(role)}"` : position ? `style="${position}"` : '';
+const rolePresets = ['#087b6d', '#345d9b', '#6b4795', '#9e541d', '#a33a4b', '#546d80'];
+function fillRoleSelect(select, preferred = '', prompt = false) {
+  select.replaceChildren(new Option(t('Без роли'), ''), ...lab.roles.map((role) => new Option(roleLabel(role), role.id)));
+  if (prompt) {
+    const placeholder = new Option(t('Выберите роль'), '-');
+    placeholder.disabled = true;
+    select.prepend(placeholder);
+  }
+  select.value = roleById(preferred) ? preferred : prompt ? '-' : '';
+}
 const viewport = $('#viewport');
 const world = $('#world');
 const devices = $('#devices');
@@ -841,10 +964,11 @@ const topologyTitleForm = $('#topology-title-form');
 const topologyTitleInput = $('#topology-title-input');
 const topologyTitleError = $('#topology-title-error');
 
-let lab = { nodes: [], links: [] };
+let lab = { nodes: [], links: [], roles: [] };
 let nodesById = new Map();
 let linksByPort = new Map();
 let groupArrangement = null;
+let roleDraft = null;
 let selected = null;
 let nodeSelection = new Set();
 let armed = null;
@@ -878,6 +1002,9 @@ const linkUp = (link) => link.enabled !== false && [link.a, link.b].every(([id])
 const linkStatus = (link) => t(link.enabled === false ? 'Кабель отключён'
   : linkUp(link) ? 'Кабель включён' : 'Кабель включён, линк не поднят');
 const hasPowerControls = (node) => ['router', 'pc', 'linux'].includes(kindOf(node));
+const groupPowerTargets = (nodes, action) => nodes.filter((node) =>
+  hasPowerControls(node) && node.status === (action === 'start' ? 'stopped' : 'running'));
+const pendingGroupPower = new Set();
 const canStartNode = (node) => ['stopped', 'error'].includes(node.status);
 const canStopNode = (node) => ['running', 'starting', 'queued'].includes(node.status);
 const canDeleteNode = (node) => !hasPowerControls(node) || canStartNode(node);
@@ -1015,6 +1142,7 @@ function notify(message) {
 
 function select(type, id) {
   groupArrangement = null;
+  roleDraft = null;
   nodeSelection = new Set(type === 'node' ? [id] : []);
   selected = { type, id };
   shownCredentials = null;
@@ -1023,6 +1151,7 @@ function select(type, id) {
 
 function selectNodes(ids, preferred) {
   groupArrangement = null;
+  roleDraft = null;
   nodeSelection = new Set(ids);
   const primary = nodeSelection.has(preferred) ? preferred : [...nodeSelection].at(-1);
   selected = primary === undefined ? null : { type: 'node', id: primary };
@@ -1066,23 +1195,46 @@ function render() {
   renderCanvas();
   renderDetails();
   renderNodeMenu();
+  if ($('#services-dialog').open) renderMcpFleet();
 }
 
 function renderInventory() {
   const active = document.activeElement;
   const focus = inventoryList.contains(active) ? active.dataset : {};
+  const powerable = startable();
+  const running = lab.nodes.filter((node) => node.status === 'running').length;
+  const stopped = powerable.filter((node) => node.status === 'stopped').length;
+  const transitions = lab.nodes.length - running - stopped;
+  $('#inventory-summary').hidden = !hasLoaded;
+  $('#inventory-summary-content').innerHTML = `
+    <p><i class="status-dot running"></i>${t('Работают: {0}', running)}</p>
+    <p><i class="status-dot stopped"></i>${t('Остановлены: {0}', stopped)}</p>
+    ${transitions ? `<p>${t('В другом состоянии: {0}', transitions)}</p>` : ''}
+    <p class="inventory-summary-totals">${t('Устройств: {0}', lab.nodes.length)} · ${t('Соединений: {0}', lab.links.length)}</p>`;
   inventoryList.innerHTML = Object.entries(kinds).map(([kind, type]) => {
     const nodes = lab.nodes.filter((node) => kindOf(node) === kind);
     if (!nodes.length) return '';
     const expanded = !collapsedGroups.has(kind);
+    const powerControls = hasPowerControls(nodes[0]);
+    const controls = powerControls ? ['start', 'stop'].map((action) => {
+      const count = groupPowerTargets(nodes, action).length;
+      const label = t(action === 'start' ? 'Запустить остановленные ({0})' : 'Остановить запущенные ({0})', count);
+      return `<button type="button" class="group-power" data-power-kind="${kind}" data-power-action="${action}"
+        aria-label="${type.group} · ${label}" title="${label}" ${!count || pendingGroupPower.has(kind) ? 'disabled' : ''}>
+        ${icon(action === 'start' ? 'play' : 'stop')}</button>`;
+    }).join('') : '';
     return `<li class="device-group">
-      <button type="button" class="device-group-toggle" data-group="${kind}" aria-expanded="${expanded}" aria-controls="group-${kind}">
-        ${icon('chevron')}${icon(kind)}<span>${type.group}</span><small class="count">${nodes.length}</small>
+      <div class="device-group-heading">
+      <button type="button" class="device-group-toggle" data-group="${kind}" aria-expanded="${expanded}" aria-controls="group-${kind}" title="${type.group}">
+        ${icon('chevron')}<span>${type.group}</span><small class="count">${nodes.length}</small>
       </button>
+      ${controls}</div>
+      ${powerControls && expanded ? `<p class="device-group-status">${t('Работают: {0}', groupPowerTargets(nodes, 'stop').length)} ·
+        ${t('Остановлены: {0}', groupPowerTargets(nodes, 'start').length)}</p>` : ''}
       <ul class="device-group-items" id="group-${kind}" ${expanded ? '' : 'hidden'}>
         ${nodes.map((node) => `<li><button type="button" data-node="${node.id}" aria-haspopup="menu" aria-pressed="${nodeSelection.has(node.id)}">
-          <span class="node-icon ${kind} ${node.role === 'Клиент' ? 'client' : ''}">${icon(kind)}</span>
-          <span class="label"><strong>${node.name}</strong>${commentOf(node) ? `<small class="device-comment">${escapeText(displayComment(node))}</small>` : ''}</span>
+          <span class="node-icon ${kind}" ${roleAccent(roleOf(node))}>${icon(kind)}</span>
+          <span class="label"><strong>${node.name}</strong>${displayComment(node) ? `<small class="device-comment">${escapeText(displayComment(node))}</small>` : ''}</span>
           <i class="status-dot ${node.status}" title="${labels[node.status]}"></i>
         </button></li>`).join('')}
       </ul>
@@ -1090,6 +1242,7 @@ function renderInventory() {
   }).join('');
   if (focus.group) inventoryList.querySelector(`[data-group="${focus.group}"]`)?.focus({ preventScroll: true });
   if (focus.node) inventoryList.querySelector(`[data-node="${focus.node}"]`)?.focus({ preventScroll: true });
+  if (focus.powerKind) inventoryList.querySelector(`[data-power-kind="${focus.powerKind}"][data-power-action="${focus.powerAction}"]:enabled`)?.focus({ preventScroll: true });
 }
 
 function dimensions() {
@@ -1156,11 +1309,21 @@ function renderCables() {
 
 function renderCanvas() {
   sizeWorld();
+  const assignedRoles = new Set(lab.nodes.map((node) => roleOf(node)?.id));
+  const roles = lab.roles.filter(({ id }) => assignedRoles.has(id));
+  const legend = $('#role-legend');
+  legend.hidden = !roles.length;
+  const legendMarkup = roles.map((role) => `<button type="button" data-edit-role="${role.id}" ${roleAccent(role)}
+    aria-pressed="${roleDraft?.id === role.id}">${escapeText(roleLabel(role))}${icon('edit')}</button>`).join('');
+  if (legend.dataset.markup !== legendMarkup) {
+    legend.dataset.markup = legendMarkup;
+    legend.innerHTML = legendMarkup;
+  }
   devices.innerHTML = lab.nodes.map((node) => {
     const position = displayPosition(node);
     const draft = groupArrangement?.preview.has(node.id);
     const pinned = draft && groupArrangement.mode === 'node' && groupArrangement.anchor === node.id;
-    const client = node.role === 'Клиент' ? 'client' : '';
+    const role = roleOf(node);
     const ports = visiblePorts(node).map((port) => {
       const endpoint = [node.id, port];
       const link = linkAt(endpoint);
@@ -1173,10 +1336,10 @@ function renderCanvas() {
     const expanded = !collapsedPorts.has(node.id);
     const toggle = showFreePorts && free ? `<button type="button" class="free-ports-toggle" data-free-ports="${node.id}"
       aria-expanded="${expanded}" aria-controls="card-ports-${node.id}">${expanded ? t('Скрыть свободные порты') : t('Свободные порты ({0})', free)}</button>` : '';
-    return `<article class="card ${client} ${nodeSelection.has(node.id) ? 'selected' : ''} ${draft ? 'arrangement-draft' : ''} ${pinned ? 'arrangement-anchor' : ''}"
-                    data-card="${node.id}" style="top:${position.y}px;left:${position.x}px">
-      <button class="card-head" data-id="${node.id}" aria-label="${node.name}, ${labels[node.status]}" aria-haspopup="menu" aria-pressed="${nodeSelection.has(node.id)}">
-        <span class="node-icon ${kindOf(node)} ${client}">${icon(kindOf(node))}</span><span class="title">${node.name}</span>
+    return `<article class="card ${nodeSelection.has(node.id) ? 'selected' : ''} ${draft ? 'arrangement-draft' : ''} ${pinned ? 'arrangement-anchor' : ''}"
+                    data-card="${node.id}" ${roleAccent(role, `top:${position.y}px;left:${position.x}px;`)}>
+      <button class="card-head" data-id="${node.id}" aria-label="${escapeAttribute([node.name, labels[node.status], role && roleLabel(role)].filter(Boolean).join(', '))}" aria-haspopup="menu" aria-pressed="${nodeSelection.has(node.id)}">
+        <span class="node-icon ${kindOf(node)}">${icon(kindOf(node))}</span><span class="title">${node.name}</span>
         <i class="status-dot ${node.status}" title="${labels[node.status]}"></i>
       </button>
       <div class="card-ports"><div id="card-ports-${node.id}">${ports}</div>${toggle}</div>
@@ -1235,11 +1398,12 @@ const arrangementLaneNames = ['Провайдеры', 'Ядро', 'Агрега�
 const arrangementFrameInset = 12;
 
 function defaultArrangementLane(node) {
+  const assignedRole = roleOf(node)?.id;
   const role = [node.role, node.comment, node.name].join(' ');
   if (kindOf(node) === 'nat' || /wan|isp|internet|провайдер/i.test(role)) return 0;
-  if (/ядро|core/i.test(role)) return 1;
+  if (assignedRole === 'core' || /ядро|core/i.test(role)) return 1;
   if (/агрег|\bagg/i.test(role)) return 2;
-  if (/клиент|customer|\bce\d/i.test(role) || ['pc', 'linux'].includes(kindOf(node))) return 4;
+  if (assignedRole === 'ce' || /клиент|customer|\bce\d/i.test(role) || ['pc', 'linux'].includes(kindOf(node))) return 4;
   return 3;
 }
 
@@ -1635,13 +1799,18 @@ function copyableAccessField(key, label, action = 'copy-management') {
 
 function renderDetails() {
   const root = $('#details');
-  $('#inspector > h2').textContent = t(groupArrangement ? 'Расстановка группы' : 'Свойства');
+  const node = selected?.type === 'node' && nodeById(selected.id);
+  const link = selected?.type === 'link' && lab.links.find((entry) => entry.id === selected.id);
+  const showRoles = hasLoaded && (roleDraft || !node && !link);
+  $('#inspector > h2').textContent = t(groupArrangement ? 'Расстановка группы' : showRoles ? 'Свойства топологии' : 'Свойства');
   if (groupArrangement) {
     renderGroupArrangement(root);
     return;
   }
-  const node = selected?.type === 'node' && nodeById(selected.id);
-  const link = selected?.type === 'link' && lab.links.find((entry) => entry.id === selected.id);
+  if (showRoles) {
+    renderRoleSettings(root);
+    return;
+  }
   if (!node && !link) {
     root.innerHTML = `<p class="inspect-empty">${t('Выберите устройство или кабель на схеме.')}</p>`;
     return;
@@ -1733,7 +1902,7 @@ function renderDetails() {
       ${node.ready.includes('ssh') ? '' : `disabled title="${t('SSH ещё не отвечает')}"`}>
       ${icon('terminal')}${t('SSH-диагностика')}</button>` : '';
   root.innerHTML = `<div class="details-banner">
-    <span class="detail-icon ${node.role === 'Клиент' ? 'client' : ''}">${icon('router')}</span>
+    <span class="detail-icon" ${roleAccent(roleOf(node))}>${icon('router')}</span>
     <div><h3>${node.name}</h3><p class="device-comment">${escapeText(subtitleOf(node))}</p></div>
     </div>
     <div class="details-status"><i class="status-dot ${node.status}"></i>${labels[node.status]}</div>
@@ -1789,6 +1958,194 @@ function renderDetails() {
     root.querySelector('.details-action').after(error);
   }
 }
+
+function selectedRoleTargets() {
+  const targets = [...nodeSelection].map(nodeById);
+  return targets.length > 1 && targets.every((node) => node && kindOf(node) === 'router') ? targets : [];
+}
+
+function renderRoleSettings(root) {
+  const counts = new Map();
+  for (const node of lab.nodes) {
+    const role = roleOf(node);
+    if (role) counts.set(role.id, (counts.get(role.id) || 0) + 1);
+  }
+  const draft = roleDraft;
+  const group = selectedRoleTargets();
+  const form = draft ? `<form id="role-editor" class="role-editor">
+    <label for="role-name-input">${t('Название роли')}</label>
+    <input id="role-name-input" type="text" required maxlength="48" autocomplete="off">
+    <label id="role-color-label" for="role-hex-input">${t('Цвет роли')}</label>
+    <div class="role-presets" role="group" aria-labelledby="role-color-label">
+      ${rolePresets.map((color) => `<button type="button" class="role-swatch" data-role-preset="${color}"
+        aria-label="${color}" title="${color}" style="--role-color:${color}"></button>`).join('')}
+    </div>
+    <div class="role-color-field">
+      <input id="role-picker-input" type="color" aria-label="${t('Выбрать цвет роли')}">
+      <input id="role-hex-input" type="text" pattern="#[0-9a-fA-F]{6}" maxlength="7" required spellcheck="false">
+    </div>
+    <p class="form-error" id="role-editor-error" role="alert" hidden></p>
+    <div class="role-editor-actions">
+      <button id="role-editor-cancel" type="button" class="button light">${t('Отмена')}</button>
+      <button type="submit" class="button confirm">${t('Сохранить')}</button>
+    </div>
+    ${draft.id && group.length ? `<button type="button" id="role-assign-selected" class="button light">${t('Назначить выделенным ({0})', group.length)}</button>` : ''}
+  </form>` : '';
+  const markup = `<section class="role-settings" aria-labelledby="role-settings-title">
+    <h3 id="role-settings-title">${t('Роли и цвета')}</h3>
+    ${lab.roles.map((role) => `<div class="role-list-row" ${roleAccent(role)} data-role-open="${draft?.id === role.id}">
+      <button type="button" class="role-swatch" data-edit-role="${role.id}" data-edit-color
+        aria-label="${escapeAttribute(`${t('Цвет роли')} · ${roleLabel(role)}`)}"></button>
+      <button type="button" class="role-list-name" data-edit-role="${role.id}" aria-expanded="${draft?.id === role.id}">
+        <span>${escapeText(roleLabel(role))}</span>${icon('edit')}
+      </button>
+      <span class="count" title="${t('Устройств: {0}', counts.get(role.id) || 0)}">${counts.get(role.id) || 0}</span>
+    </div>${draft?.id === role.id ? form : ''}`).join('')}
+    ${draft && !draft.id ? form : ''}
+    <button id="add-topology-role" type="button" class="button light">
+      ${icon('plus')}${t('Добавить роль')}
+    </button>
+  </section>`;
+  if (root.dataset.rolesMarkup !== markup || !root.querySelector('.role-settings')) {
+    const focused = root.contains(document.activeElement) ? document.activeElement : null;
+    const focusedId = focused?.id;
+    const caret = focused instanceof HTMLInputElement && focused.type === 'text' ? [focused.selectionStart, focused.selectionEnd] : null;
+    root.innerHTML = markup;
+    root.dataset.rolesMarkup = markup;
+    if (draft) {
+      $('#role-name-input').value = draft.name;
+      $('#role-hex-input').value = draft.color;
+    }
+    if (focusedId) {
+      const target = document.getElementById(focusedId);
+      target?.focus({ preventScroll: true });
+      if (target && caret) target.setSelectionRange(...caret);
+    }
+  }
+  if (!draft) return;
+  const error = $('#role-editor-error');
+  error.textContent = draft.error;
+  error.hidden = !draft.error;
+  for (const control of $('#role-editor').elements) control.disabled = draft.busy;
+  syncRolePreview();
+}
+
+function syncRolePreview() {
+  const color = roleDraft.color;
+  if (validRoleColor(color)) {
+    $('#role-picker-input').value = color;
+    if (roleDraft.id) {
+      for (const accent of document.querySelectorAll(`[data-accent-role="${roleDraft.id}"]`)) {
+        accent.style.setProperty('--role-color', color);
+      }
+    }
+  }
+  for (const preset of $('#role-editor').querySelectorAll('[data-role-preset]')) {
+    preset.setAttribute('aria-pressed', String(preset.dataset.rolePreset === color.toLowerCase()));
+  }
+}
+
+function openRoleEditor(button) {
+  const role = button.dataset.editRole && roleById(button.dataset.editRole);
+  if (roleDraft?.busy || button.dataset.editRole && !role) return;
+  const id = role?.id ?? null;
+  if (roleDraft?.id !== id) {
+    groupArrangement = null;
+    roleDraft = {
+      id,
+      name: role ? roleLabel(role) : '',
+      original: role,
+      color: role?.color ?? rolePresets[lab.roles.length % rolePresets.length],
+      error: '',
+      busy: false,
+    };
+    if ($('#inspector').hidden) setPanelVisible('inspector', true);
+    render();
+  }
+  const input = $(button.hasAttribute('data-edit-color') ? '#role-hex-input' : '#role-name-input');
+  input?.focus();
+  input?.select();
+}
+
+$('#role-legend').addEventListener('click', (event) => {
+  const edit = event.target.closest('[data-edit-role]');
+  if (edit) openRoleEditor(edit);
+});
+
+$('#details').addEventListener('input', (event) => {
+  if (!roleDraft) return;
+  const input = event.target;
+  if (input.id === 'role-name-input') roleDraft.name = input.value;
+  if (['role-hex-input', 'role-picker-input'].includes(input.id)) {
+    roleDraft.color = input.value;
+    if (input.id === 'role-picker-input') $('#role-hex-input').value = input.value;
+    syncRolePreview();
+  }
+});
+
+$('#details').addEventListener('submit', async (event) => {
+  if (event.target.id !== 'role-editor') return;
+  event.preventDefault();
+  if (!roleDraft || roleDraft.busy) return;
+  const draft = roleDraft;
+  draft.busy = true;
+  draft.error = '';
+  renderDetails();
+  const name = draft.original && draft.name === roleLabel(draft.original) ? draft.original.name : draft.name;
+  try {
+    await change(draft.id ? `/api/lab/roles/${draft.id}` : '/api/lab/roles', draft.id ? 'PATCH' : 'POST',
+      { name, color: draft.color }, false);
+    if (roleDraft === draft) roleDraft = null;
+  } catch (error) {
+    draft.error = error.message;
+    draft.busy = false;
+  }
+  render();
+});
+
+const roleAssignment = $('#role-assignment');
+const roleAssignmentSelect = $('#role-assignment-select');
+const roleAssignmentSubmit = $('#role-assignment-submit');
+const roleAssignmentCancel = $('#role-assignment-cancel');
+let roleAssignmentIds = [];
+
+function openRoleAssignment(preferred) {
+  const targets = selectedRoleTargets();
+  if (!targets.length || roleAssignment.open) return;
+  roleAssignmentIds = targets.map((node) => node.id);
+  $('#role-assignment-devices').textContent = targets.map((node) => node.name).join(', ');
+  $('#role-assignment-error').hidden = true;
+  fillRoleSelect(roleAssignmentSelect, preferred, !preferred);
+  roleAssignmentSubmit.disabled = roleAssignmentSelect.value === '-';
+  roleAssignment.showModal();
+  roleAssignmentSelect.focus();
+}
+
+roleAssignmentSelect.addEventListener('change', () => { roleAssignmentSubmit.disabled = roleAssignmentSelect.value === '-'; });
+roleAssignmentCancel.addEventListener('click', () => roleAssignment.close());
+roleAssignment.addEventListener('cancel', (event) => {
+  if (roleAssignmentSelect.disabled) event.preventDefault();
+});
+$('#role-assignment-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (roleAssignmentSubmit.disabled) return;
+  const error = $('#role-assignment-error');
+  error.hidden = true;
+  roleAssignmentSubmit.disabled = true;
+  roleAssignmentSelect.disabled = true;
+  roleAssignmentCancel.disabled = true;
+  try {
+    await change('/api/nodes/role', 'PATCH', { ids: roleAssignmentIds, role: roleAssignmentSelect.value }, false);
+    roleAssignment.close();
+  } catch (failure) {
+    error.textContent = failure.message;
+    error.hidden = false;
+  } finally {
+    roleAssignmentSelect.disabled = false;
+    roleAssignmentSubmit.disabled = false;
+    roleAssignmentCancel.disabled = false;
+  }
+});
 
 function canvasPoint(clientX, clientY) {
   const rect = world.getBoundingClientRect();
@@ -2074,12 +2431,12 @@ function closeNodeMenu(restoreFocus = false) {
 }
 
 function groupNodeActions(nodes) {
-  const devices = nodes.filter(hasPowerControls);
-  const stoppedCount = devices.filter((node) => node.status === 'stopped').length;
-  const runningCount = devices.filter((node) => node.status === 'running').length;
+  const stoppedCount = groupPowerTargets(nodes, 'start').length;
+  const runningCount = groupPowerTargets(nodes, 'stop').length;
   return [
     ['start-selected', t('Запустить выделенные ({0})', stoppedCount), 'play', stoppedCount > 0],
     ['stop-selected', t('Остановить выделенные ({0})', runningCount), 'stop', runningCount > 0],
+    ...(nodes.every((node) => kindOf(node) === 'router') ? [['assign-role', t('Назначить роль'), 'edit', true]] : []),
     ['arrange-selected', t('Расстановка выделенных…'), 'layout', !canvasMovePending],
     ['delete-selected', t('Удалить выделенные ({0})', nodes.length), 'trash', nodes.every(canDeleteNode)],
   ];
@@ -2147,6 +2504,10 @@ nodeMenu.addEventListener('click', (event) => {
     openGroupArrangement();
     return;
   }
+  if (action === 'assign-role') {
+    openRoleAssignment();
+    return;
+  }
   if (action === 'start-selected' || action === 'stop-selected') {
     void change('/api/nodes/power', 'POST', { ids: [...nodeSelection], action: action.split('-')[0] }).catch(() => {});
     return;
@@ -2196,7 +2557,24 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-inventoryList.addEventListener('click', (event) => {
+inventoryList.addEventListener('click', async (event) => {
+  const power = event.target.closest('[data-power-kind]:enabled');
+  if (power) {
+    const { powerKind: kind, powerAction: action } = power.dataset;
+    const ids = groupPowerTargets(lab.nodes.filter((node) => kindOf(node) === kind), action).map((node) => node.id);
+    if (!ids.length || pendingGroupPower.has(kind)) return;
+    pendingGroupPower.add(kind);
+    renderInventory();
+    try {
+      await change('/api/nodes/power', 'POST', { ids, action });
+    } catch {
+      // change() displays the error.
+    } finally {
+      pendingGroupPower.delete(kind);
+      renderInventory();
+    }
+    return;
+  }
   const group = event.target.closest('[data-group]');
   if (group) {
     const { group: kind } = group.dataset;
@@ -2216,6 +2594,27 @@ inventoryList.addEventListener('click', (event) => {
 });
 
 $('#details').addEventListener('click', (event) => {
+  const edit = event.target.closest('[data-edit-role], #add-topology-role');
+  if (edit) {
+    openRoleEditor(edit);
+    return;
+  }
+  if (event.target.closest('#role-editor-cancel')) {
+    roleDraft = null;
+    render();
+    return;
+  }
+  const preset = event.target.closest('[data-role-preset]');
+  if (preset && roleDraft) {
+    roleDraft.color = preset.dataset.rolePreset;
+    $('#role-hex-input').value = roleDraft.color;
+    syncRolePreview();
+    return;
+  }
+  if (event.target.closest('#role-assign-selected')) {
+    openRoleAssignment(roleDraft?.id);
+    return;
+  }
   const portLink = event.target.closest('[data-inspect-link]');
   if (portLink) {
     event.preventDefault();
@@ -2517,15 +2916,15 @@ function renderConfigurationPreview() {
     const parts = document.createElement('span');
     parts.className = 'device-comment';
     name.textContent = node.name;
-    parts.textContent = t('{0} · Ethernet-портов: {1}', subtitleOf(node), node.ports.length);
+    parts.textContent = t('{0} · Ethernet-портов: {1}', subtitleOf(node, details.roles), node.ports.length);
     item.append(name, parts);
     description.append(item);
   }
-  preview.append(buildTopologyPreview(details.nodes, details.links, t('Схема топологии сохранённого стенда')));
+  preview.append(buildTopologyPreview(details.nodes, details.links, t('Схема топологии сохранённого стенда'), details.roles));
   setPreviewScale(1);
 }
 
-function buildTopologyPreview(nodes, links, label) {
+function buildTopologyPreview(nodes, links, label, roles) {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const ns = 'http://www.w3.org/2000/svg';
   function element(tag, attributes) {
@@ -2556,12 +2955,15 @@ function buildTopologyPreview(nodes, links, label) {
     const title = element('text', { x: 40, y: 22 });
     const subtitle = element('text', { x: 40, y: 40, class: 'preview-node-type' });
     title.textContent = node.name.length > 12 ? node.name.slice(0, 11) + '…' : node.name;
-    const firstLine = displayComment(node).split('\n', 1)[0];
+    const firstLine = displayComment(node, roles).split('\n', 1)[0];
     const type = firstLine || (kind === 'router' ? 'CHR' : kinds[kind].label);
     subtitle.textContent = type.length > 16 ? type.slice(0, 15) + '…' : type;
     const tooltip = element('title', {});
-    tooltip.textContent = `${node.name} · ${subtitleOf(node)}`;
-    group.append(tooltip, element('rect', { width: 132, height: 52, rx: 8 }), symbol, title, subtitle);
+    tooltip.textContent = `${node.name} · ${subtitleOf(node, roles)}`;
+    group.append(tooltip, element('rect', { width: 132, height: 52, rx: 8 }));
+    const role = roleOf(node, roles);
+    if (role) group.append(element('path', { d: 'M 3 12 V 40', stroke: role.color, 'stroke-width': 3 }));
+    group.append(symbol, title, subtitle);
     diagram.append(group);
   }
   return diagram;
@@ -2646,6 +3048,7 @@ function restoreSnapshot(snapshot) {
   armed = null;
   selected = null;
   groupArrangement = null;
+  roleDraft = null;
   nodeSelection.clear();
   collapsedPorts.clear();
   savePortView();
@@ -2929,6 +3332,7 @@ $('#delete-catalog-entry').addEventListener('click', () => {
 
 const chrDialog = $('#chr-catalog');
 const chrSelect = $('#new-routeros');
+const chooseChrImage = $('#choose-chr-image');
 const chrDate = new Intl.DateTimeFormat(uiLanguage, { dateStyle: 'medium' });
 const chrStatuses = { ready: t('В стенде'), available: t('Доступен'), queued: t('В очереди'), downloading: t('Скачивается'),
   pausing: t('Приостанавливается'), paused: t('Приостановлена'), failed: t('Сбой') };
@@ -2964,6 +3368,7 @@ let chrPollTimer;
 let chrPollSession = 0;
 let chrOptionsKey = '';
 let chrChoiceEdited = false;
+let chrCatalogChoice = null;
 
 const chrBytes = (size) => t('{0} МБ', (size / (1024 * 1024)).toLocaleString(uiLanguage, { maximumFractionDigits: 1 }));
 const packageBytes = (size) => size >= 1024 * 1024 ? chrBytes(size) : t('{0} КБ', Math.round(size / 1024).toLocaleString(uiLanguage));
@@ -3035,7 +3440,6 @@ function renderChrCard() {
     </dl>
     <div class="chr-card-actions">
       ${release.local && !isDefault ? `<button type="button" class="button light" data-chr-default>${t('Сделать по умолчанию')}</button>` : ''}
-      ${release.local && $('#new-device').open ? `<button type="button" class="button confirm" data-choose-chr>${t('Выбрать для CHR')}</button>` : ''}
       <a class="button catalog-link" href="https://mikrotik.com/download/chr" target="_blank" rel="noopener noreferrer">${icon('external')}${t('Сайт MikroTik')}</a>
       ${release.downloaded ? `<button type="button" class="button light chr-package-delete" data-chr-delete
         ${deleteReason ? `disabled title="${t(deleteReason)}"` : ''}>${icon('trash')}${t('Удалить образ и пакеты')}</button>` : ''}
@@ -3301,9 +3705,14 @@ async function loadChrNotes(release = chrFocus, retry = false) {
 function renderChrCatalog() {
   if (!chrDialog.open) return;
   const releases = displayedChrReleases();
-  if (!chrState.releases.some((release) => release.version === chrFocus)) {
+  const previousFocus = chrFocus;
+  if (!releases.some((release) => release.version === chrFocus)) {
     chrFocus = releases[0]?.version ?? null;
   }
+  chooseChrImage.hidden = !chrCatalogChoice;
+  chooseChrImage.disabled = !chrCatalogChoice || !!chrBusy
+    || !releases.some((release) => release.version === chrFocus && release.local
+      && release.version !== chrCatalogChoice.excludedVersion);
   const selectable = releases.filter(chrCanQueue);
   const chosen = selectable.filter((release) => chrChecked.has(release.version));
   const selectAll = $('#chr-select-all');
@@ -3365,6 +3774,8 @@ function renderChrCatalog() {
     $('#chr-card-heading').dataset.key = cardKey;
     renderChrCard();
   }
+  if (previousFocus !== chrFocus && chrTab === 'notes') void loadChrNotes();
+  if (previousFocus !== chrFocus && chrTab === 'packages') void loadChrPackages();
 }
 
 function applyChrState(state) {
@@ -3373,6 +3784,7 @@ function applyChrState(state) {
     if (!chrCanQueue(release)) chrChecked.delete(release.version);
   }
   updateChrOptions();
+  if (chrChangeDialog.open && !chrChangePending) updateChrChangeOptions();
   renderChrCatalog();
 }
 
@@ -3417,14 +3829,16 @@ function scheduleChrPoll(session) {
   }, 1200);
 }
 
-async function openChrCatalog(version = null, tab = 'details') {
+async function openChrCatalog(version = null, tab = 'details', choice = null) {
   if (chrDialog.open) return;
   const session = ++chrPollSession;
   chrMessage = '';
   chrTab = tab;
+  chrCatalogChoice = choice;
   if (version) chrFocus = version;
   delete $('#chr-card-heading').dataset.key;
   chrDialog.showModal();
+  renderChrCatalog();
   await readChrState();
   if (!chrDialog.open || session !== chrPollSession) return;
   renderChrCatalog();
@@ -3436,10 +3850,22 @@ async function openChrCatalog(version = null, tab = 'details') {
 }
 
 $('#open-chr-catalog').addEventListener('click', () => void openChrCatalog());
-$('#chr-catalog-from-form').addEventListener('click', () => void openChrCatalog());
+$('#chr-catalog-from-form').addEventListener('click', () => void openChrCatalog(chrSelect.value, 'details', {
+  apply(version) {
+    updateChrOptions();
+    chrChoiceEdited = true;
+    chrSelect.value = version;
+  },
+}));
+chooseChrImage.addEventListener('click', () => {
+  if (chooseChrImage.disabled || !chrCatalogChoice) return;
+  chrCatalogChoice.apply(chrFocus);
+  chrDialog.close();
+});
 chrDialog.addEventListener('close', () => {
   ++chrPollSession;
   clearTimeout(chrPollTimer);
+  chrCatalogChoice = null;
 });
 $('#chr-refresh').addEventListener('click', () => changeChr('/api/chr/refresh', {}, t('Обновление списка MikroTik…')));
 $('#chr-download').addEventListener('click', () => changeChr('/api/chr/downloads', { versions: [...chrChecked] }, t('Добавление в очередь…')));
@@ -3517,11 +3943,6 @@ $('#chr-card-body').addEventListener('click', (event) => {
   if (event.target.closest('[data-notes-translate]')) void toggleChrTranslation();
   if (event.target.closest('[data-chr-default]')) {
     void changeChr('/api/chr/default', { version: chrFocus }, t('Сохранение версии по умолчанию…'));
-  }
-  if (event.target.closest('[data-choose-chr]')) {
-    chrChoiceEdited = true;
-    chrSelect.value = chrFocus;
-    chrDialog.close();
   }
 });
 $('#chr-queue').addEventListener('click', (event) => {
@@ -3611,6 +4032,20 @@ function updateChrImageConfirm() {
   $('#chr-change-submit').disabled = chrChangePending || !chrChangeVersion.value || !chrChangeConfirm.checked;
 }
 
+function updateChrChangeOptions(preferred = chrChangeVersion.value) {
+  const versions = chrState.releases.filter((release) => release.local && release.version !== chrChangeTarget.version)
+    .map((release) => release.version);
+  const { options } = chrChangeVersion;
+  if (options.length !== versions.length || versions.some((version, index) => options[index].value !== version)) {
+    chrChangeVersion.replaceChildren(...versions.map((version) => new Option(version, version)));
+  }
+  if (versions.includes(preferred)) chrChangeVersion.value = preferred;
+  updateChrImageConfirm();
+  const missingImage = t('Скачайте другой образ в каталоге RouterOS.');
+  if (!versions.length) chrChangeStatus.textContent = missingImage;
+  else if (chrChangeStatus.textContent === missingImage) chrChangeStatus.textContent = '';
+}
+
 async function openChrImageChange(node) {
   const target = { id: node.id, version: node.routeros_version };
   chrChangeTarget = target;
@@ -3622,17 +4057,16 @@ async function openChrImageChange(node) {
   chrChangeDialog.showModal();
   await readChrState();
   if (chrChangeTarget !== target || !chrChangeDialog.open) return;
-  const alternatives = chrState.releases.filter((release) => release.local && release.version !== target.version);
-  chrChangeVersion.replaceChildren(...alternatives.map((release) => new Option(release.version, release.version)));
-  updateChrImageConfirm();
-  if (!alternatives.length) chrChangeStatus.textContent = t('Скачайте другой образ в каталоге RouterOS.');
+  updateChrChangeOptions();
 }
 
 $('#chr-change-close').addEventListener('click', () => chrChangeDialog.close());
 chrChangeConfirm.addEventListener('change', updateChrImageConfirm);
 $('#chr-change-catalog').addEventListener('click', () => {
-  chrChangeDialog.close();
-  void openChrCatalog();
+  void openChrCatalog(chrChangeVersion.value || chrChangeTarget.version, 'details', {
+    excludedVersion: chrChangeTarget.version,
+    apply: updateChrChangeOptions,
+  });
 });
 chrChangeDialog.addEventListener('cancel', (event) => {
   if (chrChangePending) event.preventDefault();
@@ -3691,6 +4125,7 @@ function setNewKind(kind) {
   $('#new-routeros-field').hidden = kind !== 'router';
   chrSelect.disabled = kind !== 'router';
   newResources.hidden = kind !== 'router';
+  $('#new-role-field').hidden = kind !== 'router';
   $('#new-device-note').textContent = type.note;
 }
 
@@ -3704,6 +4139,7 @@ function openAdd(position, kind) {
   for (const select of newResources.querySelectorAll('select')) select.selectedIndex = 0;
   if (kind === 'router') void readChrState();
   $('#new-comment').value = '';
+  fillRoleSelect($('#new-role'));
   $('#form-error').hidden = true;
   $('#new-device').showModal();
   $('#new-name').select();
@@ -3821,7 +4257,7 @@ $('#new-device-form').addEventListener('submit', async (event) => {
     const snapshot = await change('/api/nodes', 'POST', {
       name, kind, ports: +$('#new-ports').value,
       ...(kind === 'router' && chrChoiceEdited ? { routeros_version: chrSelect.value } : {}),
-      ...(kind === 'router' ? readResources(newResources) : {}),
+      ...(kind === 'router' ? { ...readResources(newResources), role: $('#new-role').value } : {}),
       comment: $('#new-comment').value,
       x: coordinate(nodePlacement.x), y: coordinate(nodePlacement.y),
     }, false);
@@ -3882,7 +4318,9 @@ function openSettings(id, mode) {
   const name = $('#settings-name-input');
   name.required = mode === 'name';
   name.value = node.name;
-  $('#settings-comment-input').value = commentOf(node);
+  $('#settings-comment-input').value = node.comment ?? '';
+  $('#settings-role-field').hidden = kindOf(node) !== 'router';
+  if (kindOf(node) === 'router') fillRoleSelect($('#settings-role'), roleOf(node)?.id);
   $('#settings-ports').hidden = mode !== 'ports';
   settingsResources.hidden = mode !== 'resources';
   if (mode === 'resources') {
@@ -3919,6 +4357,7 @@ $('#settings-form').addEventListener('submit', async (event) => {
   switch (dialog.dataset.mode) {
     case 'name':
       settings = { name: $('#settings-name-input').value, comment: $('#settings-comment-input').value };
+      if (!$('#settings-role-field').hidden) settings.role = $('#settings-role').value;
       break;
     case 'ports':
       settings = { ports: [...$('#port-choices').querySelectorAll('input:checked')].map((input) => Number(input.value)) };
@@ -4506,3 +4945,303 @@ consoleDialog.addEventListener('close', () => {
     }
   })().catch(() => {});
 });
+
+const servicesDialog = $('#services-dialog');
+const openServices = $('#open-services');
+const mcpToolGroups = ['Все инструменты', 'Стенд', 'Диагностика CHR', 'Настройки RouterOS', 'Транзакции', 'Архивы', 'Журналы'];
+const mcpToolText = {
+  lab_topology: [1, 'Читает топологию, устройства и состояние кабелей.', 'Nolasa topoloģiju, ierīces un kabeļu stāvokli.'],
+  lab_interfaces: [1, 'Показывает порты устройства и их подключения.', 'Rāda ierīces portus un to savienojumus.'],
+  lab_power: [1, 'Запускает или останавливает выбранные устройства.', 'Palaiž vai aptur atlasītās ierīces.'],
+  lab_link_state: [1, 'Включает или отключает существующий кабель.', 'Iespējo vai atspējo esošu kabeli.'],
+  lab_capture_status: [1, 'Показывает состояние захвата и число кадров на кабеле.', 'Rāda tveršanas stāvokli un kadru skaitu kabelī.'],
+  lab_capture_control: [1, 'Начинает или останавливает захват на кабеле стенда.', 'Sāk vai aptur tveršanu laboratorijas kabelī.'],
+  chr_read: [2, 'Читает выбранный раздел RouterOS на одном CHR. Например, интерфейсы, маршруты или активные сессии IPsec.', 'Nolasa atlasīto RouterOS sadaļu vienā CHR, piemēram, saskarnes, maršrutus vai aktīvās IPsec sesijas.'],
+  chr_read_fleet: [2, 'Читает один раздел RouterOS сразу на нескольких CHR, до четырёх за запрос.', 'Nolasa vienu RouterOS sadaļu līdz četrām CHR ierīcēm.'],
+  chr_inventory: [2, 'Перечисляет CHR, их версии RouterOS и готовность SSH и HTTP.', 'Uzskaita CHR ierīces, RouterOS versijas un SSH un HTTP gatavību.'],
+  chr_inspect: [2, 'Выполняет выбранную SSH-диагностику RouterOS.', 'Veic atlasīto RouterOS diagnostiku, izmantojot SSH.'],
+  chr_catalog: [2, 'Перечисляет разделы RouterOS, поля записей и типы операций с откатом.', 'Uzskaita RouterOS sadaļas, ierakstu laukus un atsaucamo darbību veidus.'],
+  lab_routes: [2, 'Читает IPv4-адреса или маршруты CHR через SSH.', 'Nolasa CHR IPv4 adreses vai maršrutus, izmantojot SSH.'],
+  chr_ping: [2, 'Посылает с CHR три запроса ICMP к одному IP-адресу.', 'Nosūta trīs ICMP pieprasījumus no CHR uz vienu IP adresi.'],
+  chr_traceroute: [2, 'Проверяет путь от CHR до указанного IP-адреса, до 12 переходов.', 'Pārbauda ceļu no CHR līdz IP adresei, ne vairāk kā 12 posmus.'],
+  chr_route_lookup: [2, 'Находит самые точные активные маршруты до адреса в выбранной таблице.', 'Atrod precīzākos aktīvos maršrutus līdz adresei atlasītajā tabulā.'],
+  chr_port_traffic: [2, 'Измеряет скорость приёма и передачи на порту данных CHR.', 'Mēra saņemšanas un nosūtīšanas ātrumu CHR datu portā.'],
+  chr_check_connection: [2, 'Проверяет SSH и REST запущенного CHR отдельными запросами.', 'Ar atsevišķiem pieprasījumiem pārbauda darbojošās CHR ierīces SSH un REST.'],
+  chr_fleet_versions: [2, 'Сопоставляет версии образов CHR с последними стабильными версиями из локального каталога.', 'Salīdzina CHR attēlu versijas ar jaunākajām stabilajām versijām lokālajā katalogā.'],
+  chr_version_changelog: [2, 'Читает официальный журнал изменений выбранной версии RouterOS.', 'Nolasa atlasītās RouterOS versijas oficiālo izmaiņu žurnālu.'],
+  chr_static_ipv4: [3, 'Показывает, добавляет или удаляет статический IPv4-адрес порта.', 'Priekšskata, pievieno vai noņem statisku porta IPv4 adresi.'],
+  chr_change_record: [3, 'Показывает, добавляет или удаляет запись поддерживаемого типа в RouterOS.', 'Priekšskata, pievieno vai noņem atbalstīta veida RouterOS ierakstu.'],
+  chr_ppp_account_state: [3, 'Включает или отключает существующую учётную запись PPP.', 'Iespējo vai atspējo esošu PPP kontu.'],
+  chr_wireguard_state: [3, 'Включает или отключает интерфейс либо пир WireGuard.', 'Iespējo vai atspējo WireGuard saskarni vai partneri.'],
+  chr_read_port_comment: [3, 'Читает текущий комментарий порта данных.', 'Nolasa datu porta pašreizējo komentāru.'],
+  chr_set_port_comment: [3, 'Меняет комментарий порта после сверки прежнего значения.', 'Maina porta komentāru pēc iepriekšējās vērtības pārbaudes.'],
+  chr_capture_settings: [3, 'Сохраняет снимок выбранных разделов RouterOS.', 'Saglabā atlasīto RouterOS sadaļu momentuzņēmumu.'],
+  chr_list_settings: [3, 'Перечисляет снимки настроек RouterOS и включённые разделы.', 'Uzskaita RouterOS iestatījumu momentuzņēmumus un iekļautās sadaļas.'],
+  chr_compare_settings: [3, 'Сравнивает два снимка по составу и порядку записей.', 'Salīdzina divu momentuzņēmumu ierakstus un to secību.'],
+  chr_fleet_diff: [3, 'Сравнивает до четырёх сохранённых снимков с одним эталоном.', 'Salīdzina līdz četriem saglabātiem momentuzņēmumiem ar vienu etalonu.'],
+  chr_plan_changes: [4, 'Готовит план до восьми изменений на одном CHR.', 'Sagatavo plānu līdz astoņām izmaiņām vienā CHR.'],
+  chr_apply_changes: [4, 'Применяет подтверждённый план и откатывает подтверждённые шаги при сбое.', 'Piemēro apstiprināto plānu un kļūdas gadījumā atsauc apstiprinātos soļus.'],
+  chr_apply_fleet: [4, 'Применяет планы на нескольких CHR и откатывает уже выполненные изменения при сбое.', 'Piemēro plānus vairākām CHR ierīcēm un kļūdas gadījumā atsauc veiktās izmaiņas.'],
+  chr_rollback_fleet: [4, 'Откатывает планы нескольких CHR в обратном порядке.', 'Atsauc vairāku CHR ierīču plānus pretējā secībā.'],
+  chr_rollback_changes: [4, 'Откатывает изменения, подтверждённые RouterOS.', 'Atsauc RouterOS apstiprinātās izmaiņas.'],
+  chr_finalize_changes: [4, 'Завершает применённую транзакцию и фиксирует результат.', 'Pabeidz piemēroto transakciju un apstiprina rezultātu.'],
+  chr_transaction_status: [4, 'Показывает состояние плана, применения и отката.', 'Rāda plāna, piemērošanas un atsaukšanas stāvokli.'],
+  lab_list_archives: [5, 'Перечисляет архивы стенда и папки каталога.', 'Uzskaita laboratorijas arhīvus un kataloga mapes.'],
+  lab_preview_archive: [5, 'Показывает содержимое архива перед восстановлением.', 'Rāda arhīva saturu pirms atjaunošanas.'],
+  lab_compare_archive: [5, 'Сравнивает устройства и кабели архива с текущей схемой.', 'Salīdzina arhīva ierīces un kabeļus ar pašreizējo shēmu.'],
+  lab_save_archive: [5, 'Сохраняет полный архив остановленного стенда.', 'Saglabā apturētas laboratorijas pilnu arhīvu.'],
+  lab_restore_archive: [5, 'По подтверждению восстанавливает схему и диски, сохраняя прежнее состояние стенда.', 'Pēc apstiprinājuma atjauno shēmu un diskus, saglabājot iepriekšējo stāvokli.'],
+  chr_list_backups: [5, 'Показывает локальные резервные копии одного CHR.', 'Rāda vienas CHR ierīces lokālās dublējumkopijas.'],
+  chr_save_backup: [5, 'Сохраняет резервную копию диска одного остановленного CHR.', 'Saglabā vienas apturētas CHR ierīces diska dublējumkopiju.'],
+  chr_restore_backup: [5, 'Восстанавливает диск того же CHR и сохраняет текущий диск отдельной копией.', 'Atjauno tās pašas CHR ierīces disku un saglabā pašreizējo disku atsevišķā kopijā.'],
+  lab_log: [6, 'Читает последние строки журнала процесса устройства.', 'Nolasa ierīces procesa žurnāla pēdējās rindas.'],
+  lab_audit_log: [6, 'Показывает изменения через MCP и их результаты.', 'Rāda ar MCP veiktās izmaiņas un to rezultātus.'],
+  chr_log_summary: [6, 'Подсчитывает недавние записи журнала RouterOS по темам.', 'Saskaita jaunākos RouterOS žurnāla ierakstus pa tēmām.'],
+  chr_log_entries: [6, 'Показывает недавние события RouterOS с фильтром по теме.', 'Rāda jaunākos RouterOS notikumus ar tēmu filtru.'],
+  chr_flow_summary: [2, 'Группирует IPv4-соединения по протоколу и состоянию TCP.', 'Grupē IPv4 savienojumus pēc protokola un TCP stāvokļa.'],
+  chr_certificate: [3, 'Выпускает локальный сертификат УЦ или меняет доверие для IPsec и RADIUS.', 'Izsniedz lokālu CA sertifikātu vai maina uzticamību IPsec un RADIUS vajadzībām.'],
+  chr_radius_client: [3, 'Добавляет, включает, отключает или удаляет клиент RADIUS для входа или PPP.', 'Pievieno, iespējo, atspējo vai noņem RADIUS klientu pieteikšanās vai PPP vajadzībām.'],
+  chr_aaa_radius: [3, 'Переключает аутентификацию RADIUS для входа в RouterOS или PPP.', 'Pārslēdz RADIUS autentifikāciju RouterOS pieteikšanās vai PPP vajadzībām.'],
+  lab_security_events: [6, 'Показывает недавние события CrowdSec и Suricata.', 'Rāda jaunākos CrowdSec un Suricata notikumus.'],
+  lab_security_summary: [6, 'Группирует события по сценариям CrowdSec и сигнатурам Suricata.', 'Grupē notikumus pēc CrowdSec scenārijiem un Suricata signatūrām.'],
+};
+const mcpPanelButtons = [...servicesDialog.querySelectorAll('[data-mcp-panel]')];
+let refreshMcpStatus;
+
+function openServicesDialog() {
+  if (servicesDialog.open) return;
+  servicesDialog.showModal();
+  renderMcpFleet();
+  refreshMcpStatus ??= initMcpDialog();
+  void refreshMcpStatus();
+}
+
+openServices.addEventListener('click', openServicesDialog);
+for (const button of mcpPanelButtons) {
+  button.addEventListener('click', () => {
+    for (const item of mcpPanelButtons) {
+      const current = item === button;
+      if (current) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+      document.getElementById(item.dataset.mcpPanel).hidden = !current;
+    }
+  });
+}
+servicesDialog.addEventListener('close', () => {
+  if (location.pathname === '/services') {
+    const url = new URL(location.href);
+    url.pathname = '/';
+    url.hash = '';
+    history.replaceState(null, '', url);
+  }
+  openServices.focus();
+});
+if (location.pathname === '/services') openServicesDialog();
+
+function renderMcpFleet() {
+  const rows = lab.nodes.filter((node) => kindOf(node) === 'router').map((node) => {
+    const row = document.createElement('tr');
+    const ready = node.ready ?? [];
+    for (const value of [
+      `${node.name} · ${node.id}`, node.routeros_version ?? '—', labels[node.status] ?? '—',
+      ready.includes('ssh') ? t('Доступен') : '—', ready.includes('http') ? t('Доступен') : '—',
+    ]) row.insertCell().textContent = value;
+    return row;
+  });
+  $('#mcp-fleet-empty').hidden = !!rows.length;
+  $('#mcp-fleet-table').hidden = !rows.length;
+  $('#mcp-fleet-rows').replaceChildren(...rows);
+}
+
+function initMcpDialog() {
+  const controls = {
+    enabled: $('#mcp-enabled'), legacy: $('#mcp-legacy'), power: $('#mcp-power'), links: $('#mcp-links'),
+    chrWrite: $('#mcp-chr-write'), archives: $('#mcp-archives'),
+  };
+  const newToken = $('#mcp-new-token');
+  const rotate = $('#mcp-rotate');
+  const builtinCheck = $('#mcp-check-builtin');
+  const status = $('#mcp-status');
+  const group = $('#mcp-tool-group');
+  const search = $('#mcp-tool-search');
+  const date = new Intl.DateTimeFormat(uiLanguage, { dateStyle: 'short', timeStyle: 'medium' });
+  let state;
+  let busy = false;
+  let tokenDisplaySession = 0;
+  let journalPage = 0;
+  const journalPager = $('#mcp-journal-pager');
+
+  $('#mcp-http-url').value = new URL('/mcp', location.origin);
+  $('#mcp-sse-url').value = new URL('/mcp/sse', location.origin);
+  mcpToolGroups.forEach((name, index) => group.add(new Option(t(name), index)));
+  search.addEventListener('input', () => renderTools(true));
+  group.addEventListener('change', () => renderTools(true));
+  journalPager.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-mcp-page]');
+    if (!button || !state) return;
+    journalPage += Number(button.dataset.mcpPage);
+    renderJournal();
+  });
+  window.addEventListener('resize', () => {
+    if (!servicesDialog.open) return;
+    if (state) renderJournal();
+  });
+
+  function showMessage(message, failure = false) {
+    status.textContent = message;
+    status.classList.toggle('failure', failure);
+  }
+
+  function setDisabled() {
+    for (const control of Object.values(controls)) control.disabled = busy || !state;
+    rotate.disabled = busy || !state;
+    builtinCheck.disabled = busy || !state?.enabled;
+  }
+
+  function resultText(check) {
+    if (!check.ok) return localizeDiagnostic(check.error);
+    return [t('Проверка пройдена'), check.server, check.protocol, t('Инструментов: {0}', check.count),
+      t(check.labTools ? 'Инструмент lab_topology доступен.' : 'Инструмента lab_topology нет в списке.')].filter(Boolean).join(' · ');
+  }
+
+  function renderTools(resetScroll = false) {
+    if (!state) return;
+    const term = search.value.toLocaleLowerCase(uiLanguage).trim();
+    const selectedGroup = Number(group.value);
+    const items = [];
+    for (const name of state.tools) {
+      const [category, ru, lv] = mcpToolText[name] ?? [];
+      const details = state.toolDetails?.[name];
+      const description = (uiLanguage === 'ru' ? ru : uiLanguage === 'lv' ? lv : null) ?? details?.description ?? '';
+      if ((selectedGroup && selectedGroup !== category)
+          || !`${name} ${description}`.toLocaleLowerCase(uiLanguage).includes(term)) continue;
+      const item = document.createElement('li');
+      const header = document.createElement('header');
+      const label = document.createElement('code');
+      label.textContent = name;
+      header.append(label);
+      if (details) {
+        const badge = document.createElement('span');
+        badge.className = 'chr-badge';
+        badge.classList.toggle('ready', !details.readOnly);
+        badge.textContent = t(details.readOnly ? 'Чтение' : 'Действие');
+        header.append(badge);
+      }
+      const text = document.createElement('p');
+      text.textContent = description;
+      item.append(header, text);
+      items.push(item);
+    }
+    const list = $('#mcp-tool-list');
+    const scroller = list.parentElement;
+    const scrollTop = resetScroll ? 0 : scroller.scrollTop;
+    list.replaceChildren(...items);
+    scroller.scrollTop = scrollTop;
+    $('#mcp-tools-empty').hidden = !!items.length;
+    $('#mcp-tool-total').textContent = state.tools.length;
+    $('#mcp-tool-count').textContent = t('{0} из {1}', items.length, state.tools.length);
+  }
+
+  function renderJournal() {
+    const builtinChecks = state.checks.filter((check) => check.target === 'builtin');
+    const latest = builtinChecks[0];
+    const result = $('#mcp-result-builtin');
+    result.textContent = latest ? resultText(latest) : '';
+    result.classList.toggle('success', !!latest?.ok);
+    result.classList.toggle('failure', latest?.ok === false);
+    const rows = builtinChecks.map((check) => {
+      const row = document.createElement('tr');
+      row.insertCell().textContent = date.format(new Date(check.at));
+      row.insertCell().textContent = t('Встроенный сервер');
+      row.insertCell().textContent = resultText(check);
+      return row;
+    });
+    $('#mcp-empty-journal').hidden = !!rows.length;
+    const pageSize = innerWidth <= 620 || innerHeight < 700 ? 4 : 8;
+    const pages = Math.ceil(rows.length / pageSize);
+    journalPage = Math.min(journalPage, Math.max(0, pages - 1));
+    $('#mcp-journal-table').hidden = !rows.length;
+    $('#mcp-journal-rows').replaceChildren(...rows.slice(journalPage * pageSize, (journalPage + 1) * pageSize));
+    journalPager.hidden = pages < 2;
+    journalPager.firstElementChild.disabled = journalPage === 0;
+    journalPager.lastElementChild.disabled = journalPage >= pages - 1;
+    journalPager.querySelector('span').textContent = t('{0} из {1}', journalPage + 1, pages);
+  }
+
+  function render() {
+    for (const [key, input] of Object.entries(controls)) input.checked = state[key];
+    $('#mcp-sse-field').hidden = !state.legacy;
+    const builtinState = $('#mcp-builtin-state');
+    builtinState.textContent = t(state.enabled ? 'Включён' : 'Выключен');
+    builtinState.classList.toggle('ready', state.enabled);
+    $('#mcp-token-status').textContent = t(state.hasToken ? 'Токен выпущен.' : 'Токен ещё не выпущен.');
+    rotate.lastElementChild.textContent = t(state.hasToken ? 'Обновить токен' : 'Выпустить токен');
+    renderTools();
+    renderJournal();
+    setDisabled();
+  }
+
+  async function operation(run) {
+    if (busy) return;
+    busy = true;
+    showMessage('');
+    setDisabled();
+    try {
+      await run();
+    } catch (error) {
+      showMessage(error.message, true);
+    } finally {
+      busy = false;
+      if (state) render();
+      else setDisabled();
+    }
+  }
+
+  for (const [key, input] of Object.entries(controls)) {
+    input.addEventListener('change', () => void operation(async () => {
+      state = await api('/api/mcp', 'PATCH', { [key]: input.checked });
+    }));
+  }
+  builtinCheck.addEventListener('click', () => void operation(async () => {
+    showMessage(t('Проверяем подключение…'));
+    await api('/api/mcp/check', 'POST', { target: 'builtin' }, 17000);
+    state = await api('/api/mcp');
+    journalPage = 0;
+    showMessage('');
+  }));
+  rotate.addEventListener('click', () => {
+    if (state.hasToken && !window.confirm(t('Обновить токен MCP? Прежний токен перестанет действовать.'))) return;
+    const session = tokenDisplaySession;
+    void operation(async () => {
+      const { token } = await api('/api/mcp/token', 'POST', {});
+      if (servicesDialog.open && session === tokenDisplaySession) {
+        newToken.value = token;
+        $('#mcp-token').hidden = false;
+      }
+      state = await api('/api/mcp');
+    });
+  });
+  function hideMcpToken() {
+    newToken.value = '';
+    $('#mcp-token').hidden = true;
+  }
+  $('#mcp-hide-token').addEventListener('click', () => {
+    hideMcpToken();
+    rotate.focus();
+  });
+  servicesDialog.addEventListener('close', () => {
+    tokenDisplaySession += 1;
+    hideMcpToken();
+  });
+  for (const button of servicesDialog.querySelectorAll('[data-mcp-copy]')) {
+    button.addEventListener('click', () => {
+      const field = document.getElementById(button.dataset.mcpCopy);
+      if (!field.value) return;
+      void copyTextField(field, field === newToken ? 'Токен скопирован' : 'Адрес скопирован',
+        field === newToken ? 'Скопируйте выделенный токен с помощью Ctrl+C' : 'Скопируйте выделенный адрес с помощью Ctrl+C');
+    });
+  }
+  return () => operation(async () => {
+    state = await api('/api/mcp');
+  });
+}
