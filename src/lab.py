@@ -7,14 +7,17 @@ import base64
 import binascii
 from collections import Counter, deque
 from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import fcntl
 import hashlib
 import hmac
-from http.client import HTTPConnection, HTTPException
+from http.client import HTTPConnection, HTTPSConnection, HTTPException
+from http.cookies import CookieError, SimpleCookie
 import ipaddress
 import json
+import logging
 import mimetypes
 import os
 from pathlib import Path
@@ -35,18 +38,26 @@ from urllib.parse import parse_qs, urlsplit
 from urllib.request import urlopen
 from zipfile import BadZipFile, ZipFile
 
-from archive_store import (LINUX_DISK_CAPACITY, MAX_ARCHIVE, MAX_GRAPH, RESTORE, ArchiveError, configuration_name, create_archive, describe,
-                           read_json as archive_json, recover_restore, stage_archive, sync_directory)
-from fabric import PC_NETWORK, Fabric, TestPc
+from archive_store import (LINUX_DISK_CAPACITY, MAX_ARCHIVE, MAX_GRAPH, PROJECT_BACKUPS, RESTORE, ArchiveError, configuration_name, create_archive, describe,
+                           estimate_archive_size, read_json as archive_json, recover_restore, stage_archive, sync_directory)
+from fabric import (NAT_DEFAULT, PCAP_FILTER_PROTOCOLS, PCAP_LIMIT, PC_NETWORK, Fabric, PcapFilter, TestPc, filter_pcap,
+                    link_profile, nat_interfaces, nat_settings)
 from serial_console import SerialSession
 from routeros import (DEFAULT_VERSION, DIAGNOSTIC_COMMANDS, IMAGE_FILE, IMAGE_RAW_HASH, MAX_CHR_PORTS, MAX_IMAGE, MAX_RSC, MAX_ZIP, CatalogError,
-                      ChrCatalog, RouterConsole, RscError, adapt_rsc, ensure_image, normalize_rsc, qmp, script_parts, sha256,
-                      MANAGEMENT_SUBNET, ROUTER_CONFIG_VIEWS, ROUTER_RECORDS, ROUTER_RECREATE_FIELDS,
-                      ROUTER_UPDATE_RECORDS, ROUTER_VIEWS, RouterRest,
-                      ssh_diagnostic, valid_version)
+                      ChrCatalog, RouterConsole, RscError, StartupImportError, adapt_rsc, ensure_image, normalize_rsc, qmp, script_parts, sha256,
+                      DIAGNOSTIC_WINDOW_LIMIT, DIAGNOSTIC_WINDOW_ROWS, LOG_NETWORK_TOPICS, LOG_TOPICS,
+                      P2_CERT_STORES, P2_CLIENTS, P2_EXPORTS, P2_FILE_LIMIT, P2_FILE_NAME, P2_METRICS, P2_NAME,
+                      P2_OBJECT_ACTIONS, P2_PEM, P2_SERVICE_NAMES, P2_TUNNELS,
+                      TORCH_PROTOCOLS, statements,
+                      L2_PORT_FIELDS, L2_RECORDS, L2_SETTINGS, MANAGEMENT_SUBNET,
+                      ROUTER_CONFIG_VIEWS, ROUTER_RECORDS, ROUTER_RECREATE_FIELDS, vlan_numbers,
+                      ROUTER_UPDATE_RECORDS, ROUTER_VIEWS, POLICY_TABLES, RouterPolicy, RouterRest, policy_step,
+                      router_dns_name, ssh_diagnostic, valid_version)
 
 
 ASSET = Path(__file__).resolve().parent
+DEVELOPMENT_SOURCE = Path('/mnt/mikrotik-src')
+DEVELOPMENT_VERSION = b'v3 r5-dev'
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,20}')
 MAX_DEVICES = 64
 MAX_SLOTS = 254
@@ -59,6 +70,7 @@ CHR_PORTS_PER_BRIDGE = 23
 MAX_COMMENT = 500
 CHR_MEMORY_MIB = (256, 512, 1024, 2048, 4096)
 CHR_VCPUS = (1, 2, 4)
+LINUX_MEMORY_MIB = 768
 DEFAULT_TOPOLOGY_TITLE = 'Лабораторный стенд RouterOS'
 MAX_TOPOLOGY_TITLE = 80
 MAX_ROLE_NAME = 48
@@ -81,6 +93,8 @@ FOLDER_NAME = re.compile(r'[\w][\w .-]{0,59}')
 WEB_PORTS = {'http': (18000, 19000, 80), 'https': (18400, 19400, 443), 'winbox': (18800, 19800, 8291)}
 REMOTE_PORTS = {'ssh': (20000, 21000, 22), 'api': (20400, 21400, 8728), 'apiSsl': (20800, 21800, 8729)}
 MAX_FOLDER_DEPTH = 8
+ARCHIVE_SAVE_HISTORY = 32
+ARCHIVE_SAVING = 'Дождитесь окончания сохранения конфигурации'
 RUNTIME_ERRORS = (OSError, ValueError, RuntimeError, subprocess.SubprocessError)
 
 
@@ -100,6 +114,7 @@ class RouterRun:
     error: str = ''
     management_error: str = ''
     script_error: str = ''
+    script_report: dict | None = None
     ports_ready: set = field(default_factory=set)
     webfig_disabled: bool = False
     remote_management: bool = False
@@ -107,6 +122,8 @@ class RouterRun:
     diagnostic_lock: threading.Lock = field(default_factory=threading.Lock)
     instance_id: str = field(default_factory=lambda: secrets.token_hex(16))
     configuration_busy: bool = False
+    reservation: str | None = None
+    installed_version: str = ''
     acceleration: str = ''
     console: SerialSession | None = None
     pc: TestPc | None = None
@@ -124,6 +141,166 @@ def write_json(path, data):
             os.replace(temporary, path)
         finally:
             temporary.unlink(missing_ok=True)
+
+
+PANEL_CREDENTIALS = ('read', 'write')
+PANEL_COOKIE = 'mikrotik_lab_session'
+PANEL_SESSION_SECONDS = 8 * 60 * 60
+PANEL_TOKEN = re.compile(r'[A-Za-z0-9_-]{43}')
+PANEL_PASSWORD_MIN = 8
+PANEL_PASSWORD_MAX = 128
+
+
+class PanelAccess:
+    """Keep independent REST credentials on disk and browser sessions in memory."""
+
+    def __init__(self, state):
+        self.path = state / 'panel-access.json'
+        self.account_path = state / 'panel-account.json'
+        self.lock = threading.Lock()
+        self.sessions = {}
+        self.failed = {}
+
+    def credentials(self):
+        try:
+            data = json.loads(self.path.read_text(encoding='ascii'))
+        except FileNotFoundError:
+            return {}
+        if (not isinstance(data, dict) or data.keys() - {'browser', *PANEL_CREDENTIALS}
+                or not all(isinstance(digest, str) and re.fullmatch(r'[0-9a-f]{64}', digest)
+                           for digest in data.values())):
+            raise RuntimeError('Invalid panel access file')
+        return data
+
+    def rotate(self, scope, revoke=False):
+        self.path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+        with self.path.with_suffix('.lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            data = self.credentials()
+            token = None
+            if revoke:
+                data.pop(scope, None)
+            else:
+                token = secrets.token_urlsafe(32)
+                data[scope] = self.digest(token)
+            write_json(self.path, data)
+            return token
+
+    @staticmethod
+    def digest(token):
+        return hashlib.sha256(token.encode('ascii')).hexdigest()
+
+    def account(self):
+        try:
+            data = json.loads(self.account_path.read_text(encoding='utf-8'))
+        except FileNotFoundError:
+            return {'enabled': False, 'revision': 'open'}
+        if (not isinstance(data, dict) or type(data.get('enabled')) is not bool
+                or not isinstance(data.get('revision'), str)):
+            raise RuntimeError('Invalid panel account file')
+        if data['enabled'] and (not self.valid_username(data.get('username'))
+                or not re.fullmatch(r'[0-9a-f]{32}', str(data.get('salt')))
+                or not re.fullmatch(r'[0-9a-f]{64}', str(data.get('digest')))):
+            raise RuntimeError('Invalid panel account file')
+        return data
+
+    @staticmethod
+    def valid_username(username):
+        return isinstance(username, str) and 1 <= len(username) <= 64 and username.isprintable()
+
+    @staticmethod
+    def password_digest(password, salt):
+        return hashlib.scrypt(password.encode('utf-8'), salt=bytes.fromhex(salt),
+                              n=2**14, r=8, p=5, dklen=32, maxmem=32 * 1024**2).hex()
+
+    def settings(self):
+        account = self.account()
+        credentials = self.credentials()
+        return {'enabled': account['enabled'], 'username': account.get('username', ''),
+                'keys': {scope: scope in credentials for scope in PANEL_CREDENTIALS}}
+
+    def save_account(self, enabled, username=None, password=None):
+        with self.lock:
+            if type(enabled) is not bool:
+                raise RequestError('Некорректные параметры входа')
+            account = {'enabled': enabled, 'revision': secrets.token_hex(16)}
+            if enabled:
+                username = username.strip() if isinstance(username, str) else None
+                if not self.valid_username(username):
+                    raise RequestError('Укажите имя пользователя длиной от 1 до 64 символов')
+                if (not isinstance(password, str) or not PANEL_PASSWORD_MIN <= len(password) <= PANEL_PASSWORD_MAX
+                        or re.search(r'[\ud800-\udfff]', password)):
+                    raise RequestError(f'Пароль должен содержать от {PANEL_PASSWORD_MIN} до {PANEL_PASSWORD_MAX} символов')
+                salt = secrets.token_hex(16)
+                account.update(username=username, salt=salt, digest=self.password_digest(password, salt))
+            self.account_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            write_json(self.account_path, account)
+            self.sessions.clear()
+            self.failed.clear()
+            return self.create_browser_session(account['revision'], time.monotonic())
+
+    def create_browser_session(self, revision, now):
+        self.sessions = {key: value for key, value in self.sessions.items()
+                         if value[0] > now and value[1] == revision}
+        if len(self.sessions) >= 64:
+            del self.sessions[next(iter(self.sessions))]
+        session = secrets.token_urlsafe(32)
+        self.sessions[self.digest(session)] = (now + PANEL_SESSION_SECONDS, revision)
+        return session
+
+    def has_session(self, session, revision, now):
+        if session and PANEL_TOKEN.fullmatch(session):
+            entry = self.sessions.get(self.digest(session))
+            return bool(entry and entry[0] > now and entry[1] == revision)
+        return False
+
+    def start_browser(self, session):
+        with self.lock:
+            account = self.account()
+            now = time.monotonic()
+            if account['enabled'] or self.has_session(session, account['revision'], now):
+                return account['enabled'], None
+            return False, self.create_browser_session(account['revision'], now)
+
+    def login(self, username, password, peer):
+        now = time.monotonic()
+        with self.lock:
+            account = self.account()
+            if not account['enabled']:
+                raise RequestError('Вход по паролю выключен', 409)
+            self.failed = {key: value for key, value in self.failed.items() if value[1] > now}
+            failures, end = self.failed.get(peer, (0, now + 60))
+            if failures >= 8 or peer not in self.failed and len(self.failed) >= 512:
+                raise RequestError('Слишком много попыток входа. Повторите через минуту.', 429)
+            match = (isinstance(password, str) and PANEL_PASSWORD_MIN <= len(password) <= PANEL_PASSWORD_MAX
+                     and not re.search(r'[\ud800-\udfff]', password)
+                     and hmac.compare_digest(self.password_digest(password, account['salt']), account['digest']))
+            if not match or username != account['username']:
+                self.failed[peer] = (failures + 1, end)
+                raise RequestError('Неверное имя пользователя или пароль', 401)
+            self.failed.pop(peer, None)
+            return self.create_browser_session(account['revision'], now)
+
+    def scope(self, authorization, session):
+        if authorization:
+            scheme, _, token = authorization.partition(' ')
+            if scheme.casefold() == 'bearer' and PANEL_TOKEN.fullmatch(token):
+                data = self.credentials()
+                digest = self.digest(token)
+                for scope in PANEL_CREDENTIALS:
+                    if hmac.compare_digest(digest, data.get(scope, '')):
+                        return scope
+            return None
+        if session:
+            with self.lock:
+                if self.has_session(session, self.account()['revision'], time.monotonic()):
+                    return 'browser'
+        return None
+
+    def logout(self, session):
+        if session and PANEL_TOKEN.fullmatch(session):
+            with self.lock:
+                self.sessions.pop(self.digest(session), None)
 
 
 def normalize_ports(node):
@@ -147,6 +324,10 @@ def validate_script(script):
     except RscError as exc:
         raise RequestError(str(exc)) from exc
     return script
+
+
+def script_revision(script):
+    return hashlib.sha256(script.encode('utf-8')).hexdigest()
 
 
 def validate_comment(comment):
@@ -188,6 +369,23 @@ def validate_topology_roles(values):
         ids.add(identifier)
         names.add(name.casefold())
     return roles
+
+
+LEGACY_ROLE_IDS = {'PE': 'pe', 'Ядро': 'core', 'P': 'core', 'Клиент': 'ce', 'CE': 'ce'}
+
+
+def topology_role_id(node, role_ids):
+    value = node.get('role')
+    if value == '':
+        return None
+    explicit = LEGACY_ROLE_IDS.get(value, value)
+    if explicit in role_ids:
+        return explicit
+    if node.get('kind', 'router') == 'router':
+        inferred = LEGACY_ROLE_IDS.get((node.get('comment') or '').strip())
+        if inferred in role_ids:
+            return inferred
+    return None
 
 
 def chr_resources(source):
@@ -259,6 +457,11 @@ def archive_graph(data):
         node = {'id': slot, 'name': name, 'kind': kind, 'ports': sorted(ports), 'x': x, 'y': y}
         if 'comment' in source:
             node['comment'] = validate_comment(source['comment'])
+        if 'role' in source:
+            role = source['role']
+            if not isinstance(role, str) or not re.fullmatch(r'[\w .-]{0,40}', role):
+                raise ArchiveError('Некорректная роль устройства в архиве')
+            node['role'] = role
         if kind == 'router':
             management = source.get('management')
             if type(management) is not int or not 2 <= management <= MAX_PORTS + 1:
@@ -281,13 +484,13 @@ def archive_graph(data):
                         or not (ASSET / 'configs' / config).is_file()):
                     raise ArchiveError('Архив ссылается на отсутствующий шаблон RouterOS')
                 node['config'] = config
-            if 'role' in source:
-                role = source['role']
-                if not isinstance(role, str) or not re.fullmatch(r'[\w .-]{0,40}', role):
-                    raise ArchiveError('Некорректная роль CHR в архиве')
-                node['role'] = role
         if kind == 'pc':
             node['network'] = pc_network(source.get('network', PC_NETWORK))
+        if kind == 'nat' and 'nat' in source:
+            try:
+                node['nat'] = nat_settings(source['nat'])
+            except ValueError as exc:
+                raise ArchiveError(str(exc)) from exc
         nodes[slot] = node
         names.add(name.lower())
     links, identifiers, occupied = [], set(), set()
@@ -314,6 +517,13 @@ def archive_graph(data):
         cable = {'id': identifier, 'a': first, 'b': second}
         if not enabled:
             cable['enabled'] = False
+        if 'profile' in link:
+            try:
+                profile = link_profile(link['profile'])
+            except ValueError as exc:
+                raise ArchiveError(str(exc)) from exc
+            if any(profile.values()):
+                cable['profile'] = profile
         links.append(cable)
     graph = {'nodes': list(nodes.values()), 'links': links, 'next_id': next_id}
     if 'title' in data:
@@ -351,9 +561,18 @@ class Lab:
         self.runtime.mkdir(mode=0o700, exist_ok=True)
         self.catalog = state / 'configurations'
         self.catalog.mkdir(mode=0o700, exist_ok=True)
+        self.archive_staging = self.catalog / '.pending'
+        self.archive_staging.mkdir(mode=0o700, exist_ok=True)
+        if self.archive_staging.is_symlink():
+            raise RuntimeError('Invalid configuration staging directory')
+        for path in self.archive_staging.glob('save-*.zip'):
+            path.unlink(missing_ok=True)
         self.catalog_names = self.catalog / '.names.json'
         self.catalog_lock = threading.Lock()
         self.lock = threading.RLock()
+        self.archive_active = False
+        self.configuration_jobs = {}
+        self.archive_worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix='configuration-save')
         self.image_lock = threading.Lock()
         self.linux_image_lock = threading.Lock()
         self.diagnostic_key_lock = threading.Lock()
@@ -363,6 +582,8 @@ class Lab:
         self.package_installs = {}
         self.package_worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix='chr-install')
         self.runs = {}
+        self.cpu_sample = None
+        self.wave = None
         self.children = set()
         self.carriers = {}
         if self.graph_path.exists():
@@ -396,7 +617,8 @@ class Lab:
 
     def patch_fabric(self, retain_captures=False):
         switches = {node['id'] for node in self.graph['nodes'] if node.get('kind') == 'switch'}
-        clouds = {node['id']: self.path(node['id'], 'qmp') for node in self.graph['nodes'] if node.get('kind') == 'nat'}
+        clouds = {node['id']: (self.path(node['id'], 'qmp'), nat_settings(node.get('nat', NAT_DEFAULT)))
+                  for node in self.graph['nodes'] if node.get('kind') == 'nat'}
         self.fabric.call(self.fabric.patch(self.graph['links'], switches, clouds, retain_captures))
 
     def refresh_carriers(self):
@@ -418,7 +640,7 @@ class Lab:
                 }
                 nat = self.fabric.call(self.fabric.nat_status())
                 attached = slots | {node['id'] for node in self.graph['nodes'] if node.get('kind') == 'switch'}
-                attached.update(slot for slot, status in nat.items() if status == 'running')
+                attached.update(slot for slot, status in nat.items() if status['status'] == 'running')
                 wired = {
                     tuple(endpoint) for link in self.graph['links']
                     if link.get('enabled', True) and link['a'][0] in attached and link['b'][0] in attached
@@ -482,11 +704,24 @@ class Lab:
             return value
         raise RequestError('Роль не найдена', 404)
 
+    def delete_role(self, identifier, data):
+        with self.lock:
+            roles = self.graph.get('roles', DEFAULT_ROLES)
+            role = next((role for role in roles if role['id'] == identifier), None)
+            if role is None:
+                raise RequestError('Роль не найдена', 404)
+            role_ids = {role['id'] for role in roles}
+            targets = [node for node in self.graph['nodes'] if topology_role_id(node, role_ids) == identifier]
+            expected = [{'id': node['id'], 'name': node['name']} for node in targets]
+            if data.get('expectedRole') != role or data.get('expectedDevices') != expected:
+                raise RequestError('Роль или список устройств изменились. Проверьте их перед удалением.', 409)
+            target_ids = {node['id'] for node in targets}
+            nodes = [{**node, 'role': ''} if node['id'] in target_ids else node for node in self.graph['nodes']]
+            self.commit({**self.graph, 'nodes': nodes, 'roles': [item for item in roles if item['id'] != identifier]})
+
     def assign_role(self, slots, value):
         with self.lock:
             selected = self.lookup_selection(slots)
-            if any(node.get('kind', 'router') != 'router' for node in selected):
-                raise RequestError('Назначение роли доступно только для CHR')
             role = self.role_assignment(value)
             targets = {node['id'] for node in selected}
             nodes = [{**node, 'role': role} if node['id'] in targets else node for node in self.graph['nodes']]
@@ -505,15 +740,34 @@ class Lab:
             raise RequestError('Укажите выделенные устройства')
         return [self.lookup(slot) for slot in dict.fromkeys(slots)]
 
+    def project_busy(self):
+        return bool(self.children or any(run.status not in ('stopped', 'error') for run in self.runs.values())
+                    or self.wave and self.wave['status'] == 'running'
+                    or any(self.package_busy(slot) for slot in self.package_installs))
+
     def require_stopped(self):
-        if (self.children or any(run.status not in ('stopped', 'error') for run in self.runs.values())
-                or any(self.package_busy(slot) for slot in self.package_installs)):
+        self.require_archive_idle()
+        if self.project_busy():
             raise RequestError('Остановите все CHR и ПК перед сохранением или загрузкой стенда', 409)
 
-    def archive(self, destination, name):
+    def require_archive_idle(self):
+        if self.archive_active:
+            raise RequestError(ARCHIVE_SAVING, 409)
+
+    def begin_archive(self):
         with self.lock:
             self.require_stopped()
-            return create_archive(destination, self.graph, self.runtime, name)
+            graph = deepcopy(self.graph)
+            self.archive_active = True
+            return graph
+
+    def archive(self, destination, name):
+        graph = self.begin_archive()
+        try:
+            return create_archive(destination, graph, self.runtime, name)
+        finally:
+            with self.lock:
+                self.archive_active = False
 
     def chr_backup_root(self, slot):
         node = self.lookup(slot)
@@ -539,6 +793,7 @@ class Lab:
 
     def chr_backup(self, slot, action, *, name=None, backup=None, confirmed=False):
         with self.lock:
+            self.require_archive_idle()
             node, root = self.chr_backup_root(slot)
             run = self.runs.get(slot)
             if (self.status(slot) not in ('stopped', 'error') or self.package_busy(slot)
@@ -586,6 +841,8 @@ class Lab:
                     os.fsync(current.fileno())
                 saved_disk.replace(disk)
                 sync_directory(self.runtime)
+                if run:
+                    run.installed_version = ''
                 return {'id': slot, 'restored': backup, 'recovery': recovery}
 
     def configuration_folder(self, folder):
@@ -704,10 +961,12 @@ class Lab:
     def preview_configuration(self, identifier, folder):
         try:
             with self.catalog_lock:
-                with ZipFile(self.configuration_path(identifier, folder)) as archive:
+                path = self.configuration_path(identifier, folder)
+                with path.open('rb') as current, ZipFile(current) as archive:
                     details = describe(archive)
                     details['name'] = self.read_catalog_names().get(identifier, details['name'])
                     graph = archive_graph(archive_json(archive, 'topology.json', MAX_GRAPH))
+                    details['bytes'] = os.fstat(current.fileno()).st_size
         except FileNotFoundError as exc:
             raise RequestError('Конфигурация не найдена', 404) from exc
         except (BadZipFile, ValueError, KeyError) as exc:
@@ -716,6 +975,19 @@ class Lab:
                   if key in ('id', 'name', 'kind', 'x', 'y', 'ports', 'role', 'comment')} for node in graph['nodes']]
         return {**details, 'title': graph.get('title', DEFAULT_TOPOLOGY_TITLE), 'nodes': nodes,
                 'links': graph['links'], 'roles': graph.get('roles', DEFAULT_ROLES)}
+
+    def configuration_estimate(self):
+        with self.lock:
+            if self.project_busy():
+                return {'estimatedBytes': None}
+            current = self.graph
+            graph = deepcopy(current)
+        try:
+            size = estimate_archive_size(graph, self.runtime)
+        except RUNTIME_ERRORS:
+            size = None
+        with self.lock:
+            return {'estimatedBytes': size if self.graph is current and not self.project_busy() else None}
 
     def rename_configuration(self, identifier, folder, name):
         name = configuration_name(name)
@@ -728,31 +1000,106 @@ class Lab:
             sync_directory(self.catalog)
         return {'id': identifier, 'folder': folder, 'name': name}
 
-    def save_configuration(self, name, folder=''):
-        identifier = secrets.token_hex(12)
-        with self.catalog_lock:
-            destination = self.configuration_path(identifier, folder)
-            temporary = tempfile.NamedTemporaryFile(dir=destination.parent, prefix='.saving-', delete=False)
-        with temporary as file:
-            path = Path(file.name)
+    def queue_configuration_save(self, name, folder, identifier):
+        name = configuration_name(name)
+        if not isinstance(identifier, str) or not re.fullmatch(r'[0-9a-f]{24}', identifier):
+            raise RequestError('Некорректный идентификатор сохранения конфигурации')
+        with self.lock:
+            previous = self.configuration_jobs.get(identifier)
+            if previous:
+                if (previous['name'], previous['folder']) != (name, folder):
+                    raise RequestError('Этот запрос сохранения уже используется', 409)
+                return previous.copy(), None
+            with self.catalog_lock:
+                destination = self.configuration_path(identifier, folder)
+                directory_stat = destination.parent.stat()
+                if destination.exists():
+                    with ZipFile(destination) as archive:
+                        info = describe(archive)
+                    if info['name'] != name:
+                        raise RequestError('Этот запрос сохранения уже используется', 409)
+                    return {'id': identifier, 'name': name, 'folder': folder, 'status': 'saved',
+                            'entry': {'id': identifier, 'folder': folder, **info}}, None
+            graph = self.begin_archive()
+            job = {'id': identifier, 'name': name, 'folder': folder, 'status': 'saving',
+                   'disksDone': 0, 'disksTotal': None}
             try:
-                info = self.archive(file, name)
-                file.flush()
-                os.fsync(file.fileno())
-                with self.catalog_lock:
-                    path.replace(destination)
-                    sync_directory(destination.parent)
-            finally:
-                path.unlink(missing_ok=True)
-        return {'id': identifier, 'folder': folder, **info}
+                future = self.archive_worker.submit(self.run_configuration_save, job, graph, directory_stat)
+            except RuntimeError:
+                self.archive_active = False
+                raise
+            if len(self.configuration_jobs) >= ARCHIVE_SAVE_HISTORY:
+                del self.configuration_jobs[next(iter(self.configuration_jobs))]
+            self.configuration_jobs[identifier] = job
+            return job.copy(), future
 
-    def load_configuration(self, identifier, folder=''):
+    def configuration_save_status(self, identifier):
+        with self.lock:
+            job = self.configuration_jobs.get(identifier)
+            if job is None:
+                raise RequestError('Запрос сохранения не найден', 404)
+            return job.copy()
+
+    def run_configuration_save(self, job, graph, directory_stat):
+        identifier, name, folder = (job[key] for key in ('id', 'name', 'folder'))
+        result = {'status': 'failed', 'error': 'Операцию не удалось завершить. Проверьте диск и журнал панели.'}
+
+        def progress(done, total):
+            with self.lock:
+                job.update(disksDone=done, disksTotal=total)
+
+        try:
+            with tempfile.NamedTemporaryFile(dir=self.archive_staging, prefix='save-', suffix='.zip', delete=False) as file:
+                path = Path(file.name)
+                try:
+                    info = create_archive(file, graph, self.runtime, name, progress=progress)
+                    file.flush()
+                    os.fsync(file.fileno())
+                    with self.catalog_lock:
+                        destination = self.configuration_path(identifier, folder)
+                        current = destination.parent.stat()
+                        if not os.path.samestat(directory_stat, current) or destination.exists():
+                            raise RequestError('Папка сохранения изменилась. Выберите папку заново.', 409)
+                        path.replace(destination)
+                        try:
+                            sync_directory(destination.parent)
+                        except OSError:
+                            destination.unlink(missing_ok=True)
+                            raise
+                finally:
+                    path.unlink(missing_ok=True)
+            entry = {'id': identifier, 'folder': folder, **info}
+            result = {'status': 'saved', 'entry': entry}
+            return entry
+        except (ArchiveError, RequestError) as exc:
+            result['error'] = str(exc)
+            raise
+        except OSError as exc:
+            if exc.errno == errno.ENOSPC:
+                result['error'] = 'Недостаточно места для сохранения конфигурации'
+            elif exc.errno in (errno.EACCES, errno.EPERM, errno.EROFS):
+                result['error'] = 'Нет доступа на запись архива конфигурации'
+            logging.error('Configuration save %s failed: %s', identifier, exc)
+            raise RequestError(result['error'], 500) from exc
+        except Exception:
+            logging.exception('Configuration save %s failed', identifier)
+            raise
+        finally:
+            with self.lock:
+                job.update(result)
+                self.archive_active = False
+
+    def save_configuration(self, name, folder=''):
+        job, future = self.queue_configuration_save(name, folder, secrets.token_hex(12))
+        return future.result() if future else job['entry']
+
+    def load_configuration(self, identifier, folder='', checkpoint=None):
         try:
             file = self.configuration_path(identifier, folder).open('rb')
         except FileNotFoundError as exc:
             raise RequestError('Конфигурация не найдена', 404) from exc
         with file:
-            self.restore(file)
+            return self.restore(file, checkpoint=checkpoint)
 
     def delete_configuration(self, identifier, folder=''):
         with self.catalog_lock:
@@ -782,9 +1129,11 @@ class Lab:
                 sync_directory(current.parent)
         return {'id': identifier, 'folder': destination}
 
-    def restore(self, file):
+    def restore(self, file, *, checkpoint=None):
         with self.lock:
             self.require_stopped()
+            original = self.graph
+            original_version = self.project_reset_preview()['version'] if checkpoint is not None else None
         with tempfile.TemporaryDirectory(dir=self.state, prefix='.import-') as scratch:
             workspace = Path(scratch)
             graph = stage_archive(file, workspace, archive_graph)
@@ -794,39 +1143,105 @@ class Lab:
                     os.fsync(current.fileno())
             sync_directory(workspace / 'run')
             sync_directory(workspace)
+            saved = None
+            if checkpoint is not None:
+                with self.lock:
+                    if self.graph is not original or self.project_reset_preview()['version'] != original_version:
+                        raise RequestError('Текущий проект изменился. Повторите загрузку.', 409)
+                saved = self.save_configuration(checkpoint)
+                saved = {**saved, 'bytes': self.configuration_path(saved['id']).stat().st_size}
             with self.lock:
                 self.require_stopped()
-                transaction = self.state / RESTORE
-                if transaction.exists():
-                    raise RequestError('Предыдущая загрузка ещё не завершена', 409)
-                previous = self.graph
-                workspace.rename(transaction)
-                sync_directory(self.state)
-                try:
-                    self.fabric.call(self.fabric.patch([], set(), {}, retain_captures=True))
-                    for current in (self.graph_path, self.runtime):
-                        current.rename(transaction / ('previous-' + current.name))
-                    sync_directory(transaction)
-                    sync_directory(self.state)
-                    for current in (self.graph_path, self.runtime):
-                        (transaction / current.name).rename(current)
-                    sync_directory(self.state)
-                    self.graph = graph
-                    self.patch_fabric(retain_captures=True)
-                    write_json(transaction / 'complete', True)
-                    sync_directory(transaction)
-                except Exception:
-                    self.fabric.call(self.fabric.patch([], set(), {}, retain_captures=True))
-                    recover_restore(self.state)
-                    self.graph = previous
-                    self.patch_fabric()
-                    raise
-                self.runs.clear()
-                self.package_installs.clear()
-                self.carriers.clear()
-                self.fabric.call(self.fabric.clear_captures())
-                self.wake_carrier.set()
-                recover_restore(self.state)
+                if checkpoint is not None and (self.graph is not original
+                                               or self.project_reset_preview()['version'] != original_version):
+                    raise RequestError('Текущий проект изменился. Повторите загрузку.', 409)
+                self.replace_project(graph, workspace)
+            return saved
+
+    def replace_project(self, graph, workspace, *, reset=False):
+        transaction = self.state / RESTORE
+        if transaction.exists():
+            raise RequestError('Предыдущая загрузка ещё не завершена', 409)
+        previous = self.graph
+        active = (self.graph_path, self.runtime)
+        removed = [self.state / name for name in PROJECT_BACKUPS if (self.state / name).exists()] if reset else []
+        workspace.rename(transaction)
+        sync_directory(self.state)
+        try:
+            self.fabric.call(self.fabric.patch([], set(), {}, retain_captures=True))
+            for current in (*active, *removed):
+                current.rename(transaction / ('previous-' + current.name))
+            sync_directory(transaction)
+            sync_directory(self.state)
+            for current in active:
+                (transaction / current.name).rename(current)
+            sync_directory(self.state)
+            self.graph = graph
+            self.patch_fabric(retain_captures=True)
+            write_json(transaction / 'complete', True)
+            sync_directory(transaction)
+        except Exception:
+            self.fabric.call(self.fabric.patch([], set(), {}, retain_captures=True))
+            recover_restore(self.state)
+            self.graph = previous
+            self.patch_fabric(retain_captures=True)
+            raise
+        self.runs.clear()
+        self.wave = None
+        self.package_installs.clear()
+        self.carriers.clear()
+        self.fabric.call(self.fabric.clear_captures())
+        self.wake_carrier.set()
+        recover_restore(self.state)
+
+    def project_reset_preview(self):
+        with self.lock:
+            inventory = {}
+            for folder in ('run', *PROJECT_BACKUPS):
+                for path in (self.state / folder).rglob('*'):
+                    if path.is_file():
+                        try:
+                            info = path.stat()
+                        except FileNotFoundError:
+                            continue
+                        inventory[path.relative_to(self.state).as_posix()] = (info.st_size, info.st_mtime_ns, info.st_ino)
+            captures = self.fabric.call(self.fabric.capture_inventory())
+            disks = {'chr': [], 'pc': []}
+            backup_count = 0
+            for path, (size, _, _) in inventory.items():
+                if not path.startswith('run/'):
+                    backup_count += 1
+                elif path.endswith('.linux.qcow2'):
+                    disks['pc'].append(size)
+                elif path.endswith('.qcow2'):
+                    disks['chr'].append(size)
+            version = hashlib.sha256(json.dumps([self.graph, inventory, captures], sort_keys=True).encode()).hexdigest()
+            return {
+                'title': self.graph.get('title', DEFAULT_TOPOLOGY_TITLE), 'version': version, 'blocked': self.project_busy(),
+                'nodes': len(self.graph['nodes']), 'links': len(self.graph['links']),
+                'roles': len(self.graph.get('roles', DEFAULT_ROLES)), 'backups': backup_count,
+                'disks': {kind: {'count': len(sizes), 'bytes': sum(sizes)} for kind, sizes in disks.items()},
+                'captures': {'count': len(captures), 'bytes': sum(captures.values())},
+            }
+
+    def reset_project(self, data):
+        if data.get('confirmed') is not True:
+            raise RequestError('Подтвердите очистку текущего проекта')
+        with self.lock:
+            self.require_archive_idle()
+            if self.project_busy():
+                raise RequestError('Остановите все CHR и ПК перед очисткой проекта', 409)
+            if data.get('version') != self.project_reset_preview()['version']:
+                raise RequestError('Текущий проект изменился. Проверьте данные и подтвердите очистку снова.', 409)
+            graph = {'next_id': 1, 'nodes': [], 'links': [], 'roles': []}
+            with tempfile.TemporaryDirectory(dir=self.state, prefix='.new-project-') as scratch:
+                workspace = Path(scratch)
+                (workspace / 'run').mkdir(mode=0o700)
+                write_json(workspace / 'topology.json', graph)
+                sync_directory(workspace / 'run')
+                sync_directory(workspace)
+                self.replace_project(graph, workspace, reset=True)
+            return self.snapshot()
 
     def coordinates(self, data):
         x, y = data.get('x'), data.get('y')
@@ -860,11 +1275,11 @@ class Lab:
             node = {'id': slot, 'name': name, 'kind': kind, 'ports': list(range(1, ports + 1)), 'x': x, 'y': y}
             if 'comment' in data:
                 node['comment'] = validate_comment(data['comment'])
+            if 'role' in data:
+                node['role'] = self.role_assignment(data['role'])
             if kind == 'router':
                 node['management'] = MAX_PORTS + 1
                 node.update(chr_resources(data))
-                if 'role' in data:
-                    node['role'] = self.role_assignment(data['role'])
                 release = data.get('routeros_version', self.chr.default_version)
                 if not valid_version(release):
                     raise RequestError('Выберите версию RouterOS CHR')
@@ -873,10 +1288,13 @@ class Lab:
                 node['routeros_version'] = release
             if kind == 'pc':
                 node['network'] = PC_NETWORK.copy()
+            if kind == 'nat' and 'nat' in data:
+                node['nat'] = self.validate_nat_settings(data['nat'])
             self.commit({**self.graph, 'nodes': [*nodes, node], 'next_id': slot + 1})
             if kind in ('switch', 'nat'):
                 self.patch_fabric()
                 self.wake_carrier.set()
+            return node
 
     def move_node(self, slot, data):
         self.move_nodes([{**data, 'id': slot}])
@@ -903,6 +1321,7 @@ class Lab:
             self.commit({**self.graph, 'nodes': nodes})
 
     def edit_node(self, slot, data):
+        script = validate_script(data['script']) if 'script' in data else None
         with self.lock:
             node = self.lookup(slot)
             if self.package_busy(slot):
@@ -913,8 +1332,6 @@ class Lab:
             if 'comment' in data:
                 updated['comment'] = validate_comment(data['comment'])
             if 'role' in data:
-                if node.get('kind', 'router') != 'router':
-                    raise RequestError('Назначение роли доступно только для CHR')
                 updated['role'] = self.role_assignment(data['role'])
             if 'memory_mib' in data or 'vcpus' in data:
                 if node.get('kind', 'router') != 'router':
@@ -935,20 +1352,51 @@ class Lab:
                     if any(end[0] == slot and end[1] not in ports for end in (link['a'], link['b'])):
                         raise RequestError('Сначала отключите кабель от удаляемого порта', 409)
                 updated['ports'] = sorted(ports)
-            if 'script' in data:
+            if script is not None:
                 if node.get('kind', 'router') != 'router':
                     raise RequestError('Скрипт запуска доступен только для CHR')
-                updated['script'] = validate_script(data['script'])
+                current = node.get('script', '')
+                if 'scriptRevision' in data and script != current and data['scriptRevision'] != script_revision(current):
+                    raise RequestError('Скрипт запуска уже изменён. Откройте редактор заново.', 409)
+                if script == current and set(data) <= {'script', 'scriptRevision'}:
+                    return
+                updated['script'] = script
             if 'network' in data:
                 if node.get('kind') != 'pc':
                     raise RequestError('Настройки IPv4 доступны только для тестового ПК')
                 if self.status(slot) not in ('stopped', 'error'):
                     raise RequestError('Остановите ПК перед изменением настроек IPv4', 409)
                 updated['network'] = pc_network(data['network'])
+            if 'nat' in data:
+                if node.get('kind') != 'nat':
+                    raise RequestError('Настройки NAT доступны только облаку NAT')
+                updated['nat'] = self.validate_nat_settings(data['nat'])
             nodes = [updated if item['id'] == slot else item for item in self.graph['nodes']]
-            self.commit({**self.graph, 'nodes': nodes})
+            try:
+                self.commit({**self.graph, 'nodes': nodes})
+            except OSError as exc:
+                if script is None:
+                    raise
+                message = ('Недостаточно места для сохранения скрипта запуска' if exc.errno == errno.ENOSPC
+                           else 'Не удалось записать скрипт запуска. Проверьте диск и права на каталог проекта.')
+                raise RequestError(message, 500) from exc
             if node.get('kind') == 'switch' and 'ports' in data:
                 self.patch_fabric()
+            if node.get('kind') == 'nat' and 'nat' in data:
+                self.patch_fabric()
+                self.wake_carrier.set()
+
+    @staticmethod
+    def validate_nat_settings(value):
+        try:
+            settings = nat_settings(value)
+            if settings['interface'] and settings['interface'] not in {entry['name'] for entry in nat_interfaces()}:
+                raise ValueError('Исходящий интерфейс NAT недоступен')
+            return settings
+        except ValueError as exc:
+            raise RequestError(str(exc)) from exc
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise RequestError('Не удалось получить список интерфейсов NAT', 503) from exc
 
     def preview_rsc(self, slot, data):
         with self.lock:
@@ -974,6 +1422,7 @@ class Lab:
                 self.package_installs.pop(slot, None)
             self.patch_fabric()
             self.wake_carrier.set()
+            return sorted(selected)
 
     def endpoint(self, data):
         if not isinstance(data, list) or len(data) != 2:
@@ -987,10 +1436,8 @@ class Lab:
         with self.lock:
             links = self.graph['links']
             if delete:
-                keep = [link for link in links if link['id'] != data]
-                if len(keep) == len(links):
-                    raise RequestError('Соединение уже удалено', 404)
-                links = keep
+                link = self.find_link(data)
+                links = [item for item in links if item['id'] != data]
             else:
                 first, second = self.endpoint(data.get('a')), self.endpoint(data.get('b'))
                 if first[0] == second[0]:
@@ -1002,12 +1449,97 @@ class Lab:
             self.commit({**self.graph, 'links': links})
             self.patch_fabric()
             self.wake_carrier.set()
+            return link
 
     def find_link(self, identifier):
         for link in self.graph['links']:
             if link['id'] == identifier:
                 return link
         raise RequestError('Соединение уже удалено', 404)
+
+    def set_link_profile(self, identifier, data):
+        try:
+            profile = link_profile(data)
+        except ValueError as exc:
+            raise RequestError(str(exc)) from exc
+        with self.lock:
+            link = self.find_link(identifier)
+            updated = link.copy()
+            if any(profile.values()):
+                updated['profile'] = profile
+            else:
+                updated.pop('profile', None)
+            if link != updated:
+                self.commit({**self.graph, 'links': [updated if item is link else item for item in self.graph['links']]})
+                self.patch_fabric(retain_captures=True)
+
+    def vlan_path(self, source, destination, vlan):
+        if type(vlan) is not int or not 1 <= vlan <= 4094 or source == destination:
+            raise RequestError('Выберите два устройства и VLAN от 1 до 4094')
+        with self.lock:
+            self.lookup(source)
+            self.lookup(destination)
+            graph = self.graph
+            nodes = {node['id']: node for node in graph['nodes']}
+            neighbors = {slot: [] for slot in nodes}
+            for cable in sorted(graph['links'], key=lambda item: not item.get('enabled', True)):
+                a, b = cable['a'], cable['b']
+                neighbors[a[0]].append((a, b, cable))
+                neighbors[b[0]].append((b, a, cable))
+            paths, seen = deque([(source, [])]), {source}
+            while paths:
+                slot, path = paths.popleft()
+                if slot == destination:
+                    break
+                for a, b, cable in neighbors[slot]:
+                    if b[0] in seen or b[0] != destination and nodes[b[0]].get('kind', 'router') not in ('router', 'switch'):
+                        continue
+                    seen.add(b[0])
+                    paths.append((b[0], [*path, (a, b, cable)]))
+            else:
+                return {'vlan': vlan, 'status': 'no_path', 'hops': [], 'firstIssue': None}
+        if len(path) > 16:
+            raise RequestError('Укажите участок пути не длиннее 16 кабелей')
+
+        def observe(endpoint):
+            slot, port = endpoint
+            node = nodes[slot]
+            info = {'device': node['name'], 'port': port, 'id': slot}
+            kind = node.get('kind', 'router')
+            if kind != 'router':
+                return {**info, 'source': 'topology', 'status': 'transparent' if kind == 'switch' else 'endpoint'}
+            try:
+                observation = self.router_port_operation(slot, port, lambda router, mac: router.bridge_port_vlan(mac, vlan))
+            except (RequestError, *RUNTIME_ERRORS):
+                return {**info, 'source': 'topology', 'status': 'unknown'}
+            return {**info, 'source': 'routeros', **observation}
+
+        hops, first_issue, unknown = [], None, False
+        previous = None
+        for a, b, cable in path:
+            left, right = observe(a), observe(b)
+            states = {left['status'], right['status']}
+            issue = None
+            if not cable.get('enabled', True):
+                issue = 'disabled_cable'
+            elif 'inactive' in states or 'not_member' in states:
+                issue = 'missing_membership'
+            elif states == {'tagged', 'untagged'}:
+                issue = 'tag_mismatch'
+            elif any(side['status'] == 'untagged' and side.get('portSettings', {}).get('pvid') != vlan
+                     for side in (left, right)):
+                issue = 'pvid_mismatch'
+            elif previous and previous.get('bridge') and left.get('bridge') and previous['bridge']['name'] != left['bridge']['name']:
+                issue = 'different_bridges'
+            if issue and first_issue is None:
+                first_issue = {'link': cable['id'], 'reason': issue}
+            unknown |= bool(states & {'unknown', 'not_bridged', 'mixed_membership'})
+            hops.append({'link': cable['id'], 'enabled': cable.get('enabled', True), 'a': left, 'b': right, 'issue': issue})
+            previous = right
+        with self.lock:
+            stale = self.graph is not graph
+        return {'vlan': vlan, 'status': 'stale' if stale else 'break' if first_issue else 'unconfirmed' if unknown else 'consistent',
+                'firstIssue': first_issue, 'hops': hops}
 
     def set_link_state(self, identifier, enabled):
         if type(enabled) is not bool:
@@ -1056,22 +1588,25 @@ class Lab:
             for node in self.graph['nodes']:
                 slot = node['id']
                 kind = node.get('kind', 'router')
+                public = {key: value for key, value in node.items() if key != 'script'}
                 if kind not in STARTABLE:
-                    status = nat.get(slot, 'error') if kind == 'nat' else 'running'
-                    result = {**node, 'status': status}
+                    result = {**public, 'status': 'running'}
                     if kind == 'nat':
-                        result.update(subnet=f'10.78.{slot}.0/24', gateway=f'10.78.{slot}.2')
-                        if status == 'error':
-                            result['error'] = 'Не удалось запустить выход через NAT'
+                        result.update(nat=nat_settings(node.get('nat', NAT_DEFAULT)),
+                                      subnet=f'10.78.{slot}.0/24', gateway=f'10.78.{slot}.2')
+                        result.update(nat.get(slot, {'status': 'error', 'error': 'Не удалось запустить выход через NAT'}))
                     nodes.append(result)
                     continue
                 run = self.runs.get(slot)
                 status = self.status(slot)
-                result = {**node, 'status': status}
+                result = {**public, 'status': status}
                 if kind == 'router':
+                    result['hasStartupScript'] = bool(node.get('script', '').strip())
                     result.setdefault('routeros_version', DEFAULT_VERSION)
                     result.setdefault('memory_mib', CHR_MEMORY_MIB[0])
                     result.setdefault('vcpus', CHR_VCPUS[0])
+                    if run and run.installed_version:
+                        result['installed_routeros_version'] = run.installed_version
                 if status == 'starting':
                     result['phase'] = run.phase
                 if status == 'error':
@@ -1090,6 +1625,8 @@ class Lab:
                         result['managementError'] = run.management_error
                     if run.script_error:
                         result['scriptError'] = run.script_error
+                    if run.script_report:
+                        result['scriptReport'] = run.script_report
                 nodes.append(result)
             return {'title': self.graph.get('title', DEFAULT_TOPOLOGY_TITLE), 'nodes': nodes,
                     'links': self.graph['links'], 'roles': self.graph.get('roles', DEFAULT_ROLES),
@@ -1114,6 +1651,8 @@ class Lab:
                 raise RequestError('Консоль доступна после запуска устройства', 409)
             session = run.console
             if method == 'POST' and 'token' not in data:
+                if run.reservation is not None:
+                    raise RequestError('Дождитесь завершения поэтапной операции', 409)
                 if self.package_busy(slot):
                     raise RequestError('Дождитесь окончания установки пакетов', 409)
                 if session and not session.closed and time.monotonic() - session.used < 15:
@@ -1174,6 +1713,7 @@ class Lab:
         if not valid_version(version):
             raise CatalogError('Некорректная версия RouterOS', 400)
         with self.lock, self.image_lock, self.chr.lock:
+            self.require_archive_idle()
             path = self.chr.image(version)
             if path is None:
                 raise CatalogError('Удалить можно только скачанный образ CHR', 404)
@@ -1220,6 +1760,7 @@ class Lab:
         if not valid_version(version):
             raise RequestError('Выберите версию RouterOS CHR')
         with self.lock:
+            self.require_archive_idle()
             node = self.lookup(slot)
             if node.get('kind', 'router') != 'router':
                 raise RequestError('Заменить образ можно только у CHR', 404)
@@ -1276,7 +1817,7 @@ class Lab:
             return {'snapshot': self.snapshot(), 'backup': backup.relative_to(self.state).as_posix() if backup else None}
 
     def package_busy(self, slot):
-        return self.package_installs.get(slot, {}).get('status') in ('queued', 'uploading', 'restarting')
+        return self.package_installs.get(slot, {}).get('status') in ('queued', 'downloading', 'uploading', 'restarting')
 
     def delete_chr_package(self, version, name):
         with self.lock:
@@ -1292,6 +1833,8 @@ class Lab:
         return node.get('routeros_version', DEFAULT_VERSION)
 
     def router_package_inventory(self, slot):
+        with self.lock:
+            run = self.runs.get(slot)
         result = ssh_diagnostic(REMOTE_PORTS['ssh'][1] + slot, self.diagnostic_key,
                                 self.path(slot, 'ssh-known-hosts'), 'packages')
         if result['exitCode']:
@@ -1301,32 +1844,46 @@ class Lab:
             fields = re.search(r'\bname=([a-z0-9-]+)\s+version=([a-z0-9.]+)\b', line)
             if fields and not re.match(r'^\s*\d+\s+[A-Z]*A[A-Z]*\s', line):
                 inventory[fields[1]] = fields[2]
-        if 'routeros' not in inventory:
+        if not valid_version(inventory.get('routeros')):
             raise RuntimeError('Не удалось определить фактическую версию RouterOS')
+        with self.lock:
+            if run is not None and self.runs.get(slot) is run:
+                run.installed_version = inventory['routeros']
         return inventory
 
     def router_packages(self, slot, inventory=False):
         with self.lock:
             version = self.router_package_version(slot)
             run = self.runs.get(slot)
+            installed_version = run.installed_version if run else ''
             can_install = bool(run and run.status == 'running' and 'ssh' in run.ports_ready
-                               and not self.package_busy(slot))
+                               and not run.configuration_busy and not self.package_busy(slot))
             operation = dict(self.package_installs.get(slot, {}))
-        listing = self.chr.packages(version, local_only=True)
         installed = operation.get('installed')
         if inventory and can_install:
             try:
-                installed = sorted(self.router_package_inventory(slot))
+                versions = self.router_package_inventory(slot)
+                installed = sorted(versions)
+                installed_version = versions['routeros']
             except RUNTIME_ERRORS as exc:
                 raise RequestError('Не удалось прочитать список установленных пакетов CHR', 409) from exc
-        return {**listing, 'canInstall': can_install, 'operation': operation, 'installed': installed}
+        listing = self.chr.packages(installed_version or version, local_only=True)
+        return {**listing, 'imageVersion': version, 'installedVersion': installed_version or None,
+                'canInstall': can_install, 'operation': operation, 'installed': installed}
 
-    def install_packages(self, slot, names, reboot):
+    def install_packages(self, slot, names, reboot, *, expected_version=None, upgrade_version=None):
         if reboot is not True:
             raise RequestError('Подтвердите перезагрузку CHR')
-        names = self.chr.validate_package_names(names)
+        upgrade = upgrade_version is not None
+        names = [] if upgrade and names == [] else self.chr.validate_package_names(names)
+        if 'routeros' in names:
+            raise RequestError('Основной пакет RouterOS устанавливается только при обновлении версии')
+        if expected_version is not None and not valid_version(expected_version):
+            raise RequestError('Укажите ожидаемую версию установленной RouterOS')
+        if upgrade:
+            validate_router_upgrade(expected_version, upgrade_version)
         with self.lock, self.chr.lock:
-            version = self.router_package_version(slot)
+            image_version = self.router_package_version(slot)
             run = self.runs.get(slot)
             if not run or run.status != 'running' or 'ssh' not in run.ports_ready:
                 raise RequestError('Запустите CHR и дождитесь доступности SSH', 409)
@@ -1336,62 +1893,96 @@ class Lab:
                 raise RequestError('На CHR уже выполняется установка пакетов', 409)
             if run.console and not run.console.closed:
                 raise RequestError('Закройте консоль QEMU перед установкой пакетов', 409)
-            if any(not self.chr.package_path(version, name).is_file() for name in names):
+            current = run.installed_version or image_version
+            expected_version = expected_version or current
+            if run.installed_version and run.installed_version != expected_version:
+                raise RequestError('Фактическая версия RouterOS изменилась. Обновите список пакетов', 409)
+            version = upgrade_version if upgrade else expected_version
+            if upgrade:
+                self.chr.require_version(version)
+            elif any(not self.chr.package_path(version, name).is_file() for name in names):
                 raise RequestError('Сначала скачайте выбранные пакеты этой версии', 409)
-            job = {'status': 'queued', 'version': version, 'names': names}
+            job = {'status': 'queued', 'version': version, 'expectedVersion': expected_version, 'names': names,
+                   'operation': 'upgrade' if upgrade else 'install'}
             self.package_installs[slot] = job
             self.package_worker.submit(self.install_packages_job, slot, version, job)
         return self.router_packages(slot)
 
-    def install_packages_job(self, slot, version, job):
-        password = ''
+    def install_packages_job(self, slot, version, job, *, prepared=None, expected_inventory=None):
         try:
             with self.lock:
                 job['status'] = 'uploading'
                 node = self.lookup(slot)
                 run = self.runs[slot]
             installed = self.router_package_inventory(slot)
-            if installed['routeros'] != version:
-                raise RuntimeError('Версия запущенного CHR отличается от версии выбранных пакетов')
-            names = [name for name in job['names'] if name not in installed]
-            if names:
+            if installed['routeros'] != job['expectedVersion']:
+                raise RuntimeError('Фактическая версия RouterOS изменилась. Обновите список пакетов')
+            if expected_inventory is not None and installed != expected_inventory:
+                raise RuntimeError('Состав установленных пакетов изменился после предпросмотра')
+            upgrade = job['operation'] == 'upgrade'
+            names = (sorted((set(installed) - {'routeros'}) | set(job['names'])) if upgrade
+                     else [name for name in job['names'] if name not in installed])
+            if prepared is not None:
+                filenames = [f'routeros-{version}.npk', *(f'{name}-{version}.npk' for name in names)]
+                self.upload_and_reboot(slot, node, run, prepared, filenames, job)
+            elif upgrade or names:
                 with tempfile.TemporaryDirectory(dir=self.state, prefix='.npk-upload-') as scratch:
                     directory = Path(scratch)
-                    with self.chr.lock:
-                        files = [self.chr.package_path(version, name) for name in names]
-                        for file in files:
-                            os.link(file, directory / file.name)
-                    password = self.path(slot, 'ready').read_text().strip()
-                    with RouterConsole(self.path(slot, 'serial'), password, login_timeout=25) as console:
-                        console.stage_packages(directory, [file.name for file in files], REMOTE_PORTS['ssh'][1] + slot,
-                                               self.diagnostic_key, self.path(slot, 'ssh-known-hosts'),
-                                               self.diagnostic_public_key())
+                    if upgrade:
                         with self.lock:
-                            job['status'] = 'restarting'
-                        console.reboot(self.closing)
-                        if any(port > CHR_ROOT_PORTS for port in node['ports']):
-                            console.synchronize()
-                            nics = {f'ether{port}': self.chr_data_nic(node, port) for port in node['ports']}
-                            nics['lab-mgmt'] = self.nic('nicmgmt', 'netmgmt', self.mac(slot, node['management']), 20)
-                            self.detect_chr_interfaces(slot, run, console, nics, extended=True)
-                deadline = time.monotonic() + 40
-                while True:
-                    try:
-                        installed = self.router_package_inventory(slot)
-                        break
-                    except RUNTIME_ERRORS:
-                        if time.monotonic() >= deadline or self.closing.wait(1):
-                            raise
-                if any(installed.get(name) != version for name in names):
+                            job.update(status='downloading', names=names)
+                        filenames = self.chr.stage_upgrade_packages(version, names, directory)
+                        with self.lock:
+                            job['status'] = 'uploading'
+                    else:
+                        with self.chr.lock:
+                            files = [self.chr.package_path(version, name) for name in names]
+                            for file in files:
+                                os.link(file, directory / file.name)
+                        filenames = [file.name for file in files]
+                    self.upload_and_reboot(slot, node, run, directory, filenames, job)
+            if upgrade or names:
+                installed = self.wait_package_inventory(slot)
+                if installed.get('routeros') != version or any(installed.get(name) != version for name in names):
                     raise RuntimeError('RouterOS не подтвердил установку всех выбранных пакетов')
             with self.lock:
                 job.update(status='ready', installed=sorted(installed))
-        except RUNTIME_ERRORS as exc:
-            message = str(exc) if isinstance(exc, RuntimeError) else 'Не удалось установить пакеты на CHR'
-            if password:
-                message = message.replace(password, '***')
+        except (*RUNTIME_ERRORS, HTTPException, BadZipFile, CatalogError) as exc:
+            message = str(exc) if isinstance(exc, (RuntimeError, ValueError, CatalogError)) else 'Не удалось установить пакеты на CHR'
             with self.lock:
                 job.update(status='failed', error=message)
+
+    def wait_package_inventory(self, slot):
+        deadline = time.monotonic() + 40
+        while True:
+            try:
+                return self.router_package_inventory(slot)
+            except RUNTIME_ERRORS:
+                if time.monotonic() >= deadline or self.closing.wait(1):
+                    raise
+
+    def reboot_router(self, slot, node, run, console, job):
+        with self.lock:
+            job['status'] = 'restarting'
+            run.instance_id = secrets.token_hex(16)
+        console.reboot(self.closing)
+        if any(port > CHR_ROOT_PORTS for port in node['ports']):
+            console.synchronize()
+            nics = {f'ether{port}': self.chr_data_nic(node, port) for port in node['ports']}
+            nics['lab-mgmt'] = self.nic('nicmgmt', 'netmgmt', self.mac(slot, node['management']), 20)
+            self.detect_chr_interfaces(slot, run, console, nics, extended=True)
+
+    def upload_and_reboot(self, slot, node, run, directory, filenames, job):
+        password = self.path(slot, 'ready').read_text().strip()
+        try:
+            with RouterConsole(self.path(slot, 'serial'), password, login_timeout=25) as console:
+                if filenames:
+                    console.stage_packages(directory, filenames, REMOTE_PORTS['ssh'][1] + slot,
+                                           self.diagnostic_key, self.path(slot, 'ssh-known-hosts'),
+                                           self.diagnostic_public_key())
+                self.reboot_router(slot, node, run, console, job)
+        except (RuntimeError, ValueError) as exc:
+            raise RuntimeError(str(exc).replace(password, '***') if password else str(exc)) from exc
 
     def router_diagnostics(self, slot, command):
         if not isinstance(command, str) or command not in DIAGNOSTIC_COMMANDS:
@@ -1402,6 +1993,8 @@ class Lab:
             run = self.runs.get(slot)
             if not run or run.status != 'running' or 'ssh' not in run.ports_ready:
                 raise RequestError('SSH-диагностика доступна после запуска CHR и подготовки SSH', 409)
+            if run.reservation is not None:
+                raise RequestError('CHR зарезервирован для поэтапной операции', 409)
             if not run.diagnostic_lock.acquire(blocking=False):
                 raise RequestError('На этом CHR уже выполняется диагностика', 409)
         try:
@@ -1426,7 +2019,7 @@ class Lab:
             raise RequestError('Выберите порт данных CHR', 404)
         return self.router_rest_operation(slot, operation, port)
 
-    def router_rest_operation(self, slot, operation, port=None, instance_id=None, exclusive=False):
+    def router_rest_operation(self, slot, operation, port=None, instance_id=None, exclusive=False, *, reservation=None):
         with self.lock:
             node = self.lookup(slot)
             if node.get('kind', 'router') != 'router':
@@ -1439,16 +2032,19 @@ class Lab:
                 raise RequestError('Запустите CHR с RouterOS 7 и дождитесь доступности HTTP', 409)
             if instance_id is not None and run.instance_id != instance_id:
                 raise RequestError('CHR был перезапущен после подготовки транзакции', 409)
+            if run.reservation != reservation:
+                raise RequestError('CHR зарезервирован для поэтапной операции', 409)
             mac = self.data_mac(node, port) if port is not None else None
+            management_mac = self.mac(slot, node['management'])
             password = self.path(slot, 'ready').read_text(encoding='utf-8').strip()
             if not run.diagnostic_lock.acquire(blocking=False):
                 raise RequestError('На этом CHR уже выполняется диагностика', 409)
-            run.configuration_busy = exclusive
+            run.configuration_busy = exclusive or reservation is not None
         try:
             if not self.diagnostic_slots.acquire(blocking=False):
                 raise RequestError('Слишком много запросов диагностики. Повторите попытку.', 429)
             try:
-                router = RouterRest(WEB_PORTS['http'][1] + slot, password)
+                router = RouterRest(WEB_PORTS['http'][1] + slot, password, management_mac=management_mac)
                 result = operation(router, mac)
             finally:
                 self.diagnostic_slots.release()
@@ -1456,7 +2052,7 @@ class Lab:
             raise RequestError('Не удалось получить подтверждение от RouterOS REST API', 502) from exc
         finally:
             with self.lock:
-                run.configuration_busy = False
+                run.configuration_busy = run.reservation is not None
             run.diagnostic_lock.release()
         if result.get('changed'):
             target = f'data port {port}' if port is not None else result['resource']
@@ -1549,8 +2145,116 @@ class Lab:
                 if node.get('kind', 'router') in STARTABLE and self.status(slot) == status and not self.package_busy(slot):
                     operation(slot)
 
+    @staticmethod
+    def server_memory():
+        entries = {}
+        for line in Path('/proc/meminfo').read_text(encoding='ascii').splitlines():
+            key, _, value = line.partition(':')
+            if key in ('MemTotal', 'MemAvailable'):
+                entries[key] = int(value.split()[0]) * 1024
+        return entries['MemTotal'], entries['MemAvailable']
+
+    def resources(self):
+        total, available = self.server_memory()
+        cpu = [int(value) for value in Path('/proc/stat').read_text(encoding='ascii').splitlines()[0].split()[1:9]]
+        ticks, idle = sum(cpu), cpu[3] + cpu[4]
+        with self.lock:
+            previous, self.cpu_sample = self.cpu_sample, (ticks, idle)
+            processes = [(node['id'], node['name'], node.get('kind', 'router'), node.get('memory_mib', CHR_MEMORY_MIB[0]), run.process.pid)
+                         for node in self.graph['nodes'] if (run := self.runs.get(node['id']))
+                         and run.process and run.process.poll() is None]
+        utilization = (round(100 * (1 - (idle - previous[1]) / (ticks - previous[0])), 1)
+                       if previous and ticks > previous[0] else None)
+        devices = []
+        for slot, name, kind, ram, pid in processes:
+            rss = None
+            try:
+                for line in Path(f'/proc/{pid}/status').read_text().splitlines():
+                    if line.startswith('VmRSS:'):
+                        rss = int(line.split()[1]) * 1024
+                        break
+            except OSError:
+                pass
+            configured = ram if kind == 'router' else LINUX_MEMORY_MIB if kind == 'linux' else None
+            devices.append({'id': slot, 'name': name, 'configuredMiB': configured, 'rssBytes': rss})
+        return {'source': 'linux-proc', 'totalBytes': total, 'availableBytes': available,
+                'cpuPercent': utilization, 'devices': devices}
+
+    def wave_status(self):
+        with self.lock:
+            return deepcopy(self.wave)
+
+    def start_wave(self, slots, delay, minimum, *, resume=False):
+        if (type(delay) is not int or not 0 <= delay <= 300 or type(minimum) is not int
+                or not 0 <= minimum <= 1048576):
+            raise RequestError('Укажите паузу 0–300 секунд и минимальную RAM в МиБ')
+        with self.lock:
+            if self.wave and self.wave['status'] == 'running':
+                raise RequestError('Очередь запуска уже работает', 409)
+            if resume:
+                if not self.wave or self.wave['status'] != 'paused':
+                    raise RequestError('Нет приостановленной очереди', 409)
+                previous = self.wave
+                slots = previous['remaining']
+            else:
+                previous = None
+            nodes = self.lookup_selection(slots)
+            if any(node.get('kind', 'router') != 'router' for node in nodes):
+                raise RequestError('В очередь можно добавить только CHR')
+            self.require_archive_idle()
+            job = {'status': 'running', 'remaining': [node['id'] for node in nodes],
+                   'started': list(previous['started']) if previous else [], 'delaySeconds': delay, 'minimumMiB': minimum}
+            self.wave = job
+            threading.Thread(target=self.run_wave, args=(job,), daemon=True, name='chr-start-wave').start()
+            return self.wave_status()
+
+    def run_wave(self, job):
+        try:
+            while not self.closing.is_set():
+                with self.lock:
+                    if job['status'] != 'running':
+                        return
+                    if not job['remaining']:
+                        job.update(status='complete', current=None)
+                        return
+                    slot = job['remaining'][0]
+                    node = self.lookup(slot)
+                    required = max(job['minimumMiB'], node.get('memory_mib', CHR_MEMORY_MIB[0]))
+                    available = self.server_memory()[1] // 1024**2
+                    job.update(current=slot, availableMiB=available, requiredMiB=required)
+                    phase = self.status(slot)
+                    if phase in ('stopped', 'error'):
+                        if available < required:
+                            job.update(status='paused', reason='memory')
+                            return
+                        self.start(slot)
+                deadline = time.monotonic() + 600
+                while not self.closing.wait(.25):
+                    with self.lock:
+                        if job['status'] != 'running':
+                            return
+                        phase = self.status(slot)
+                        if phase == 'running':
+                            job['remaining'].pop(0)
+                            job['started'].append(slot)
+                            break
+                        if phase in ('stopped', 'error', 'stopping') or time.monotonic() >= deadline:
+                            job.update(status='paused', reason='boot')
+                            return
+                if job['remaining'] and self.closing.wait(job['delaySeconds']):
+                    break
+        except (RequestError, *RUNTIME_ERRORS, KeyError) as exc:
+            with self.lock:
+                job.update(status='paused', reason='operation')
+            logging.warning('Start queue paused: %s', exc)
+        finally:
+            with self.lock:
+                if job['status'] == 'running':
+                    job.update(status='paused', reason='shutdown')
+
     def start(self, slot=None):
         with self.lock:
+            self.require_archive_idle()
             nodes = self.graph['nodes'] if slot is None else [self.lookup(slot)]
             for node in nodes:
                 kind = node.get('kind', 'router')
@@ -1674,7 +2378,7 @@ class Lab:
             for kind in ('serial', 'qmp'):
                 self.path(slot, kind).unlink(missing_ok=True)
             (port,) = self.fabric.call(self.fabric.listen(slot, [1]))
-            command = self.qemu_command(node, disk, memory=768, disk_bus='virtio')
+            command = self.qemu_command(node, disk, memory=LINUX_MEMORY_MIB, disk_bus='virtio')
             command.extend([
                 '-netdev', f'socket,id=net1,connect=127.0.0.1:{port}',
                 '-device', self.device_arg(self.nic('nic1', 'net1', self.mac(slot, 1), 9)),
@@ -1881,19 +2585,31 @@ class Lab:
                                 run.remote_error = 'Не удалось настроить SSH и RouterOS API. Проверьте консоль CHR.'
                         if script.strip():
                             try:
-                                parts = script_parts(script)
-                                for index, (line, part) in enumerate(parts, 1):
+                                parts = script_parts(script, include_context=True)
+                                commands = list(statements(script))
+                                for index, (line, part, prefix) in enumerate(parts, 1):
                                     if run.cancelled.is_set():
                                         return
                                     with self.lock:
                                         run.phase = (f'Выполнение скрипта запуска ({index}/{len(parts)})'
                                                      if len(parts) > 1 else 'Выполнение скрипта запуска')
                                     try:
-                                        console.import_script(part, 'lab-start.rsc')
+                                        version = re.match(r'(\d+)\.(\d+)', release)
+                                        detailed = version is not None and tuple(map(int, version.groups())) >= (7, 16)
+                                        console.import_script(part, 'lab-start.rsc', report_lines=detailed)
                                     except (OSError, RuntimeError) as exc:
-                                        if len(parts) > 1:
-                                            raise RuntimeError(f'Часть {index} из {len(parts)}, строка {line}: {exc}') from exc
-                                        raise
+                                        end = line + part.count('\n') - prefix - 1
+                                        reported = exc.line if isinstance(exc, StartupImportError) else None
+                                        failed = line + reported - prefix - 1 if reported else None
+                                        source = next((item for item in commands if failed and item.line <= failed <=
+                                                       item.line + item.text.rstrip('\n').count('\n')), None)
+                                        first = source.line if source else line
+                                        last = source.line + source.text.rstrip('\n').count('\n') if source else end
+                                        remaining = last + 1 if source else (parts[index][0] if index < len(parts) else None)
+                                        run.script_report = {'fromLine': first, 'toLine': last, 'exact': source is not None,
+                                                             'routerResponse': exc.reason if isinstance(exc, StartupImportError) else 'transfer failed',
+                                                             'remainingFromLine': remaining if remaining and remaining <= len(script.splitlines()) else None}
+                                        raise RuntimeError(f'строки {first}–{last}: {run.script_report["routerResponse"]}') from exc
                             except (OSError, RuntimeError, RscError) as exc:
                                 run.script_error = f'Скрипт запуска не выполнен: {exc}'
                 except (OSError, RuntimeError) as exc:
@@ -1965,6 +2681,13 @@ class Lab:
     def data_mac(self, node, port):
         index = 128 + port if port == node['management'] else port
         return self.mac(node['id'], index)
+
+    def router_data_macs(self, slot, ports):
+        with self.lock:
+            node = self.lookup(slot)
+            if node.get('kind', 'router') != 'router' or not ports <= set(node['ports']):
+                raise RequestError('Выберите порт данных CHR', 404)
+            return {port: self.data_mac(node, port) for port in ports}
 
     def chr_data_nic(self, node, port):
         bus, address = 'pci.0', 8 + port
@@ -2048,6 +2771,8 @@ class Lab:
 
     def stop(self, slot=None):
         with self.lock:
+            if self.wave and self.wave['status'] == 'running' and (slot is None or slot in self.wave['remaining']):
+                self.wave.update(status='paused', reason='operator')
             if slot is not None:
                 self.lookup(slot)
             targets = self.runs.items() if slot is None else [(slot, self.runs.get(slot))]
@@ -2104,6 +2829,7 @@ class Lab:
         self.closing.set()
         self.wake_carrier.set()
         self.stop()
+        self.archive_worker.shutdown(wait=True)
         self.package_worker.shutdown(wait=True, cancel_futures=True)
         self.work.shutdown(wait=True)
         for process in list(self.children):
@@ -2127,16 +2853,79 @@ class Lab:
 
 MCP_VERSIONS = ('2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05')
 MCP_PATHS = ('/mcp', '/mcp/sse', '/mcp/messages')
+MCP_CAPTURE_DOWNLOAD = re.compile(r'/mcp/pcap/([0-9a-f]{24})')
+MCP_CAPTURE_TTL = 300
 MCP_ROUTER_VIEW = {'enum': list(ROUTER_VIEWS)}
 MCP_ROUTER_PAGE = {'limit': {'type': 'integer', 'minimum': 1, 'maximum': 50},
                    'offset': {'type': 'integer', 'minimum': 0, 'maximum': 100000}}
 MCP_CHR_PORT = {'id': {'type': 'integer'}, 'port': {'type': 'integer', 'minimum': 1, 'maximum': MAX_CHR_PORTS}}
-MCP_LOG_TOPICS = ('interface', 'bridge', 'route', 'bgp', 'ospf', 'ldp', 'vpls', 'wireguard', 'dhcp', 'info', 'warning', 'error')
+MCP_DIAGNOSTIC_WINDOW = {'seconds': {'type': 'integer', 'minimum': 1, 'maximum': DIAGNOSTIC_WINDOW_LIMIT},
+                         'limit': {'type': 'integer', 'minimum': 1, 'maximum': DIAGNOSTIC_WINDOW_ROWS}}
+MCP_P2_ID = {'id': {'type': 'integer'}}
+MCP_P2_CONFIRMED = {'confirmed': {'type': 'boolean'}}
+MCP_P2_OPTIONS = {'options': {'type': 'object'}}
+MCP_P2_SECRET = {'secret': {'type': 'string', 'writeOnly': True, 'maxLength': 128}}
+MCP_P2_MANAGED = {'name': {'type': 'string', 'pattern': P2_NAME.pattern},
+                  'action': {'enum': list(P2_OBJECT_ACTIONS)}, **MCP_P2_OPTIONS, **MCP_P2_CONFIRMED}
+MCP_P2_TOOL_NAMES = frozenset({
+    'chr_p2_inventory', 'chr_export_rsc', 'chr_read_managed_file', 'chr_metrics', 'chr_passive_audit',
+    'chr_vpn_client', 'chr_vpn_credential', 'chr_vpn_tunnel', 'chr_pki', 'chr_service_account',
+    'chr_service_settings', 'chr_manage_file', 'chr_telemetry', 'chr_review_audit', 'chr_app_control',
+})
+P2_INVENTORY_TABLES = {
+    'vpn': {'ppp/secret': 'name profile service disabled', 'interface/pppoe-client': 'name interface profile disabled running',
+            'interface/ovpn-client': 'name connect-to port protocol certificate disabled running',
+            'ip/ipsec/identity': 'peer auth-method disabled', 'interface/wireguard/peers': 'interface public-key last-handshake disabled',
+            **{path: 'name local-address remote-address running disabled' for path in P2_TUNNELS.values()}},
+    'access': {'certificate': 'name common-name issuer fingerprint trusted trust-store private-key expired',
+               'user': 'name group address disabled', 'user/group': 'name policy',
+               'ip/service': 'name address port disabled certificate'},
+    'files': {'file': 'name size type last-modified'},
+    'telemetry': {'tool/netwatch': P2_METRICS['checks'][1], 'snmp': 'enabled',
+                  'snmp/community': 'name security addresses read-access write-access', 'ip/traffic-flow': 'enabled interfaces',
+                  'ip/traffic-flow/target': 'dst-address port version',
+                  'system/logging/action': 'name target remote remote-port', 'system/logging': 'topics action disabled'},
+}
 MCP_RADIUS_SCOPES = ('login', 'ppp')
+MCP_PACKAGE_NAMES = {'type': 'array', 'maxItems': 32, 'uniqueItems': True, 'items': {'type': 'string'}}
 MCP_FLEET_COMMAND = {'transactions': {'type': 'array', 'minItems': 1, 'maxItems': 4, 'uniqueItems': True,
                    'items': {'type': 'string'}}, 'confirmed': {'type': 'boolean'}}
+MCP_ROLLOUT_ID = {'type': 'string', 'pattern': '^[0-9a-f]{24}$'}
+MCP_ROLLOUT_COMMAND = {'rollout': MCP_ROLLOUT_ID, 'confirmed': {'type': 'boolean'}}
+MCP_ROLLOUT_CHECK_PROPERTIES = {'id': {'type': 'integer', 'description': 'CHR in the same rollout'},
+                               'address': {'type': 'string', 'description': 'Literal data-plane IPv4 or IPv6 address'}}
+MCP_ROLLOUT_CHECK = {'oneOf': [
+    {'type': 'object', 'properties': {'type': {'const': 'ping'}, **MCP_ROLLOUT_CHECK_PROPERTIES},
+     'required': ['type', 'id', 'address'], 'additionalProperties': False},
+    {'type': 'object', 'properties': {'type': {'const': 'route'}, **MCP_ROLLOUT_CHECK_PROPERTIES,
+                                     'table': {'type': 'string'}, 'prefix': {'type': 'string'}},
+     'required': ['type', 'id', 'address', 'table', 'prefix'], 'additionalProperties': False},
+]}
 MCP_READ_TOOLS = {
+    'chr_p2_inventory': ('Read a page of VPN, PKI, files, service, telemetry or container records with public fields only.',
+                         {**MCP_P2_ID, 'view': {'enum': ['vpn', 'access', 'files', 'telemetry', 'containers', 'apps', 'capabilities']},
+                          **MCP_ROUTER_PAGE}),
+    'chr_export_rsc': ('Create a sanitized RouterOS text export from allowed system or network fields.',
+                       {**MCP_P2_ID, 'scope': {'enum': list(P2_EXPORTS)}}),
+    'chr_read_managed_file': ('Read a bounded managed .txt or .rsc file and its SHA-256.',
+                              {**MCP_P2_ID, 'name': {'type': 'string', 'pattern': P2_FILE_NAME.pattern}}),
+    'chr_metrics': ('Read a page of resource, interface or Netwatch metrics.',
+                    {**MCP_P2_ID, 'view': {'enum': list(P2_METRICS)}, **MCP_ROUTER_PAGE}),
+    'chr_passive_audit': ('Evaluate enabled services and SNMP policy without modifying the CHR.', MCP_P2_ID),
+    'chr_maintenance_status': ('Read progress and per-stage verification of a CHR maintenance plan.',
+                               {'maintenance': MCP_ROLLOUT_ID}),
+    'chr_rollout_status': ('Read the progress, check results and rollback outcomes of a staged CHR rollout.',
+                           {'rollout': MCP_ROLLOUT_ID}),
+    'chr_policy_table': ('Read a page of firewall, NAT, QoS or routing records with stable IDs and RouterOS order for planning.',
+                         {'id': {'type': 'integer'}, 'resource': {'enum': list(POLICY_TABLES)},
+                          'limit': {'type': 'integer', 'minimum': 1, 'maximum': 50},
+                          'offset': {'type': 'integer', 'minimum': 0}}),
     'lab_topology': ('Read the lab topology and current device and cable states.', {}),
+    'lab_resources': ('Read Linux guest/server memory, sampled CPU and individual emulator resident memory.', {}),
+    'lab_wave_status': ('Read the current ordered CHR startup queue and its pause reason.', {}),
+    'lab_vlan_path': ('Trace a candidate VLAN path across the current topology and identify likely bridge or trunk breaks.',
+                      {'source': {'type': 'integer'}, 'destination': {'type': 'integer'},
+                       'vlan': {'type': 'integer', 'minimum': 1, 'maximum': 4094}}),
     'lab_interfaces': ('Read the configured Ethernet ports and their lab connections.', {'id': {'type': 'integer'}}),
     'lab_routes': ('Read IPv4 interface addresses or routes on a running CHR using SSH diagnostics.',
                    {'id': {'type': 'integer'}, 'view': {'enum': ['addresses', 'routes']}}),
@@ -2160,10 +2949,24 @@ MCP_READ_TOOLS = {
     'chr_route_lookup': ('Find the most specific active IPv4 or IPv6 routes for an address in the selected routing table.',
                          {'id': {'type': 'integer'}, 'address': {'type': 'string'}, 'table': {'type': 'string'}}),
     'chr_port_traffic': ('Sample the live transmit and receive rates of one lab data port.', MCP_CHR_PORT),
+    'chr_torch': ('Run RouterOS Torch on one lab data port for a bounded window. Returns the newest flow samples. '
+                   'Use any, ICMP, TCP or UDP as the protocol filter. Torch temporarily disables FastPath/FastTrack.',
+                   {**MCP_CHR_PORT, 'protocol': {'enum': list(TORCH_PROTOCOLS)}, **MCP_DIAGNOSTIC_WINDOW}),
+    'chr_dns_probe': ('Resolve one A or AAAA record from a running CHR against the specified DNS server on port 53. '
+                      'Returns the address or a lookup failure status.',
+                      {'id': {'type': 'integer'}, 'name': {'type': 'string', 'maxLength': 254},
+                       'server': {'type': 'string', 'description': 'Literal IPv4 or IPv6 data-plane DNS server'},
+                       'type': {'enum': ['A', 'AAAA']}}),
+    'chr_bridge_port_vlan': ('Summarize bridge membership, PVID, filtering, and configured and current VLAN membership '
+                             'for one CHR data port. Supply a VLAN ID or null to summarize the port.',
+                             {**MCP_CHR_PORT, 'vlan': {'type': ['integer', 'null'], 'minimum': 1, 'maximum': 4094}}),
     'chr_log_summary': ('Count recent RouterOS log entries by topics without returning free-form log messages.',
                         {'id': {'type': 'integer'}, 'limit': {'type': 'integer', 'minimum': 1, 'maximum': 50}}),
     'chr_log_entries': ('Read a page of recent RouterOS log events by topic. Messages are limited to network events.',
-                        {'id': {'type': 'integer'}, 'topic': {'enum': ['', *MCP_LOG_TOPICS]}, **MCP_ROUTER_PAGE}),
+                        {'id': {'type': 'integer'}, 'topic': {'enum': ['', *LOG_TOPICS]}, **MCP_ROUTER_PAGE}),
+    'chr_log_watch': ('Observe new RouterOS log events for a bounded window. An empty topic returns metadata for all topics. '
+                      'Free-form messages are limited to an explicitly selected network topic.',
+                      {'id': {'type': 'integer'}, 'topic': {'enum': ['', *LOG_TOPICS]}, **MCP_DIAGNOSTIC_WINDOW}),
     'chr_flow_summary': ('Summarize IPv4 connection tracking entries by protocol and TCP state without addresses.',
                          {'id': {'type': 'integer'}}),
     'chr_list_backups': ('List local disk backups for one CHR.', {'id': {'type': 'integer'}}),
@@ -2172,6 +2975,10 @@ MCP_READ_TOOLS = {
     'chr_fleet_versions': ('Compare lab CHR image versions with the latest stable versions in the cached catalog.', {}),
     'chr_version_changelog': ('Read the official MikroTik changelog for one RouterOS version in the catalog.',
                               {'version': {'type': 'string'}}),
+    'chr_package_catalog': ('List official x86 extra packages for a RouterOS version, including local download status.',
+                            {'version': {'type': 'string'}}),
+    'chr_package_status': ('Read a lab CHR package inventory, actual RouterOS version and latest maintenance job.',
+                           {'id': {'type': 'integer'}}),
     'chr_capture_settings': ('Save selected RouterOS configuration sections as a local comparison snapshot.',
                              {'id': {'type': 'integer'}, 'sections': {'type': 'array', 'minItems': 1, 'maxItems': 8,
                               'uniqueItems': True, 'items': {'enum': list(ROUTER_CONFIG_VIEWS)}}}),
@@ -2195,17 +3002,109 @@ MCP_READ_TOOLS = {
                             'and cables without restoring the archive.',
                             {'id': {'type': 'string'}, 'folder': {'type': 'string'}}),
 }
+MCP_CAPTURE_FILTER = {'type': 'object', 'properties': {
+    'protocol': {'enum': list(PCAP_FILTER_PROTOCOLS)},
+    'vlan': {'type': 'integer', 'minimum': 1, 'maximum': 4094},
+    'source': {'type': 'string', 'description': 'Source IP address or CIDR'},
+    'destination': {'type': 'string', 'description': 'Destination IP address or CIDR'},
+    'port': {'type': 'integer', 'minimum': 1, 'maximum': 65535, 'description': 'Either TCP or UDP port'},
+    'sourcePort': {'type': 'integer', 'minimum': 1, 'maximum': 65535},
+    'destinationPort': {'type': 'integer', 'minimum': 1, 'maximum': 65535},
+}, 'additionalProperties': False}
 MCP_POWER_TOOLS = {
-    'lab_power': ('Start stopped devices or stop running devices in this lab.',
+    'lab_power': ('Start stopped devices or stop running devices in this lab. Set wave for ordered CHR startup; '
+                  'resume-wave continues a paused queue using the supplied thresholds.',
                   {'ids': {'type': 'array', 'minItems': 1, 'maxItems': 64, 'items': {'type': 'integer'}},
-                   'action': {'enum': ['start', 'stop']}}),
+                   'action': {'enum': ['start', 'stop', 'resume-wave']},
+                   'wave': {'type': 'object', 'properties': {'delaySeconds': {'type': 'integer', 'minimum': 0, 'maximum': 300},
+                                                             'minimumMiB': {'type': 'integer', 'minimum': 0, 'maximum': 1048576}},
+                            'required': ['delaySeconds', 'minimumMiB'], 'additionalProperties': False}}),
     'lab_link_state': ('Enable or disable an existing cable in this lab.',
                        {'id': {'type': 'string'}, 'enabled': {'type': 'boolean'}}),
     'lab_capture_control': ('Start or stop a packet capture on one lab cable. Returns metadata only.',
                             {'id': {'type': 'string'}, 'action': {'enum': ['start', 'stop']}}),
+    'lab_capture_filter': ('Count matching frames in the selected cable capture without changing it. '
+                           'Filter by protocol, VLAN, IP/CIDR or TCP/UDP ports. An empty filter matches all frames.',
+                           {'id': {'type': 'string'}, 'filter': MCP_CAPTURE_FILTER}),
+    'lab_capture_export': ('Prepare a PCAP snapshot of the selected cable using the same filter as lab_capture_filter. '
+                           'Download downloadPath from the MCP server with the same Bearer token.',
+                           {'id': {'type': 'string'}, 'filter': MCP_CAPTURE_FILTER}),
+}
+MCP_DEVICE = {
+    'type': 'object',
+    'properties': {
+        'name': {'type': 'string', 'pattern': NAME.pattern},
+        'kind': {'enum': list(KINDS)},
+        'ports': {'type': 'integer', 'minimum': 1, 'maximum': MAX_PORTS, 'description': 'Number of data ports'},
+        'x': {'type': 'integer', 'minimum': 0, 'maximum': MAX_COORD},
+        'y': {'type': 'integer', 'minimum': 0, 'maximum': MAX_COORD},
+        'comment': {'type': 'string', 'maxLength': MAX_COMMENT},
+        'role': {'type': 'string', 'description': 'An existing topology role ID or an empty string'},
+        'routeros_version': {'type': 'string', 'description': 'CHR image version from the local catalog'},
+        'memory_mib': {'enum': list(CHR_MEMORY_MIB)},
+        'vcpus': {'enum': list(CHR_VCPUS)},
+    },
+    'required': ['name', 'kind', 'ports', 'x', 'y'],
+    'additionalProperties': False,
+}
+MCP_LINK_ENDPOINT = {
+    'type': 'array', 'minItems': 2, 'maxItems': 2, 'items': {'type': 'integer'},
+    'description': 'Device ID followed by its data port number',
+}
+MCP_TOPOLOGY_TOOLS = {
+    'lab_create_node': ('Add a device to the lab topology and return its ID. CHR and PCs start in the stopped state. '
+                        'For CHR, use the local image catalog to select an optional version.',
+                        {'device': MCP_DEVICE}),
+    'lab_delete_nodes': ('Remove selected devices and their attached cables from the lab topology. '
+                         'Stop the selected CHR and PCs and confirm removal with the user first.',
+                         {'ids': {'type': 'array', 'minItems': 1, 'maxItems': MAX_DEVICES, 'items': {'type': 'integer'}},
+                          'confirmed': {'type': 'boolean'}}),
+    'lab_create_link': ('Connect two free data ports on different lab devices and return the new cable ID.',
+                        {'a': MCP_LINK_ENDPOINT, 'b': MCP_LINK_ENDPOINT}),
+    'lab_delete_link': ('Remove an existing cable by ID. Confirm removal with the user first.',
+                        {'id': {'type': 'string'}, 'confirmed': {'type': 'boolean'}}),
+}
+MCP_SCRIPT_ARGS = {
+    'id': {'type': 'integer'},
+    'script': {'type': 'string', 'maxLength': MAX_RSC,
+               'description': 'Text of the adapted UTF-8 RouterOS .rsc file, up to 128 KiB'},
+}
+MCP_STARTUP_TOOLS = {
+    'chr_preview_startup_script': ('Preview the proposed adapted RSC text and whether it replaces a startup script. '
+                                   'Returns a preview ID. This does not save or run the script.',
+                                   MCP_SCRIPT_ARGS),
+    'chr_save_startup_script': ('Save the previewed RSC text as the startup script of the same CHR after confirmation. '
+                                'Provide the preview ID and the same script. It runs on subsequent CHR starts.',
+                                {**MCP_SCRIPT_ARGS, 'preview': {'type': 'string'}, 'confirmed': {'type': 'boolean'}}),
 }
 MCP_PORT_COMMENT = {'type': 'string', 'maxLength': 200}
 MCP_CHR_WRITE_TOOLS = {
+    'chr_vpn_client': ('Create a disabled PPPoE or OpenVPN client, or enable, disable or delete a managed client.',
+                       {**MCP_P2_ID, **MCP_P2_MANAGED, 'kind': {'enum': list(P2_CLIENTS)}, **MCP_P2_SECRET}),
+    'chr_vpn_credential': ('Manage PPP accounts, managed IPsec PSK identities and WireGuard peer preshared keys.',
+                           {**MCP_P2_ID, **MCP_P2_MANAGED, 'action': {'enum': [*P2_OBJECT_ACTIONS, 'key']},
+                            'kind': {'enum': ['ppp','ipsec','wireguard']}, **MCP_P2_SECRET}),
+    'chr_vpn_tunnel': ('Manage disabled GRE, IPIP and EoIP tunnel records with explicit data-plane addresses.',
+                      {**MCP_P2_ID, **MCP_P2_MANAGED, 'kind': {'enum': list(P2_TUNNELS)}}),
+    'chr_pki': ('Generate a CSR, import public PEM certificates, scope certificate trust or bind an existing CSR key.',
+                {**MCP_P2_ID, **MCP_P2_MANAGED, 'action': {'enum': ['csr','import','trust','bind']}, **MCP_P2_SECRET}),
+    'chr_service_account': ('Manage local service accounts and groups limited to service login and read policies.',
+                            {**MCP_P2_ID, **MCP_P2_MANAGED, 'kind': {'enum': ['user','group']}, **MCP_P2_SECRET}),
+    'chr_service_settings': ('Set allowed service flags and rotate a TLS certificate while a separate MCP management service remains available.',
+                              {**MCP_P2_ID, **MCP_P2_OPTIONS, **MCP_P2_CONFIRMED, 'name': {'enum': list(P2_SERVICE_NAMES)},
+                               'expected': {'type': 'object'}}),
+    'chr_manage_file': ('Create a managed text file or delete it after checking its SHA-256.',
+                        {**MCP_P2_ID, **MCP_P2_CONFIRMED, 'name': {'type': 'string', 'pattern': P2_FILE_NAME.pattern},
+                         'action': {'enum': ['add','remove']}, 'text': {'type': 'string'}, 'expectedSha256': {'type': 'string'}}),
+    'chr_telemetry': ('Configure SNMPv3, IPFIX targets, network syslog or script-free Netwatch checks.',
+                      {**MCP_P2_ID, **MCP_P2_MANAGED, 'kind': {'enum': ['snmp-user','snmp-agent','ipfix-target',
+                       'ipfix-agent','syslog','netwatch']}, 'secrets': {'type': 'object', 'writeOnly': True}}),
+    'chr_review_audit': ('Record an operator decision for a finding that is still present in the passive audit.',
+                         {**MCP_P2_ID, **MCP_P2_CONFIRMED, 'finding': {'type': 'string'},
+                          'decision': {'enum': ['accepted', 'dismissed']}}),
+    'chr_app_control': ('Control a managed container from a local TAR or a managed RouterOS app.',
+                        {**MCP_P2_ID, **MCP_P2_CONFIRMED, **MCP_P2_OPTIONS, 'name': {'type': 'string', 'pattern': P2_NAME.pattern},
+                         'kind': {'enum': ['container','app']}, 'action': {'enum': ['add','start','stop','remove']}}),
     'chr_read_port_comment': ('Read the current comment on a lab data port before preparing a change.', MCP_CHR_PORT),
     'chr_set_port_comment': ('Set a comment on a lab data port. Read the port comment first and pass its current value '
                              'as expected. If it changed meanwhile, read it again before retrying.',
@@ -2215,15 +3114,20 @@ MCP_CHR_WRITE_TOOLS = {
                          'action': {'enum': ['add', 'remove']}, 'dryRun': {'type': 'boolean'}}),
     'chr_change_record': ('Preview, add or remove one typed RouterOS record. Get required fields from chr_catalog. '
                           'For remove, provide the current values to avoid deleting a changed record.',
-                          {'id': {'type': 'integer'}, 'resource': {'enum': list(ROUTER_RECORDS)},
+                          {'id': {'type': 'integer'}, 'resource': {'enum': [item for item in ROUTER_RECORDS if item not in L2_SETTINGS]},
                            'values': {'type': 'object'}, 'action': {'enum': ['add', 'remove']},
                            'dryRun': {'type': 'boolean'}}),
-    'chr_plan_changes': ('Preview up to eight additions, updates or removals on one CHR. '
-                         'Get reversible record types from chr_catalog. For update supply expected and desired values.',
+    'chr_plan_changes': ('Preview up to eight changes on one CHR. Get field lists from chr_catalog. '
+                         'For policy tables, use chr_policy_table to obtain recordId and before. '
+                         'For other updates supply expected and desired values.',
                          {'id': {'type': 'integer'}, 'steps': {'type': 'array', 'minItems': 1, 'maxItems': 8,
-                          'items': {'type': 'object', 'properties': {'resource': {'enum': [*ROUTER_RECORDS, 'port-comment']},
-                                    'action': {'enum': ['add', 'update', 'remove']}, 'values': {'type': 'object'},
-                                    'expected': {'type': 'object'}}, 'required': ['resource', 'values'],
+                          'items': {'type': 'object', 'properties': {'resource': {'enum': [*ROUTER_RECORDS, *POLICY_TABLES, 'port-comment']},
+                                    'action': {'enum': ['add', 'update', 'remove', 'move']}, 'values': {'type': 'object'},
+                                    'expected': {'type': 'object'},
+                                    'recordId': {'type': 'string', 'description': 'Existing policy record ID'},
+                                    'before': {'type': ['string', 'null'],
+                                               'description': 'Policy record ID to insert before, or null for the end'}},
+                                    'required': ['resource', 'values'],
                                     'additionalProperties': False}}}),
     'chr_apply_changes': ('Apply a previously previewed transaction after the user confirms. '
                           'Completed changes are reversed on error where confirmed by RouterOS.',
@@ -2233,6 +3137,17 @@ MCP_CHR_WRITE_TOOLS = {
     'chr_apply_fleet': ('Apply up to four approved plans on distinct lab CHRs. Compensate earlier changes if a plan fails.',
                        MCP_FLEET_COMMAND),
     'chr_rollback_fleet': ('Roll back up to four applied plans on distinct lab CHRs in reverse order.', MCP_FLEET_COMMAND),
+    'chr_plan_rollout': ('Preview one to four existing transactions on distinct CHRs in the given order, with '
+                         'RouterOS REST and optional ping or active route checks after each stage.',
+                         {'stages': {'type': 'array', 'minItems': 1, 'maxItems': 4, 'items': {
+                             'type': 'object', 'properties': {
+                                 'transaction': MCP_ROLLOUT_ID,
+                                 'checks': {'type': 'array', 'maxItems': 3, 'items': MCP_ROLLOUT_CHECK}},
+                             'required': ['transaction', 'checks'], 'additionalProperties': False}}}),
+    'chr_apply_rollout': ('Start a confirmed staged rollout in the background. Stop at the first failed stage or '
+                          'check and reverse applied transactions. Poll chr_rollout_status.', MCP_ROLLOUT_COMMAND),
+    'chr_rollback_rollout': ('Start reverse-order rollback of a previously applied rollout. Poll chr_rollout_status.',
+                             MCP_ROLLOUT_COMMAND),
     'chr_certificate': ('Issue a local self-signed CA or change its trust for RADIUS and IPsec. Managed names start with mcp-.',
                         {'id': {'type': 'integer'}, 'name': {'type': 'string'},
                          'action': {'enum': ['issue', 'trust', 'untrust']}, 'confirmed': {'type': 'boolean'}}),
@@ -2256,8 +3171,10 @@ MCP_CHR_WRITE_TOOLS = {
                                'dryRun': {'type': 'boolean'}}),
 }
 MCP_ARCHIVE_TOOLS = {
-    'lab_save_archive': ('Save a complete local archive while the lab devices are stopped.',
-                         {'name': {'type': 'string'}, 'folder': {'type': 'string'}}),
+    'lab_save_archive': ('Save a complete local archive while the lab devices are stopped. Use a unique requestId '
+                         'to start saving in the background. Repeat with the same arguments to check progress or recover a lost response.',
+                         {'name': {'type': 'string'}, 'folder': {'type': 'string'},
+                          'requestId': {'type': 'string', 'pattern': '^[0-9a-f]{24}$'}}),
     'lab_restore_archive': ('Restore a selected local archive while the lab devices are stopped. '
                             'Preview first. This operation replaces the topology and device disks. '
                             'Require user confirmation before passing confirmed=true. It saves the previous state.',
@@ -2267,7 +3184,37 @@ MCP_ARCHIVE_TOOLS = {
     'chr_restore_backup': ('Restore a confirmed disk backup of the same stopped CHR. Saves the previous disk first.',
                            {'id': {'type': 'integer'}, 'backup': {'type': 'string'}, 'confirmed': {'type': 'boolean'}}),
 }
-MCP_FLAGS = ('enabled', 'legacy', 'power', 'links', 'chrWrite', 'archives')
+MCP_OPTIONAL_ARGUMENTS = {'lab_save_archive': {'requestId'}, 'lab_power': {'wave'}}
+MCP_MAINTENANCE_TOOLS = {
+    'chr_plan_maintenance': ('Preview one to four running CHRs for ordered upgrade or in-guest reboot. '
+                             'Specify optional ping and exact active route checks after each stage.',
+                             {'stages': {'type': 'array', 'minItems': 1, 'maxItems': 4, 'items': {'oneOf': [
+                                 {'type': 'object', 'properties': {
+                                     'id': {'type': 'integer'}, 'action': {'const': action},
+                                     'checks': {'type': 'array', 'maxItems': 3, 'items': MCP_ROLLOUT_CHECK},
+                                     **fields},
+                                  'required': ['id', 'action', 'checks', *fields], 'additionalProperties': False}
+                                 for action, fields in (('reboot', {}),
+                                                        ('upgrade', {'version': {'type': 'string'},
+                                                                     'packages': MCP_PACKAGE_NAMES}))
+                             ]}}}),
+    'chr_apply_maintenance': ('Confirm sequential maintenance. Wait for checks after each CHR and stop on failure. '
+                              'Poll chr_maintenance_status for progress.',
+                              {'maintenance': MCP_ROLLOUT_ID, 'confirmed': {'type': 'boolean'}}),
+    'chr_download_packages': ('Queue selected official extra packages for a RouterOS version on the lab host.',
+                              {'version': {'type': 'string'}, 'packages': {**MCP_PACKAGE_NAMES, 'minItems': 1},
+                               'confirmed': {'type': 'boolean'}}),
+    'chr_install_packages': ('Install downloaded packages matching the CHR version and reboot. Confirm the restart '
+                             'with the user. Poll chr_package_status for the verified result.',
+                             {'id': {'type': 'integer'}, 'expectedVersion': {'type': 'string'},
+                              'packages': {**MCP_PACKAGE_NAMES, 'minItems': 1}, 'confirmed': {'type': 'boolean'}}),
+    'chr_upgrade_routeros': ('Upgrade an existing lab CHR disk to a newer stable or long-term RouterOS 7 version. '
+                             'Existing extra packages are carried forward. Use packages for optional additions. '
+                             'Offer a stopped CHR backup and obtain confirmation before rebooting. Poll chr_package_status.',
+                             {'id': {'type': 'integer'}, 'expectedVersion': {'type': 'string'}, 'version': {'type': 'string'},
+                              'packages': MCP_PACKAGE_NAMES, 'confirmed': {'type': 'boolean'}}),
+}
+MCP_FLAGS = ('enabled', 'legacy', 'power', 'links', 'chrWrite', 'archives', 'maintenance', 'topologyWrite', 'scriptWrite')
 MCP_BEARER = re.compile(r'[A-Za-z0-9._~+/=-]{1,2048}')
 MCP_MAX_PROBE_RESPONSE = 256 * 1024
 MCP_ALERT_LIMIT = 500
@@ -2284,6 +3231,62 @@ class McpError(Exception):
         self.status = status
 
 
+def l2_record_values(resource, values):
+    def checked_refs(field, items, *, names=True, ports=True):
+        if not isinstance(items, list) or len(items) > MAX_CHR_PORTS:
+            raise RequestError(f'В поле {field} укажите массив портов или имён')
+        for item in items:
+            if type(item) is int and ports and 1 <= item <= MAX_CHR_PORTS:
+                continue
+            if (names and isinstance(item, str) and item.casefold() != 'lab-mgmt'
+                    and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,62}', item)):
+                continue
+            raise RequestError(f'Некорректная ссылка в поле {field}')
+        if len(set(items)) != len(items):
+            raise RequestError(f'Повторяющаяся ссылка в поле {field}')
+
+    if resource == 'interface-list':
+        name = values['name']
+        if name.casefold() in ('all', 'none', 'dynamic', 'static'):
+            raise RequestError('Выберите пользовательский список интерфейсов')
+        for field in ('include', 'exclude'):
+            checked_refs(field, values[field], ports=False)
+            if name in values[field]:
+                raise RequestError('Список не может ссылаться на себя')
+    elif resource == 'interface-list-member':
+        checked_refs('interface', [values['interface']])
+        if values['list'].casefold() in ('all', 'none', 'dynamic', 'static'):
+            raise RequestError('Выберите пользовательский список интерфейсов')
+    elif resource == 'bridge-vlan':
+        vlans = vlan_numbers(values['vlan-ids'])
+        if vlans is None:
+            raise RequestError('Укажите VLAN через запятую или диапазоном, от 1 до 4094')
+        for field in ('tagged', 'untagged'):
+            checked_refs(field, values[field])
+        if (not values['tagged'] and not values['untagged']
+                or set(values['tagged']) & set(values['untagged'])
+                or values['untagged'] and len(vlans) > 1):
+            raise RequestError('Укажите членство VLAN без пересечений и только один VLAN для untagged')
+    elif resource == 'bonding':
+        checked_refs('slaves', values['slaves'], names=False)
+        if (len(values['slaves']) < 2 or values['mode'] not in (
+                'active-backup', '802.3ad', 'balance-rr', 'balance-xor', 'broadcast', 'balance-tlb', 'balance-alb')
+                or values['link-monitoring'] not in ('mii', 'none')):
+            raise RequestError('Укажите минимум два порта данных, режим bonding и мониторинг mii или none')
+    elif resource == 'bridge-port-settings' and values['frame-types'] not in (
+            'admit-all', 'admit-only-vlan-tagged', 'admit-only-untagged-and-priority-tagged'):
+        raise RequestError('Выберите допустимые типы кадров моста')
+    elif resource == 'ethernet-settings' and values['arp'] not in (
+            'enabled', 'disabled', 'proxy-arp', 'local-proxy-arp', 'reply-only'):
+        raise RequestError('Выберите режим ARP для Ethernet')
+
+
+def l2_record_ports(resource, values):
+    for field in L2_PORT_FIELDS.get(resource, ()):
+        refs = values[field] if isinstance(values[field], list) else [values[field]]
+        yield from (ref for ref in refs if type(ref) is int)
+
+
 def router_record_values(resource, values):
     if not isinstance(resource, str) or resource not in ROUTER_RECORDS:
         raise RequestError('Выберите известный тип записи RouterOS')
@@ -2294,11 +3297,17 @@ def router_record_values(resource, values):
                'distance': (1, 255), 'vrid': (1, 255), 'priority': (1, 254),
                'listen-port': (1, 65535), 'endpoint-port': (0, 65535), 'mtu': (576, 65535)}
     for key, value in values.items():
-        if key in numeric:
+        if key in L2_PORT_FIELDS.get(resource, ()) or resource == 'interface-list' and key in ('include', 'exclude'):
+            continue
+        if key == 'comment' and resource in (*L2_RECORDS, 'ethernet-settings'):
+            if not isinstance(value, str) or len(value) > 253 or value and not value.isprintable():
+                raise RequestError('Некорректный комментарий RouterOS')
+        elif key in numeric:
             low, high = numeric[key]
             if type(value) is not int or not low <= value <= high:
                 raise RequestError(f'Некорректное значение поля {key}')
-        elif key in ('fib', 'advertise', 'nat-traversal', 'passive', 'disabled', 'tunnel'):
+        elif key in ('fib', 'advertise', 'nat-traversal', 'passive', 'disabled', 'tunnel',
+                     'vlan-filtering', 'ingress-filtering'):
             if type(value) is not bool:
                 raise RequestError(f'Некорректное значение поля {key}')
         elif key == 'endpoint-address' and value == '':
@@ -2310,12 +3319,16 @@ def router_record_values(resource, values):
              'proposal', 'certificate', 'remote-certificate', 'default-profile', 'service-name')
     if resource not in ('dns-a', 'dns-aaaa', 'dns-cname'):
         for field in values.keys() & set(names):
+            if resource == 'interface-list-member' and field == 'interface':
+                continue
             if (not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,62}', values[field])
                     or values[field].casefold() == 'lab-mgmt'
                     or resource == 'routing-table' and values[field].casefold() == 'main'
                     or field == 'name' and resource in ('ipsec-profile', 'ipsec-proposal', 'ppp-profile')
                     and values[field].casefold() in ('default', 'default-encryption')):
                 raise RequestError('Некорректное имя объекта RouterOS')
+    if resource in (*L2_RECORDS, *L2_SETTINGS):
+        l2_record_values(resource, values)
     try:
         if resource == 'bridge' and values['protocol-mode'] not in ('rstp', 'stp', 'mstp', 'none'):
             raise ValueError()
@@ -2472,18 +3485,18 @@ def router_data_address(value):
     return str(address)
 
 
+def validate_router_upgrade(current, version):
+    if (not all(isinstance(item, str) and re.fullmatch(r'7\.\d{1,3}(?:\.\d{1,3})?', item)
+                for item in (current, version))
+            or tuple(map(int, (version + '.0').split('.')[:3])) <= tuple(map(int, (current + '.0').split('.')[:3]))):
+        raise RequestError('Выберите более новую стабильную версию RouterOS 7')
+
+
 def router_ipv6_address(value):
     address = ipaddress.IPv6Address(value)
     if address.is_loopback or address.is_multicast or address.is_unspecified or address.scope_id is not None:
         raise ValueError()
     return str(address)
-
-
-def router_dns_name(value):
-    if any(not re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?', label)
-           for label in value.split('.')):
-        raise ValueError()
-    return value.lower()
 
 
 def normalized_security_event(event):
@@ -2542,6 +3555,7 @@ class RouterTransactions:
         self.path = lab.state / 'mcp-transactions.json'
         self.lock = threading.RLock()
         self.active = set()
+        self.reserved = {}
 
     def save(self, plan):
         with self.lock:
@@ -2549,7 +3563,8 @@ class RouterTransactions:
             if len(history) >= MCP_TRANSACTION_LIMIT:
                 # Keep the operational record of any unverified or interrupted change.
                 for index in reversed(range(len(history))):
-                    if history[index]['state'] not in ('applying', 'rolling_back', 'needs_review', 'applied'):
+                    if (history[index]['state'] not in ('applying', 'rolling_back', 'needs_review', 'applied')
+                            and history[index]['transaction'] not in self.reserved):
                         del history[index]
                         break
                 else:
@@ -2581,6 +3596,14 @@ class RouterTransactions:
             if not isinstance(item, dict) or not {'resource', 'values'} <= item.keys():
                 raise RequestError('Каждый шаг должен содержать resource и values')
             resource = item['resource']
+            if not isinstance(resource, str):
+                raise RequestError('Выберите известный тип записи RouterOS')
+            if resource in POLICY_TABLES:
+                try:
+                    steps.append(policy_step(item))
+                except ValueError as exc:
+                    raise RequestError(str(exc)) from exc
+                continue
             action = item.get('action', 'add')
             if (action not in ('add', 'update', 'remove') or set(item) - {'resource', 'values', 'expected', 'action'}
                     or ('expected' in item) != (action == 'update')):
@@ -2604,12 +3627,17 @@ class RouterTransactions:
                     if any(original[key] != values[key] for key in keys):
                         raise RequestError('Ключ записи при изменении должен совпадать')
                     step['expected'] = original
+                if resource in L2_SETTINGS and action != 'update':
+                    raise RequestError('Для параметров интерфейса доступно только действие update')
                 if action == 'remove' and resource not in ROUTER_RECREATE_FIELDS:
                     raise RequestError('Восстановление этого типа записи после удаления недоступно')
             if identity in seen:
                 raise RequestError('В плане повторяется одна запись RouterOS')
             seen.add(identity)
             steps.append({**step, 'values': values})
+        policy_paths = {POLICY_TABLES[step['resource']].path for step in steps if step['resource'] in POLICY_TABLES}
+        if any(identity[0] in policy_paths for identity in seen):
+            raise RequestError('В одном плане используйте один формат изменений для каждой таблицы')
         with self.lab.lock:
             self.lab.lookup(slot)
             run = self.lab.runs.get(slot)
@@ -2620,10 +3648,9 @@ class RouterTransactions:
                 'steps': steps, 'receipts': []}
 
         def preview(router, macs):
-            for step in steps:
-                data = self.preview_step(router, macs, step)
+            for step, data in zip(steps, self.preview_steps(router, macs, steps)):
                 if data.get('conflict'):
-                    raise RequestError('Одна из записей не совпадает с планом или её нельзя восстановить', 409)
+                    raise RequestError(data.get('detail', 'Одна из записей не совпадает с планом или её нельзя восстановить'), 409)
                 step['preview'] = data
             return {}
 
@@ -2631,25 +3658,28 @@ class RouterTransactions:
         self.save(plan)
         return self.status(plan['transaction'])
 
-    def with_router(self, plan, callback, *, exclusive=False):
+    def with_router(self, plan, callback, *, exclusive=False, rollout=None):
         slot = plan['id']
-        with self.lab.lock:
-            node = self.lab.lookup(slot)
-            if node.get('kind', 'router') != 'router':
-                raise RequestError('Операция доступна только для CHR', 404)
-            ports = {values['port'] for step in plan['steps']
-                     for values in (step['values'], step.get('expected', {})) if 'port' in values}
-            if not ports <= set(node['ports']):
-                raise RequestError('Выберите порт данных CHR', 404)
-            macs = {port: self.lab.data_mac(node, port) for port in ports}
+        ports = set()
+        for step in plan['steps']:
+            for values in (step['values'], step.get('expected')):
+                if values is not None:
+                    if 'port' in values:
+                        ports.add(values['port'])
+                    ports.update(l2_record_ports(step['resource'], values))
+        if any(step['resource'] in POLICY_TABLES for step in plan['steps']):
+            with self.lab.lock:
+                ports.update(self.lab.lookup(slot)['ports'])
+        macs = self.lab.router_data_macs(slot, ports)
         return self.lab.router_rest_operation(slot, lambda router, _: callback(router, macs),
-                                              instance_id=plan['instance'], exclusive=exclusive)
+                                              instance_id=plan['instance'], exclusive=exclusive, reservation=rollout)
 
     @staticmethod
     def change(router, macs, step, action, dry_run, **checks):
         resource, values = step['resource'], step['values']
         mac = macs.get(values.get('port'))
         if resource != 'port-comment':
+            values = router.resolve_l2(resource, values, macs)
             return router.change_record(resource, action, values, dry_run, mac, **checks)
         expected, desired = values['expected'], values['comment']
         if action == 'remove':
@@ -2662,6 +3692,8 @@ class RouterTransactions:
         return router.port_comment(mac, (expected, desired), checks.get('expected_id'))
 
     def preview_step(self, router, macs, step):
+        if step['resource'] in POLICY_TABLES:
+            return RouterPolicy(router, macs).preview(step)
         action = step.get('action', 'add')
         if action == 'add':
             return self.change(router, macs, step, 'add', True)
@@ -2669,12 +3701,34 @@ class RouterTransactions:
         recreate = action == 'remove'
         original = values if recreate else step['expected']
         mac = macs.get(original.get('port'))
+        original = router.resolve_l2(resource, original, macs)
+        desired = router.resolve_l2(resource, values, macs)
         current = router.transaction_record(resource, original, mac, recreate=recreate)
         _, _, _, expected = router.resource_target(resource, original, mac)
+        _, _, _, desired = router.resource_target(resource, desired, mac)
         if (not current or current.get('conflict') or not router.record_matches(resource, current['values'], expected)
-                or recreate and router.record_referenced(resource, expected)):
+                or recreate and router.record_referenced(resource, expected)
+                or not recreate and not router.l2_target_allowed(resource, desired)):
             return {'conflict': True}
-        return {'before': current, 'wouldChange': recreate or values != original}
+        return {'before': current, 'wouldChange': recreate or not router.record_matches(resource, current['values'], desired)}
+
+    def preview_steps(self, router, macs, steps):
+        policy = RouterPolicy(router, macs)
+        tables = {}
+        removing = {}
+        for index, step in enumerate(steps):
+            resource = step['resource']
+            if resource not in POLICY_TABLES:
+                yield self.preview_step(router, macs, step)
+                continue
+            if resource not in tables:
+                tables[resource] = policy.table(resource)
+            rows = tables[resource]
+            preview = policy.preview(step, rows, removing, tables)
+            yield preview
+            tables[resource] = policy.simulate(rows, step, preview, index)
+            if step['action'] == 'remove':
+                removing.setdefault(resource, set()).add(step['recordId'])
 
     def apply_step(self, router, macs, step):
         action = step.get('action', 'add')
@@ -2682,47 +3736,67 @@ class RouterTransactions:
             return self.change(router, macs, step, 'add', False, expect_absent=True)
         values = step['values']
         result = router.apply_existing_record(step['resource'], action, step['preview']['before'],
-                                              values, macs.get(values.get('port')))
+                                              router.resolve_l2(step['resource'], values, macs), macs.get(values.get('port')))
         return {**result, 'changed': not result.get('conflict')}
 
-    def undo_step(self, router, macs, step, receipt, dry_run):
+    def undo_step(self, router, macs, step, receipt, dry_run, removing=None):
+        if step['resource'] in POLICY_TABLES:
+            return RouterPolicy(router, macs).undo(step, receipt['policyReceipt'], dry_run, removing)
         action = step.get('action', 'add')
         if action == 'add':
             return not self.change(router, macs, step, 'remove', dry_run,
                                    expected_id=receipt['recordId']).get('conflict')
         values = step['values']
-        return router.undo_existing_record(step['resource'], action, values, receipt,
+        return router.undo_existing_record(step['resource'], action, router.resolve_l2(step['resource'], values, macs), receipt,
                                            macs.get(values.get('port')), dry_run)
 
+    def preview_matches(self, plan, router, macs):
+        steps = plan['steps']
+        return all(preview == step['preview'] for step, preview in zip(steps, self.preview_steps(router, macs, steps)))
+
     def apply_plan(self, plan, router, macs):
-        for step in plan['steps']:
-            if self.preview_step(router, macs, step) != step['preview']:
-                plan.update(state='stale', detail='Настройки изменились после предпросмотра')
-                self.save(plan)
-                return {}
+        if not self.preview_matches(plan, router, macs):
+            plan.update(state='stale', detail='Настройки изменились после предпросмотра')
+            self.save(plan)
+            return {}
         plan['state'] = 'applying'
         self.save(plan)
+        policy_hashes = {}
         for index, step in enumerate(plan['steps']):
-            if not step['preview']['wouldChange']:
+            resource = step['resource']
+            if resource not in POLICY_TABLES and not step['preview']['wouldChange']:
                 continue
             plan['pendingStep'] = index
             self.save(plan)
             try:
-                data = self.apply_step(router, macs, step)
+                if resource in POLICY_TABLES:
+                    expected = policy_hashes.get(resource, step['preview']['tableState'])
+                    data = RouterPolicy(router, macs).apply(step, expected)
+                else:
+                    data = self.apply_step(router, macs, step)
                 if data.get('conflict'):
                     plan.pop('pendingStep')
                     break
             except MCP_TRANSACTION_ERRORS:
                 # If the network lost the acknowledgement, only a confirmed absence is safe to assume.
                 try:
-                    if self.preview_step(router, macs, step) == step['preview']:
+                    if resource in POLICY_TABLES:
+                        policy = RouterPolicy(router, macs)
+                        unchanged = policy.fingerprint(resource, policy.table(resource)) == expected
+                    else:
+                        unchanged = self.preview_step(router, macs, step) == step['preview']
+                    if unchanged:
                         plan.pop('pendingStep')
                 except MCP_TRANSACTION_ERRORS:
                     pass
                 break
             if data['changed']:
-                record = ({'recordId': data['recordId']} if step.get('action', 'add') == 'add'
-                          else {'before': data['before'], 'after': data['after']})
+                if resource in POLICY_TABLES:
+                    record = {'policyReceipt': data['policyReceipt']}
+                    policy_hashes[resource] = record['policyReceipt']['afterHash']
+                else:
+                    record = ({'recordId': data['recordId']} if step.get('action', 'add') == 'add'
+                              else {'before': data['before'], 'after': data['after']})
                 plan['receipts'].append({'step': index, **record, 'undone': False})
             plan.pop('pendingStep')
             self.save(plan)
@@ -2735,10 +3809,20 @@ class RouterTransactions:
         return {}
 
     def rollback_plan(self, plan, router, macs):
+        policy_checked = set()
+        removing = {}
         for receipt in reversed(plan['receipts']):
             if not receipt['undone']:
                 step = plan['steps'][receipt['step']]
-                if not self.undo_step(router, macs, step, receipt, True):
+                resource = step['resource']
+                if resource in POLICY_TABLES:
+                    if resource not in policy_checked and not self.undo_step(router, macs, step, receipt, True, removing):
+                        raise RequestError('Одна из записей или её зависимости изменились после применения', 409)
+                    policy_checked.add(resource)
+                    if step['action'] == 'add':
+                        record = receipt['policyReceipt']['after']
+                        removing.setdefault(resource, set()).add(record['id'])
+                elif not self.undo_step(router, macs, step, receipt, True):
                     raise RequestError('Одна из записей изменилась после применения', 409)
         self.undo(plan, router, macs)
         return {}
@@ -2759,11 +3843,11 @@ class RouterTransactions:
         plan['state'] = 'rolled_back' if complete else 'needs_review'
         self.save(plan)
 
-    def execute(self, identifier, confirmed, *, rollback):
+    def execute(self, identifier, confirmed, *, rollback, rollout=None):
         if not isinstance(identifier, str) or confirmed is not True:
             raise RequestError('Подтвердите выполнение выбранной транзакции')
         with self.lock:
-            if identifier in self.active:
+            if identifier in self.active or self.reserved.get(identifier) != rollout:
                 raise RequestError('Транзакция уже выполняется', 409)
             plan = self.get(identifier)
             state = self.status(identifier)['state']
@@ -2775,7 +3859,7 @@ class RouterTransactions:
             self.active.add(identifier)
         try:
             operation = self.rollback_plan if rollback else self.apply_plan
-            self.with_router(plan, lambda router, macs: operation(plan, router, macs), exclusive=True)
+            self.with_router(plan, lambda router, macs: operation(plan, router, macs), exclusive=True, rollout=rollout)
         finally:
             with self.lock:
                 self.active.discard(identifier)
@@ -2787,7 +3871,8 @@ class RouterTransactions:
             raise RequestError('Подтвердите пакет из одной–четырёх разных транзакций')
         with self.lock:
             plans = [self.status(key) for key in identifiers]
-            if len({plan['id'] for plan in plans}) != len(plans) or self.active.intersection(identifiers):
+            if (len({plan['id'] for plan in plans}) != len(plans)
+                    or any(key in self.active or key in self.reserved for key in identifiers)):
                 raise RequestError('Нужны разные CHR без выполняющихся транзакций', 409)
             expected, finished = ('applied', 'rolled_back') if rollback else ('planned', 'applied')
             states = {plan['state'] for plan in plans}
@@ -2830,7 +3915,7 @@ class RouterTransactions:
         if not isinstance(identifier, str) or confirmed is not True:
             raise RequestError('Подтвердите завершение выбранной транзакции')
         with self.lock:
-            if identifier in self.active:
+            if identifier in self.active or identifier in self.reserved:
                 raise RequestError('Транзакция уже выполняется', 409)
             plan = self.get(identifier)
             if plan['state'] == 'applied':
@@ -2839,6 +3924,505 @@ class RouterTransactions:
             elif plan['state'] != 'finalized':
                 raise RequestError('Эту транзакцию нельзя завершить', 409)
             return self.status(identifier)
+
+
+class RouterRollouts:
+    def __init__(self, transactions):
+        self.transactions = transactions
+        self.lab = transactions.lab
+        self.lock = transactions.lock
+        self.path = self.lab.state / 'mcp-rollouts.json'
+        self.active = None
+
+    def save(self, rollout):
+        with self.lock:
+            history = [item for item in read_mcp_history(self.path) if item['rollout'] != rollout['rollout']]
+            if len(history) >= MCP_TRANSACTION_LIMIT:
+                # Preserve recoverable rollouts and records of an interrupted run.
+                for index in reversed(range(len(history))):
+                    item = history[index]
+                    if item['state'] in ('planned', 'stale', 'rolled_back') or (
+                            item['state'] == 'applied' and not self.has_rollback(item)):
+                        history.pop(index)
+                        break
+                else:
+                    raise RequestError('Журнал поэтапного применения заполнен', 409)
+            write_json(self.path, [rollout, *history])
+
+    def has_rollback(self, rollout):
+        for stage in rollout['stages']:
+            try:
+                if self.transactions.status(stage['transaction'])['state'] == 'applied':
+                    return True
+            except RequestError:
+                continue
+        return False
+
+    def status(self, identifier):
+        if not isinstance(identifier, str) or not re.fullmatch(MCP_ROLLOUT_ID['pattern'], identifier):
+            raise RequestError('Укажите ID поэтапного применения')
+        with self.lock:
+            for rollout in read_mcp_history(self.path):
+                if rollout['rollout'] != identifier:
+                    continue
+                if rollout['state'] in ('applying', 'rolling_back') and self.active != identifier:
+                    return {**rollout, 'state': 'needs_review', 'interrupted': True}
+                if rollout['state'] == 'planned' and rollout['expires'] <= time.time():
+                    return {**rollout, 'state': 'expired'}
+                return rollout
+        raise RequestError('План поэтапного применения не найден', 404)
+
+    @staticmethod
+    def check_definition(check, slots):
+        message = 'Укажите проверку ping или route на одном из CHR плана'
+        if not isinstance(check, dict) or type(check.get('id')) is not int or check['id'] not in slots:
+            raise RequestError(message)
+        kind = check.get('type')
+        keys = {'type', 'id', 'address'}
+        if kind == 'route':
+            keys.update(('table', 'prefix'))
+        if kind not in ('ping', 'route') or keys != check.keys() or not isinstance(check['address'], str):
+            raise RequestError(message)
+        try:
+            address = ipaddress.ip_address(check['address'])
+            (router_data_address if address.version == 4 else router_ipv6_address)(address)
+            if getattr(address, 'ipv4_mapped', None) or address.version == 4 and int(address) == 0xffffffff:
+                raise ValueError()
+            result = {**check, 'address': str(address)}
+            if kind == 'route':
+                if (not isinstance(check['table'], str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,62}', check['table'])
+                        or not isinstance(check['prefix'], str) or '/' not in check['prefix']):
+                    raise ValueError()
+                prefix = ipaddress.ip_network(check['prefix'])
+                if address not in prefix:
+                    raise ValueError()
+                result['prefix'] = str(prefix)
+            return result
+        except ValueError as exc:
+            raise RequestError('Укажите адрес данных, а для route — таблицу и ожидаемый префикс') from exc
+
+    def prepare(self, stages):
+        if (not isinstance(stages, list) or not 1 <= len(stages) <= 4 or any(
+                not isinstance(stage, dict) or stage.keys() != {'transaction', 'checks'}
+                or not isinstance(stage['transaction'], str)
+                or not re.fullmatch(MCP_ROLLOUT_ID['pattern'], stage['transaction'])
+                or not isinstance(stage['checks'], list) or len(stage['checks']) > 3 for stage in stages)):
+            raise RequestError('Укажите от одного до четырёх этапов и до трёх проверок на этап')
+        with self.lock:
+            plans = [self.transactions.status(stage['transaction']) for stage in stages]
+            slots = {plan['id'] for plan in plans}
+            if len(slots) != len(stages) or any(plan['state'] != 'planned' for plan in plans):
+                raise RequestError('Выберите действующие планы на разных CHR', 409)
+            steps = [{'id': plan['id'], 'transaction': plan['transaction'], 'checks': [
+                {'type': 'rest', 'id': plan['id']},
+                *(self.check_definition(check, slots) for check in stage['checks'])]}
+                for stage, plan in zip(stages, plans)]
+            rollout = {'rollout': secrets.token_hex(12), 'state': 'planned', 'stages': steps,
+                       'expires': min(plan['expires'] for plan in plans)}
+            self.save(rollout)
+            return {**rollout, 'stages': [{**step, 'steps': plan['steps']}
+                                          for step, plan in zip(steps, plans)]}
+
+    def execute(self, identifier, confirmed, *, rollback):
+        if confirmed is not True:
+            raise RequestError('Подтвердите выполнение поэтапного плана')
+        with self.lock:
+            rollout = self.status(identifier)
+            busy, done = ('rolling_back', 'rolled_back') if rollback else ('applying', 'applied')
+            expected = ('applied', 'needs_review') if rollback else ('planned',)
+            if rollout['state'] in (busy, done):
+                return rollout
+            if rollout['state'] not in expected or self.active is not None or self.lab.closing.is_set():
+                raise RequestError('Поэтапная операция сейчас недоступна', 409)
+            identifiers = [stage['transaction'] for stage in rollout['stages']]
+            if self.transactions.active.intersection(identifiers):
+                raise RequestError('Одна из транзакций уже выполняется', 409)
+            plans = [self.transactions.get(key) for key in identifiers]
+            statuses = [self.transactions.status(key)['state'] for key in identifiers]
+            if not rollback and any(state != 'planned' for state in statuses):
+                raise RequestError('Один из планов изменился или истёк. Подготовьте новый предпросмотр', 409)
+            if rollback and 'applied' not in statuses:
+                raise RequestError('Нет применённых транзакций, доступных для отката', 409)
+            # Only applied stages need device access during a recovery rollback.
+            targets = [plan for plan, state in zip(plans, statuses) if not rollback or state == 'applied']
+            with self.lab.lock:
+                runs = {plan['id']: self.lab.runs.get(plan['id']) for plan in targets}
+                for plan in targets:
+                    slot = plan['id']
+                    run = runs[slot]
+                    if (not run or run.instance_id != plan['instance'] or run.status != 'running'
+                            or 'http' not in run.ports_ready or run.configuration_busy or run.diagnostic_lock.locked()
+                            or self.lab.package_busy(slot)):
+                        raise RequestError(f'CHR {slot} недоступен или его сеанс изменился', 409)
+                rollout.pop('interrupted', None)
+                rollout['state'] = busy
+                self.save(rollout)
+                for run in runs.values():
+                    run.reservation = identifier
+                    run.configuration_busy = True
+                self.transactions.reserved.update(dict.fromkeys(identifiers, identifier))
+                self.active = identifier
+            try:
+                threading.Thread(target=self.worker, args=(rollout, plans, runs, rollback), daemon=True).start()
+            except RuntimeError as exc:
+                self.release(rollout, runs)
+                rollout['state'] = 'needs_review' if rollback else 'planned'
+                self.save(rollout)
+                raise RequestError('Не удалось запустить поэтапную операцию', 503) from exc
+            return self.status(identifier)
+
+    def release(self, rollout, runs):
+        with self.lock, self.lab.lock:
+            for run in runs.values():
+                run.reservation = None
+                run.configuration_busy = False
+            for stage in rollout['stages']:
+                self.transactions.reserved.pop(stage['transaction'], None)
+            self.active = None
+
+    def worker(self, rollout, plans, runs, rollback):
+        try:
+            if rollback:
+                self.rollback(rollout)
+                return
+            try:
+                for stage, plan in zip(rollout['stages'], plans):
+                    current = self.transactions.with_router(
+                        plan, lambda router, macs: {'matches': self.transactions.preview_matches(plan, router, macs)},
+                        rollout=rollout['rollout'])
+                    if not current['matches']:
+                        raise RequestError('Настройки изменились после предпросмотра', 409)
+            except (RequestError, *MCP_TRANSACTION_ERRORS) as exc:
+                rollout.update(state='stale', failure={'phase': 'preflight', 'id': stage['id'],
+                                                       'detail': str(exc) if isinstance(exc, RequestError) else 'Ошибка чтения RouterOS'})
+                return
+            instances = {plan['id']: plan['instance'] for plan in plans}
+            for stage in rollout['stages']:
+                rollout['current'] = stage['id']
+                self.save(rollout)
+                result = self.run_transaction(rollout, stage, False)
+                stage['apply'] = result
+                self.save(rollout)
+                if result['state'] != 'applied':
+                    rollout['failure'] = {'phase': 'apply', 'id': stage['id']}
+                    break
+                stage['results'] = []
+                for check in stage['checks']:
+                    result = self.run_check(rollout['rollout'], check, instances[check['id']])
+                    stage['results'].append(result)
+                    self.save(rollout)
+                    if not result['passed']:
+                        rollout['failure'] = {'phase': 'check', 'id': stage['id'], 'check': result}
+                        break
+                if 'failure' in rollout:
+                    break
+            else:
+                rollout.pop('current', None)
+                rollout['state'] = 'applied'
+                return
+            self.rollback(rollout)
+        except Exception as exc:
+            print(f'MCP: rollout interrupted ({type(exc).__name__})', flush=True)
+            rollout.setdefault('failure', {'phase': 'internal', 'detail': 'Выполнение прервано ошибкой приложения'})
+            if rollout['state'] == 'applying':
+                try:
+                    self.rollback(rollout)
+                except Exception:
+                    rollout['state'] = 'needs_review'
+            else:
+                rollout['state'] = 'needs_review'
+        finally:
+            with self.lock:
+                try:
+                    self.save(rollout)
+                finally:
+                    self.release(rollout, runs)
+
+    def run_transaction(self, rollout, stage, rollback):
+        identifier = stage['transaction']
+        try:
+            result = self.transactions.execute(identifier, True, rollback=rollback, rollout=rollout['rollout'])
+            return {key: result[key] for key in ('state', 'detail') if key in result}
+        except (RequestError, *MCP_TRANSACTION_ERRORS) as exc:
+            return {'state': self.transactions.status(identifier)['state'],
+                    'detail': str(exc) if isinstance(exc, RequestError) else 'Транзакцию не удалось подтвердить'}
+
+    @staticmethod
+    def measure(router, check):
+        kind = check['type']
+        if kind == 'rest':
+            return {'passed': bool(router.view_rows('system/identity', 'name'))}
+        address = ipaddress.ip_address(check['address'])
+        if kind == 'ping':
+            rows = router.probe(address, False)['rows']
+            received = max((int(row['received']) for row in rows if str(row.get('received', '')).isdigit()), default=0)
+            return {'passed': received > 0, 'received': received}
+        routes = router.route_lookup(address, check['table'])['routes']
+        prefixes = sorted({row['dst-address'] for row in routes})
+        return {'passed': check['prefix'] in prefixes, 'activePrefixes': prefixes}
+
+    def run_check(self, identifier, check, instance):
+        for attempt in range(1, 4):
+            try:
+                result = self.lab.router_rest_operation(check['id'], lambda router, _: self.measure(router, check),
+                                                        instance_id=instance, reservation=identifier)
+            except RequestError as exc:
+                result = {'passed': False, 'detail': str(exc)}
+            if result['passed'] or self.lab.closing.wait(1 if attempt < 3 else 0):
+                break
+        return {**check, **result, 'attempts': attempt}
+
+    def rollback(self, rollout):
+        rollout['state'] = 'rolling_back'
+        rollout['rollbackOrder'] = []
+        self.save(rollout)
+        complete = True
+        for stage in reversed(rollout['stages']):
+            state = self.transactions.status(stage['transaction'])['state']
+            if state == 'applied':
+                rollout['current'] = stage['id']
+                rollout['rollbackOrder'].append(stage['id'])
+                self.save(rollout)
+                stage['rollback'] = self.run_transaction(rollout, stage, True)
+                state = stage['rollback']['state']
+                self.save(rollout)
+            if state not in ('planned', 'expired', 'stale', 'rolled_back'):
+                complete = False
+                stage.setdefault('rollback', {'state': state})
+        rollout.pop('current', None)
+        rollout['state'] = 'rolled_back' if complete else 'needs_review'
+
+
+class ChrMaintenance:
+    def __init__(self, lab, checks):
+        self.lab = lab
+        self.checks = checks
+        self.path = lab.state / 'mcp-maintenance.json'
+        self.active = None
+
+    def save(self, plan):
+        with self.lab.lock:
+            history = [item for item in read_mcp_history(self.path) if item['maintenance'] != plan['maintenance']]
+            if len(history) >= MCP_TRANSACTION_LIMIT:
+                for index in reversed(range(len(history))):
+                    if history[index]['maintenance'] != self.active:
+                        history.pop(index)
+                        break
+            write_json(self.path, [plan, *history])
+
+    def get(self, identifier):
+        if not isinstance(identifier, str) or not re.fullmatch(MCP_ROLLOUT_ID['pattern'], identifier):
+            raise RequestError('Укажите ID плана обслуживания')
+        with self.lab.lock:
+            for plan in read_mcp_history(self.path):
+                if plan['maintenance'] == identifier:
+                    if plan['state'] == 'running' and identifier != self.active:
+                        plan.update(state='needs_review', interrupted=True)
+                    if plan['state'] == 'planned' and plan['expires'] <= time.time():
+                        plan['state'] = 'expired'
+                    return plan
+        raise RequestError('План обслуживания не найден', 404)
+
+    def status(self, identifier):
+        return {key: value for key, value in self.get(identifier).items() if key != 'instances'}
+
+    def ready_run(self, slot):
+        self.lab.router_package_version(slot)
+        run = self.lab.runs.get(slot)
+        if (not run or run.status != 'running' or not {'ssh', 'http'} <= run.ports_ready
+                or run.configuration_busy or run.diagnostic_lock.locked() or self.lab.package_busy(slot)
+                or run.console and not run.console.closed):
+            raise RequestError(f'CHR {slot} должен быть запущен с доступными SSH и REST и закрытой консолью', 409)
+        return run
+
+    def inventory(self, slot, instance, *, reservation=None):
+        def read(router, _):
+            if not any(row.get('name') for row in router.view_rows('system/identity', 'name')):
+                raise RequestError('RouterOS не подтвердил идентификацию по REST', 409)
+            packages = router.view_rows('system/package', 'scheduled', clip=False)
+            files = router.view_rows('file', 'name', clip=False)
+            if any(row.get('scheduled') for row in packages) or any(
+                    row.get('name', '').lower().endswith('.npk') for row in files):
+                raise RequestError('В CHR найдены ожидающие установки пакеты или запланированные изменения', 409)
+            return {'inventory': self.lab.router_package_inventory(slot)}
+        return self.lab.router_rest_operation(slot, read, instance_id=instance,
+                                              reservation=reservation)['inventory']
+
+    def prepare(self, stages):
+        if (not isinstance(stages, list) or not 1 <= len(stages) <= 4 or any(
+                not isinstance(stage, dict) or type(stage.get('id')) is not int
+                or not isinstance(stage.get('checks'), list) or len(stage['checks']) > 3
+                or (stage.get('action') not in ('upgrade', 'reboot'))
+                or stage.keys() != ({'id', 'action', 'checks', 'version', 'packages'} if stage['action'] == 'upgrade'
+                                    else {'id', 'action', 'checks'}) for stage in stages)):
+            raise RequestError('Укажите от одного до четырёх этапов upgrade или reboot и до трёх проверок на этап')
+        slots = {stage['id'] for stage in stages}
+        if len(slots) != len(stages):
+            raise RequestError('Каждый CHR должен встречаться в плане один раз')
+        checks = [[self.checks.check_definition(check, slots) for check in stage['checks']] for stage in stages]
+        with self.lab.lock:
+            instances = {str(slot): self.ready_run(slot).instance_id for slot in slots}
+        plan = {'maintenance': secrets.token_hex(12), 'state': 'planned', 'instances': instances, 'stages': []}
+        indexes = {}
+        for stage, probes in zip(stages, checks):
+            slot, action = stage['id'], stage['action']
+            installed = self.inventory(slot, instances[str(slot)])
+            current = installed['routeros']
+            version, selected = current, []
+            if action == 'upgrade':
+                version = stage['version']
+                validate_router_upgrade(current, version)
+                self.lab.chr.require_upgrade_release(version)
+                selected = [] if stage['packages'] == [] else self.lab.chr.validate_package_names(stage['packages'])
+                if 'routeros' in selected:
+                    raise RequestError('Основной пакет RouterOS включается в обновление автоматически')
+                extras = (installed.keys() - {'routeros'}) | set(selected)
+                if extras:
+                    if version not in indexes:
+                        listing = self.lab.chr.packages(version)
+                        if listing['warning']:
+                            raise RequestError(listing['warning'], 502)
+                        indexes[version] = {item['name'] for item in listing['packages']}
+                    if missing := extras - indexes[version]:
+                        raise RequestError(f'В RouterOS {version} отсутствуют пакеты: {", ".join(sorted(missing))}', 409)
+            elif not current.startswith('7.'):
+                raise RequestError('Поэтапное обслуживание доступно для RouterOS 7', 409)
+            expected = (dict.fromkeys(sorted(installed.keys() | set(selected)), version)
+                        if action == 'upgrade' else installed)
+            plan['stages'].append({'id': slot, 'action': action, 'status': 'pending',
+                                   'before': installed, 'expected': expected, 'version': version,
+                                   'additionalPackages': selected,
+                                   'checks': [{'type': 'ssh', 'id': slot}, {'type': 'rest', 'id': slot}, *probes]})
+        plan['expires'] = int(time.time()) + MCP_PLAN_TTL
+        self.save(plan)
+        return self.status(plan['maintenance'])
+
+    def execute(self, identifier, confirmed):
+        if confirmed is not True:
+            raise RequestError('Подтвердите перезапуск CHR в указанном порядке')
+        with self.lab.lock:
+            plan = self.get(identifier)
+            if plan['state'] in ('running', 'completed'):
+                return self.status(identifier)
+            if plan['state'] != 'planned' or self.active is not None or self.lab.closing.is_set():
+                raise RequestError('Выполнение плана обслуживания сейчас недоступно', 409)
+            runs = {stage['id']: self.ready_run(stage['id']) for stage in plan['stages']}
+            if any(run.instance_id != plan['instances'][str(slot)] for slot, run in runs.items()):
+                raise RequestError('Один из CHR был перезапущен после предпросмотра', 409)
+            plan.update(state='running', phase='preflight')
+            self.save(plan)
+            self.active = identifier
+            for run in runs.values():
+                run.reservation = identifier
+                run.configuration_busy = True
+            try:
+                self.lab.package_worker.submit(self.run, plan, runs)
+            except RuntimeError as exc:
+                self.release(runs)
+                plan['state'] = 'planned'
+                self.save(plan)
+                raise RequestError('Не удалось запланировать обслуживание', 503) from exc
+            return self.status(identifier)
+
+    def release(self, runs):
+        for run in runs.values():
+            run.reservation = None
+            run.configuration_busy = False
+        self.active = None
+
+    def verify_before(self, plan, stage, run):
+        if self.lab.closing.is_set() or run.instance_id != plan['instances'][str(stage['id'])]:
+            raise RequestError('Сеанс CHR изменился или служба останавливается', 409)
+        current = self.inventory(stage['id'], run.instance_id, reservation=plan['maintenance'])
+        if current != stage['before']:
+            raise RequestError('Версия или пакеты CHR изменились после предпросмотра', 409)
+
+    def run(self, plan, runs):
+        try:
+            if plan['expires'] <= time.time():
+                raise RequestError('Срок действия плана обслуживания истёк', 409)
+            for stage in plan['stages']:
+                plan['current'] = stage['id']
+                self.verify_before(plan, stage, runs[stage['id']])
+            with tempfile.TemporaryDirectory(dir=self.lab.state, prefix='.chr-maintenance-') as name:
+                plan.update(phase='downloading', current=None)
+                self.save(plan)
+                versions = {}
+                for stage in plan['stages']:
+                    if stage['action'] == 'upgrade':
+                        versions.setdefault(stage['version'], set()).update(stage['expected'].keys() - {'routeros'})
+                for version, extras in versions.items():
+                    directory = Path(name) / version
+                    directory.mkdir()
+                    self.lab.chr.stage_upgrade_packages(version, sorted(extras), directory)
+                for stage in plan['stages']:
+                    plan.update(phase='preflight', current=stage['id'])
+                    self.verify_before(plan, stage, runs[stage['id']])
+                for stage in plan['stages']:
+                    plan.update(phase='maintenance', current=stage['id'])
+                    self.verify_before(plan, stage, runs[stage['id']])
+                    stage['status'] = 'running'
+                    self.save(plan)
+                    self.run_stage(plan, stage, runs, Path(name))
+                    stage['status'] = 'verified'
+                    self.save(plan)
+            plan['state'] = 'completed'
+        except (RequestError, CatalogError, *MCP_TRANSACTION_ERRORS, BadZipFile) as exc:
+            failure = {'phase': plan['phase'], 'id': plan.get('current'),
+                       'detail': str(exc) if isinstance(exc, (RequestError, CatalogError, RuntimeError)) else
+                       'Не удалось завершить обслуживание CHR'}
+            plan.update(state='failed', failure=failure)
+            for stage in plan['stages']:
+                if stage['status'] == 'running':
+                    stage['status'] = 'failed'
+        finally:
+            with self.lab.lock:
+                try:
+                    if plan['state'] == 'running':
+                        plan.update(state='needs_review', interrupted=True)
+                    plan.pop('current', None)
+                    self.save(plan)
+                finally:
+                    self.release(runs)
+
+    def run_stage(self, plan, stage, runs, directory):
+        slot, version = stage['id'], stage['version']
+        job = {'status': 'queued', 'version': version, 'expectedVersion': stage['before']['routeros'],
+               'names': sorted(stage['expected'].keys() - {'routeros'}), 'operation': stage['action']}
+        with self.lab.lock:
+            self.lab.package_installs[slot] = job
+            node = self.lab.lookup(slot)
+        try:
+            if stage['action'] == 'upgrade':
+                self.lab.install_packages_job(slot, version, job, prepared=directory / version,
+                                              expected_inventory=stage['before'])
+                if job['status'] != 'ready':
+                    raise RequestError(job['error'], 502)
+            else:
+                self.lab.upload_and_reboot(slot, node, runs[slot], None, (), job)
+            plan['phase'] = 'verification'
+            self.save(plan)
+            installed = self.lab.wait_package_inventory(slot)
+            stage['after'] = installed
+            stage['results'] = [{'type': 'ssh', 'id': slot, 'passed': installed == stage['expected']}]
+            self.save(plan)
+            if installed != stage['expected']:
+                raise RequestError('SSH подтвердил связь, но версия или пакеты отличаются от плана', 409)
+            with self.lab.lock:
+                job.update(status='ready', installed=sorted(installed))
+            self.lab.check_management(slot, runs[slot])
+            for check in stage['checks']:
+                if check['type'] == 'ssh':
+                    continue
+                result = self.checks.run_check(plan['maintenance'], check, runs[check['id']].instance_id)
+                stage['results'].append(result)
+                self.save(plan)
+                if not result['passed']:
+                    raise RequestError(f"Контрольная проверка {check['type']} на CHR {check['id']} не прошла", 409)
+        finally:
+            with self.lab.lock:
+                if self.lab.package_busy(slot):
+                    job.update(status='failed', error='Перезапуск CHR не подтверждён')
 
 
 def rpc_reply(identifier, **response):
@@ -2894,7 +4478,7 @@ def read_rpc_response(response):
     raise McpError('Сервер не вернул ответ MCP в формате JSON или SSE.', 502)
 
 
-def probe_connection(host, port, token):
+def probe_connection(host, port, token, tls_pin=None):
     headers = {'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream',
                'Authorization': f'Bearer {token}'}
 
@@ -2904,8 +4488,18 @@ def probe_connection(host, port, token):
             message['id'] = identifier
         if params is not None:
             message['params'] = params
-        conn = HTTPConnection(host, port, timeout=4)
+        if tls_pin:
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            context.check_hostname = False
+            context.verify_mode = ssl.CERT_NONE  # Authenticate against this server's leaf before sending its token.
+            conn = HTTPSConnection(host, port, timeout=4, context=context)
+        else:
+            conn = HTTPConnection(host, port, timeout=4)
         try:
+            if tls_pin:
+                conn.connect()
+                if not hmac.compare_digest(hashlib.sha256(conn.sock.getpeercert(binary_form=True)).digest(), tls_pin):
+                    raise McpError('Сертификат панели изменился.', 502)
             conn.request('POST', '/mcp', json.dumps(message), headers)
             with conn.getresponse() as response:
                 if not 200 <= response.status < 300:
@@ -2957,11 +4551,16 @@ class McpService:
         self.lock = threading.RLock()
         self.sessions = {}
         self.probe_tokens = set()
+        self.capture_exports = {}
+        self.capture_slots = threading.BoundedSemaphore(2)
+        self.startup_preview_key = secrets.token_bytes(32)
         self.recent = deque(maxlen=20)
         self.alert_path = lab.state / 'security-events.json'
         self.audit_path = lab.state / 'mcp-audit.json'
         self.settings_path = lab.state / 'mcp-settings-snapshots.json'
         self.transactions = RouterTransactions(lab)
+        self.rollouts = RouterRollouts(self.transactions)
+        self.maintenance = ChrMaintenance(lab, self.rollouts)
 
     def authorize_alert_ingest(self, handler):
         configured = os.environ.get('LAB_ALERTS_TOKEN', '')
@@ -2975,16 +4574,32 @@ class McpService:
 
     def audit_change(self, name, args, data=None):
         if (name not in MCP_POWER_TOOLS and name not in MCP_ARCHIVE_TOOLS and name not in MCP_CHR_WRITE_TOOLS
-                or name == 'chr_read_port_comment' or args.get('dryRun') is True):
+                and name not in MCP_MAINTENANCE_TOOLS and name not in MCP_TOPOLOGY_TOOLS and name not in MCP_STARTUP_TOOLS
+                or self.tool_read_only(name) or args.get('dryRun') is True):
             return
         failed = (data is None or data.get('state') in ('stale', 'needs_review')
                   or name in ('chr_apply_changes', 'chr_apply_fleet') and data.get('state') == 'rolled_back')
-        outcome = 'failed' if failed else 'unchanged' if data.get('changed') is False else 'completed'
+        outcome = ('failed' if failed else 'queued' if (
+                   name in MCP_MAINTENANCE_TOOLS and name != 'chr_apply_maintenance'
+                   or name == 'chr_apply_maintenance' and data.get('state') == 'running'
+                   or name == 'lab_save_archive' and data.get('status') == 'saving')
+                   or name in ('chr_apply_rollout', 'chr_rollback_rollout') and data.get('state') in ('applying', 'rolling_back')
+                   else 'unchanged' if data.get('changed') is False else 'completed')
         event = {'at': datetime.now(timezone.utc).isoformat(), 'tool': name, 'outcome': outcome}
+        if data and 'rollout' in data:
+            event['rollout'] = data['rollout']
+        if data and 'maintenance' in data:
+            event['maintenance'] = data['maintenance']
         if type(args.get('id')) is int:
             event['deviceId'] = args['id']
         if type(args.get('port')) is int:
             event['port'] = args['port']
+        if data and name == 'lab_create_node':
+            event['deviceId'] = data['node']['id']
+        if data and name == 'lab_delete_nodes':
+            event['deviceIds'] = data['ids']
+        if data and name in ('lab_create_link', 'lab_delete_link'):
+            event['linkId'] = data['link']['id']
         try:
             with self.lock:
                 previous = read_mcp_history(self.audit_path)
@@ -3021,6 +4636,12 @@ class McpService:
             available.update(MCP_CHR_WRITE_TOOLS)
         if self.settings['archives']:
             available.update(MCP_ARCHIVE_TOOLS)
+        if self.settings['maintenance']:
+            available.update(MCP_MAINTENANCE_TOOLS)
+        if self.settings['topologyWrite']:
+            available.update(MCP_TOPOLOGY_TOOLS)
+        if self.settings['scriptWrite']:
+            available.update(MCP_STARTUP_TOOLS)
         return available
 
     def status(self):
@@ -3034,7 +4655,9 @@ class McpService:
 
     @staticmethod
     def tool_read_only(name):
-        return name in MCP_READ_TOOLS and name != 'chr_capture_settings' or name == 'chr_read_port_comment'
+        return (name in MCP_READ_TOOLS and name != 'chr_capture_settings'
+                or name == 'lab_capture_filter'
+                or name in ('chr_read_port_comment', 'chr_preview_startup_script', 'chr_plan_maintenance'))
 
     def save(self, data):
         if not isinstance(data, dict) or data.keys() - MCP_FLAGS:
@@ -3050,6 +4673,8 @@ class McpService:
             self.settings.update(updates)
             if not (self.settings['enabled'] and self.settings['legacy']):
                 self.sessions.clear()
+            if not (self.settings['enabled'] and self.settings['links']):
+                self.capture_exports.clear()
             return self.status()
 
     def rotate_token(self):
@@ -3059,9 +4684,10 @@ class McpService:
             write_json(self.path, {**self.settings, 'token_hash': digest})
             self.settings['token_hash'] = digest
             self.sessions.clear()
+            self.capture_exports.clear()
         return {'token': token}
 
-    def check(self, panel_address):
+    def check(self, panel_address, tls_pin=None):
         host, port = panel_address[:2]
         try:
             with self.lock:
@@ -3071,7 +4697,7 @@ class McpService:
                 self.probe_tokens.add(probe_token)
             try:
                 ip = '127.0.0.1' if host == '0.0.0.0' else host
-                result = probe_connection(ip, port, probe_token)
+                result = probe_connection(ip, port, probe_token, tls_pin)
             finally:
                 with self.lock:
                     self.probe_tokens.discard(probe_token)
@@ -3098,6 +4724,68 @@ class McpService:
                     return False
         raise McpError('Требуется действующий Bearer-токен MCP.', 401)
 
+    def prune_capture_exports(self, now):
+        for key in [key for key, entry in self.capture_exports.items() if entry['deadline'] <= now]:
+            del self.capture_exports[key]
+
+    def filtered_capture(self, identifier, values, *, export):
+        if not isinstance(identifier, str):
+            raise RequestError('Укажите идентификатор кабеля')
+        try:
+            frame_filter = PcapFilter(values)
+        except ValueError as exc:
+            raise RequestError('Некорректный фильтр PCAP') from exc
+        if not self.capture_slots.acquire(blocking=False):
+            raise RequestError('Слишком много запросов фильтрации PCAP', 429)
+        try:
+            with self.lab.lock:
+                self.lab.find_link(identifier)
+                capture = self.lab.fabric.call(self.lab.fabric.capture_snapshot(identifier))
+            if capture is None:
+                raise RequestError('На кабеле нет захвата PCAP', 404)
+            generation, status, data = capture
+            criteria = frame_filter.description()
+            if criteria == {'protocol': 'any'}:
+                frames, size, selected = status['frames'], len(data), data if export else None
+            else:
+                frames, size, selected = filter_pcap(data, frame_filter, export=export)
+            result = {'id': identifier, 'filter': criteria, 'capture': status,
+                      'matchedFrames': frames, 'pcapBytes': size}
+            if export:
+                with self.lock:
+                    now = time.monotonic()
+                    self.prune_capture_exports(now)
+                    if (len(self.capture_exports) >= 8 or size + sum(len(entry['data']) for entry in
+                            self.capture_exports.values()) > 2 * PCAP_LIMIT):
+                        raise RequestError('Лимит временных экспортов PCAP исчерпан', 429)
+                    key = secrets.token_hex(12)
+                    filename = f'cable-{identifier}.pcap'
+                    self.capture_exports[key] = {'id': identifier, 'generation': generation, 'data': selected,
+                                                 'deadline': now + MCP_CAPTURE_TTL, 'filename': filename}
+                result.update(downloadPath=f'/mcp/pcap/{key}', filename=filename, expiresIn=MCP_CAPTURE_TTL)
+            return result
+        finally:
+            self.capture_slots.release()
+
+    def download_capture_export(self, handler, key):
+        if self.authorize(handler, legacy=False):
+            raise McpError('Доступ к экспорту PCAP запрещён', 403)
+        with self.lock:
+            if not self.settings['links']:
+                raise McpError('Разрешение управления кабелями выключено', 403)
+            self.prune_capture_exports(time.monotonic())
+            entry = self.capture_exports.get(key)
+        if entry is None:
+            raise McpError('Экспорт PCAP не найден или истёк', 404)
+        with self.lab.lock:
+            generation = self.lab.fabric.call(self.lab.fabric.capture_generation(entry['id']))
+            if generation != entry['generation']:
+                raise McpError('Исходный захват PCAP очищен или заменён', 404)
+        handler.connection.settimeout(15)
+        data = entry['data']
+        handler.send_headers(len(data), 'application/vnd.tcpdump.pcap', attachment=entry['filename'])
+        handler.wfile.write(data)
+
     def rpc(self, message, legacy=False, probe=False):
         identifier = message.get('id')
         method = message.get('method')
@@ -3121,19 +4809,28 @@ class McpService:
                 tools = self.tools()
             result = {'tools': [
                 {'name': name, 'description': description, 'inputSchema': {
-                    'type': 'object', 'properties': properties, 'required': list(properties),
+                    'type': 'object', 'properties': properties,
+                    'required': [key for key in properties if key not in MCP_OPTIONAL_ARGUMENTS.get(name, ())],
                     'additionalProperties': False}, 'annotations': {
                     'readOnlyHint': self.tool_read_only(name),
                     'destructiveHint': name in ('chr_static_ipv4', 'chr_change_record', 'chr_apply_changes', 'chr_rollback_changes',
-                                               'chr_apply_fleet', 'chr_rollback_fleet', 'chr_radius_client',
-                                               'chr_restore_backup', 'lab_restore_archive')}}
+                                               'chr_apply_fleet', 'chr_rollback_fleet', 'chr_apply_rollout',
+                                               'chr_rollback_rollout', 'chr_radius_client',
+                                               'chr_restore_backup', 'lab_restore_archive', 'chr_install_packages',
+                                               'chr_upgrade_routeros', 'chr_apply_maintenance',
+                                               'lab_delete_nodes', 'lab_delete_link',
+                                               'chr_vpn_client', 'chr_vpn_credential', 'chr_vpn_tunnel',
+                                               'chr_service_account', 'chr_service_settings', 'chr_manage_file',
+                                               'chr_telemetry', 'chr_app_control',
+                                               'chr_save_startup_script')}}
                 for name, (description, properties) in tools.items()
             ]}
         elif method == 'tools/call' and not probe:
             name, arguments = params.get('name'), params.get('arguments', {})
             with self.lock:
                 spec = self.tools().get(name) if isinstance(name, str) else None
-            if spec is None or not isinstance(arguments, dict) or set(arguments) != set(spec[1]):
+            if (spec is None or not isinstance(arguments, dict)
+                    or not (spec[1].keys() - MCP_OPTIONAL_ARGUMENTS.get(name, set()) <= arguments.keys() <= spec[1].keys())):
                 return rpc_error(identifier, -32602, 'Unknown tool or invalid arguments')
             try:
                 data = self.run_tool(name, arguments)
@@ -3149,8 +4846,370 @@ class McpService:
             return rpc_error(identifier, -32601, 'Method not found')
         return rpc_reply(identifier, result=result)
 
+    def startup_script(self, args, *, save):
+        script = validate_script(args['script'])
+        try:
+            list(statements(script))
+        except RscError as exc:
+            raise RequestError(str(exc)) from exc
+        with self.lab.lock:
+            node = self.lab.lookup(args['id'])
+            if node.get('kind', 'router') != 'router':
+                raise RequestError('Скрипт запуска доступен только для CHR')
+            current = node.get('script', '')
+            target = {key: node.get(key) for key in ('id', 'name', 'ports', 'routeros_version')}
+            payload = json.dumps([target, current, script], sort_keys=True).encode()
+            preview = hmac.new(self.startup_preview_key, payload, hashlib.sha256).hexdigest()
+            changed = current != script
+            result = {'id': node['id'], 'name': node['name'], 'bytes': len(script.encode()),
+                      'lines': len(script.splitlines()), 'runsOn': 'nextStart'}
+            if not save:
+                return {**result, 'script': script, 'preview': preview, 'wouldChange': changed,
+                        'replacesExisting': changed and bool(current.strip())}
+            supplied = args['preview']
+            if args['confirmed'] is not True:
+                raise RequestError('Подтвердите сохранение скрипта запуска')
+            if not isinstance(supplied, str) or not re.fullmatch(r'[0-9a-f]{64}', supplied) or not hmac.compare_digest(preview, supplied):
+                raise RequestError('Скрипт или параметры CHR изменились. Откройте предпросмотр заново.', 409)
+            if changed:
+                self.lab.edit_node(node['id'], {'script': script})
+            return {**result, 'changed': changed}
+
+    def p2_read(self, name, args):
+        slot = args['id']
+        if name == 'chr_export_rsc':
+            if args['scope'] not in P2_EXPORTS:
+                raise ValueError('Выберите раздел экспорта')
+            return self.lab.router_rest_operation(slot, lambda router, _: router.configuration_rsc(args['scope']))
+        if name == 'chr_read_managed_file':
+            if not isinstance(args['name'], str) or not P2_FILE_NAME.fullmatch(args['name']):
+                raise ValueError('Укажите управляемый текстовый файл')
+            return self.lab.router_rest_operation(slot, lambda router, _: router.p2_file_action(args['name'], 'read', '', ''))
+        if name == 'chr_passive_audit':
+            return self.lab.router_rest_operation(slot, self.p2_audit)
+        view, limit, offset = (args[key] for key in ('view', 'limit', 'offset'))
+        if (not isinstance(view, str) or type(limit) is not int or not 1 <= limit <= 50
+                or type(offset) is not int or not 0 <= offset <= 100000):
+            raise ValueError('Выберите представление и страницу')
+
+        def page(router, _):
+            if name == 'chr_metrics' and view in P2_METRICS:
+                path, fields = P2_METRICS[view]
+                rows = router.view_rows(path, fields)
+            elif name == 'chr_p2_inventory' and view in ('containers', 'apps', 'capabilities'):
+                return router.p2_apps({'containers': 'container', 'apps': 'app', 'capabilities': 'capabilities'}[view],
+                                      '', 'list', {}, limit=limit, offset=offset)
+            elif name == 'chr_p2_inventory' and view in P2_INVENTORY_TABLES:
+                rows = [{'resource': path, **row} for path, fields in P2_INVENTORY_TABLES[view].items()
+                        for row in router.view_rows(path, fields, limit=512 * 1024)]
+                if view == 'files':
+                    rows = [row for row in rows if P2_FILE_NAME.fullmatch(row.get('name', ''))]
+            else:
+                raise RequestError('Выберите поддерживаемое представление')
+            return {'view': view, 'rows': rows[offset:offset + limit], 'total': len(rows), 'offset': offset,
+                    'hasMore': offset + limit < len(rows)}
+
+        return self.lab.router_rest_operation(slot, page)
+
+    @staticmethod
+    def p2_audit(router, _):
+        seen = []
+        for row in router.view_rows('ip/service', 'name address disabled'):
+            if row.get('disabled') in ('false', False) and row.get('name') in ('telnet', 'ftp'):
+                seen.append({'code': f"plain-{row['name']}", 'service': row['name'], 'address': row.get('address', '')})
+        if router.view_rows('snmp', 'enabled') in ([{'enabled': True}], [{'enabled': 'true'}]):
+            if any(row.get('security') != 'private' or row.get('write-access') in (True, 'true')
+                   for row in router.view_rows('snmp/community', 'security write-access')):
+                seen.append({'code': 'snmp-not-readonly-authpriv'})
+        return {'findings': [{'id': hashlib.sha256(json.dumps(item, sort_keys=True).encode()).hexdigest(), **item}
+                             for item in seen]}
+
+    def p2_write(self, tool, args):
+        if args['confirmed'] is not True:
+            raise ValueError('Подтвердите выбранную операцию')
+        slot = args['id']
+        if tool == 'chr_review_audit':
+            finding, decision = args['finding'], args['decision']
+            if not isinstance(finding, str) or not re.fullmatch(r'[0-9a-f]{64}', finding) or decision not in ('accepted','dismissed'):
+                raise ValueError('Укажите ID вывода аудита и решение')
+            current = self.lab.router_rest_operation(slot, self.p2_audit)
+            if finding not in {item['id'] for item in current['findings']}:
+                raise ValueError('Вывод изменился, запустите аудит повторно')
+            entry = {'id': slot, 'finding': finding, 'decision': decision, 'at': datetime.now(timezone.utc).isoformat()}
+            path = self.lab.state / 'mcp-audit-reviews.json'
+            with self.lock:
+                existing = read_mcp_history(path)
+                write_json(path, [entry, *[item for item in existing if (item.get('id'), item.get('finding'))
+                                            != (slot, finding)][:MCP_AUDIT_LIMIT - 1]])
+            return entry
+        name, action, kind, options = (args.get(key, '') for key in ('name', 'action', 'kind', 'options'))
+        secret = args.get('secret', '')
+        if not isinstance(name, str) or not isinstance(action, str) or not isinstance(kind, str):
+            raise ValueError('Укажите допустимое имя, тип и действие')
+        if tool == 'chr_manage_file':
+            content, expected = args['text'], args['expectedSha256']
+            if (not P2_FILE_NAME.fullmatch(name) or action not in ('add', 'remove') or not isinstance(content, str)
+                    or '\x00' in content or len(content.encode()) > P2_FILE_LIMIT or not isinstance(expected, str)
+                    or action == 'add' and expected
+                    or action == 'remove' and (content or not re.fullmatch(r'[0-9a-f]{64}', expected))):
+                raise ValueError('Укажите допустимый текст или текущий SHA-256 для удаления')
+            return self.lab.router_rest_operation(slot, lambda router, _: {
+                'resource': 'managed-file', **router.p2_file_action(name, action, content, expected)})
+        if not isinstance(options, dict) or not isinstance(secret, str) or len(secret) > 128 or secret and not secret.isprintable():
+            raise ValueError('Укажите допустимые параметры и реквизиты')
+        options = dict(options)
+        if tool != 'chr_service_settings' and not P2_NAME.fullmatch(name):
+            raise ValueError('Имя управляемого объекта должно начинаться с mcp-')
+
+        def fields(required=(), optional=()):
+            if not options.keys() >= set(required) or options.keys() - set((*required, *optional)):
+                raise ValueError('Укажите только поля выбранной операции')
+
+        def label(value):
+            if not isinstance(value, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.@-]{0,62}', value):
+                raise ValueError('Некорректное имя параметра RouterOS')
+
+        def address(key):
+            value = options[key]
+            if not isinstance(value, str):
+                raise ValueError('Укажите IP-адрес')
+            options[key] = str(router_ipv6_address(value) if ':' in value else router_data_address(value))
+
+        def prefix(key, host_only=False):
+            value = options[key]
+            if not isinstance(value, str):
+                raise ValueError('Укажите подсеть назначения')
+            network = ipaddress.ip_network(value)
+            if (network.prefixlen == 0 or host_only and network.prefixlen != network.max_prefixlen
+                    or network.version == 4 and network.overlaps(MANAGEMENT_SUBNET)):
+                raise ValueError('Укажите ограниченную подсеть вне сети управления')
+            options[key] = str(network)
+
+        def number(key, low, high):
+            if type(options[key]) is not int or not low <= options[key] <= high:
+                raise ValueError('Числовой параметр вне диапазона')
+
+        def password():
+            if len(secret) < 8:
+                raise ValueError('Введите пароль длиной от 8 до 128 символов')
+
+        def run(operation, port=None):
+            if port is not None:
+                return self.lab.router_port_operation(slot, port, operation)
+            return self.lab.router_rest_operation(slot, lambda router, mac: {
+                'resource': tool.removeprefix('chr_'), **operation(router, mac)}, exclusive=True)
+
+        if tool in ('chr_vpn_client', 'chr_vpn_credential', 'chr_vpn_tunnel'):
+            if action not in P2_OBJECT_ACTIONS and (tool, kind, action) != ('chr_vpn_credential', 'wireguard', 'key'):
+                raise ValueError('Операция VPN недоступна')
+            port = None
+            if tool == 'chr_vpn_client' and kind in P2_CLIENTS:
+                if action == 'add':
+                    password()
+                    if kind == 'pppoe':
+                        fields(('user', 'port'), ('profile','serviceName'))
+                        number('port', 1, MAX_CHR_PORTS)
+                        port = options['port']
+                    else:
+                        fields(('user', 'server'), ('profile','serverPort','protocol','certificate'))
+                        address('server')
+                        if 'serverPort' in options:
+                            number('serverPort', 1, 65535)
+                        if options.get('protocol', 'tcp') not in ('tcp','udp'):
+                            raise ValueError('Выберите TCP или UDP')
+                    for key in options.keys() & {'user','profile','serviceName','certificate'}:
+                        label(options[key])
+                else:
+                    fields()
+                    if secret:
+                        raise ValueError('Пароль требуется только при создании')
+                return run(lambda router, mac: router.vpn_client(kind, name, action, options, secret, mac), port)
+            if tool == 'chr_vpn_credential' and kind in ('ppp','ipsec','wireguard'):
+                if kind == 'wireguard':
+                    fields(('publicKey',))
+                    check_wireguard_public_key(options['publicKey'])
+                    if action != 'key':
+                        raise ValueError('Выберите замену ключа пира')
+                    if secret:
+                        check_wireguard_public_key(secret)
+                elif action == 'add':
+                    fields(optional=('profile','service') if kind == 'ppp' else ())
+                    if options.get('service', 'pppoe') not in ('pppoe','ovpn','l2tp','sstp'):
+                        raise ValueError('Выберите сервис PPP')
+                    label(options.get('profile', 'default'))
+                    password()
+                else:
+                    fields()
+                    if secret:
+                        raise ValueError('Пароль требуется только при создании')
+                return run(lambda router, _: router.vpn_credential(kind, name, action, options, secret))
+            if tool == 'chr_vpn_tunnel' and kind in P2_TUNNELS:
+                if action == 'add':
+                    fields(('local', 'remote', 'tunnelId') if kind == 'eoip' else ('local', 'remote'))
+                    for key in ('local','remote'):
+                        options[key] = str(router_data_address(options[key]))
+                    if options['local'] == options['remote']:
+                        raise ValueError('Укажите разные адреса туннеля')
+                    if kind == 'eoip':
+                        number('tunnelId', 1, 65535)
+                else:
+                    fields()
+                return run(lambda router, _: router.vpn_tunnel(kind, name, action, options))
+        if tool == 'chr_pki':
+            if action == 'csr':
+                fields(('commonName',))
+                options['commonName'] = router_dns_name(options['commonName'])
+                password()
+            elif action == 'import':
+                fields(('pem',))
+                pem = options['pem']
+                if secret or not isinstance(pem, str) or len(pem) > P2_FILE_LIMIT or not P2_PEM.fullmatch(pem.strip()):
+                    raise ValueError('Загрузите только публичные сертификаты в PEM')
+            elif action == 'trust':
+                fields(('stores',))
+                stores = options['stores']
+                if (secret or not isinstance(stores, list) or len(stores) > len(P2_CERT_STORES)
+                        or any(store not in P2_CERT_STORES for store in stores) or len(stores) != len(set(stores))):
+                    raise ValueError('Укажите разрешённые хранилища доверия')
+            elif action == 'bind':
+                fields(('requestName',))
+                if not isinstance(options['requestName'], str) or not P2_NAME.fullmatch(options['requestName']):
+                    raise ValueError('Укажите имя управляемого запроса CSR')
+                password()
+            else:
+                raise ValueError('Действие PKI недоступно')
+            return run(lambda router, _: router.p2_certificate(name, action, options, secret))
+        if tool == 'chr_service_account':
+            if kind not in ('group','user') or action not in (('add','remove') if kind == 'group' else P2_OBJECT_ACTIONS):
+                raise ValueError('Некорректное действие для сервисной учётной записи или группы')
+            if action == 'add' and kind == 'group':
+                fields(('policies',))
+                policies = options['policies']
+                if (secret or not isinstance(policies, list) or not 1 <= len(policies) <= 5 or 'read' not in policies
+                        or any(value not in ('read','ssh','api','rest-api','test') for value in policies)):
+                    raise ValueError('Выберите политики чтения и допуска к сервисам')
+            elif action == 'add':
+                fields(('group','address'))
+                if not isinstance(options['group'], str) or not P2_NAME.fullmatch(options['group']):
+                    raise ValueError('Укажите управляемую группу')
+                prefix('address')
+                password()
+            else:
+                fields()
+                if secret:
+                    raise ValueError('Пароль требуется только при создании')
+            return run(lambda router, _: router.p2_account(kind, name, action, options, secret))
+        if tool == 'chr_service_settings':
+            fields(optional=('disabled','certificate'))
+            expected = args['expected']
+            if (name not in P2_SERVICE_NAMES or not options or not isinstance(expected, dict) or set(expected) != set(options)
+                    or 'disabled' in options and (type(options['disabled']) is not bool or expected['disabled'] not in ('true','false'))
+                    or 'certificate' in options and (name not in ('www-ssl','api-ssl') or not isinstance(options['certificate'], str)
+                                                       or not P2_NAME.fullmatch(options['certificate']) or not isinstance(expected['certificate'], str))):
+                raise ValueError('Укажите выбранную службу, текущие и новые параметры')
+            return run(lambda router, _: router.p2_service(name, expected, options))
+        if tool == 'chr_telemetry':
+            secrets = args['secrets']
+            if not isinstance(secrets, dict):
+                raise ValueError('Укажите объект учётных данных')
+            actions = {'snmp-user': ('add','remove'), 'snmp-agent': ('enable','disable'),
+                       'ipfix-target': ('add','remove'), 'ipfix-agent': ('enable','disable'),
+                       'netwatch': P2_OBJECT_ACTIONS, 'syslog': P2_OBJECT_ACTIONS}
+            if kind not in actions or action not in actions[kind]:
+                raise ValueError('Некорректное действие телеметрии')
+            if (kind, action) == ('snmp-user','add'):
+                fields(('address',))
+                prefix('address', host_only=True)
+                if (set(secrets) != {'auth','privacy'} or any(not isinstance(value, str) or not 8 <= len(value) <= 64
+                        or not value.isprintable() for value in secrets.values()) or secrets['auth'] == secrets['privacy']):
+                    raise ValueError('Введите два разных пароля SNMPv3 длиной 8–64 символа')
+            else:
+                if secrets:
+                    raise ValueError('Для выбранной операции секреты не нужны')
+                if kind == 'ipfix-target' or (kind, action) == ('syslog','add'):
+                    fields(('host','port','topic') if kind == 'syslog' else ('host','port'))
+                    address('host')
+                    number('port', 1, 65535)
+                    if kind == 'syslog' and options['topic'] not in LOG_NETWORK_TOPICS:
+                        raise ValueError('Выберите сетевую тему журнала')
+                elif (kind, action) == ('netwatch','add'):
+                    fields(('host','interval'))
+                    address('host')
+                    number('interval', 10, 3600)
+                else:
+                    fields()
+            return run(lambda router, _: router.p2_telemetry(kind, name, action, options, secrets))
+        if tool == 'chr_app_control':
+            if kind not in ('container','app') or action not in (('start','stop') if kind == 'app' else ('add','start','stop','remove')):
+                raise ValueError('Операция с приложением недоступна')
+            if action == 'add':
+                fields(('file','interface','rootDir'))
+                for key, pattern in (('file', r'(?:[A-Za-z0-9_-]+/)?mcp-[A-Za-z0-9_-]+\.tar'),
+                                     ('rootDir', r'(?:[A-Za-z0-9_-]+/)?mcp-[A-Za-z0-9_-]+')):
+                    if not isinstance(options[key], str) or len(options[key]) > 120 or not re.fullmatch(pattern, options[key]):
+                        raise ValueError('Укажите локальный TAR и выделенный каталог на диске CHR')
+                if not isinstance(options['interface'], str) or not P2_NAME.fullmatch(options['interface']):
+                    raise ValueError('Укажите управляемый интерфейс VETH')
+            else:
+                fields()
+            return run(lambda router, _: router.p2_apps(kind, name, action, options))
+        raise ValueError('Неизвестная операция P2')
+
     def run_tool(self, name, args):
         lab = self.lab
+        if name in MCP_P2_TOOL_NAMES:
+            try:
+                return self.p2_read(name, args) if name in MCP_READ_TOOLS else self.p2_write(name, args)
+            except (TypeError, ValueError) as exc:
+                raise RequestError('Проверьте параметры операции P2') from exc
+        if name == 'lab_create_node':
+            device = args['device']
+            if (not isinstance(device, dict) or set(device) - MCP_DEVICE['properties'].keys()
+                    or not set(MCP_DEVICE['required']) <= device.keys()
+                    or not isinstance(device['kind'], str) or device['kind'] not in KINDS):
+                raise RequestError('Укажите тип, имя, число портов и координаты устройства')
+            if device['kind'] != 'router' and device.keys() & {'routeros_version', 'memory_mib', 'vcpus'}:
+                raise RequestError('Образ RouterOS, RAM и vCPU доступны только для CHR')
+            return {'node': lab.add_node(device), 'changed': True}
+        if name == 'lab_delete_nodes':
+            if args['confirmed'] is not True:
+                raise RequestError('Подтвердите удаление устройств и подключённых кабелей')
+            return {'ids': lab.delete_nodes(args['ids']), 'changed': True}
+        if name == 'lab_create_link':
+            return {'link': lab.update_link(args), 'changed': True}
+        if name == 'lab_delete_link':
+            if args['confirmed'] is not True or not isinstance(args['id'], str):
+                raise RequestError('Укажите идентификатор и подтвердите удаление кабеля')
+            return {'link': lab.update_link(args['id'], delete=True), 'changed': True}
+        if name in MCP_STARTUP_TOOLS:
+            return self.startup_script(args, save=name == 'chr_save_startup_script')
+        if name == 'chr_package_status':
+            return {'id': args['id'], **lab.router_packages(args['id'], inventory=True)}
+        if name == 'chr_maintenance_status':
+            return self.maintenance.status(args['maintenance'])
+        if name == 'chr_plan_maintenance':
+            try:
+                return self.maintenance.prepare(args['stages'])
+            except CatalogError as exc:
+                raise RequestError(str(exc), exc.status) from exc
+        if name == 'chr_apply_maintenance':
+            return self.maintenance.execute(args['maintenance'], args['confirmed'])
+        if name == 'chr_package_catalog' or name in MCP_MAINTENANCE_TOOLS:
+            try:
+                if name == 'chr_package_catalog':
+                    return lab.chr.packages(args['version'])
+                if name == 'chr_download_packages':
+                    if args['confirmed'] is not True:
+                        raise RequestError('Подтвердите загрузку пакетов RouterOS')
+                    result = lab.chr.enqueue_packages(args['version'], args['packages'])
+                    return {'version': args['version'], 'packageQueue': [job for job in result['packageQueue']
+                            if job['version'] == args['version'] and job['name'] in args['packages']]}
+                if not valid_version(args['expectedVersion']) or name == 'chr_upgrade_routeros' and not valid_version(args['version']):
+                    raise RequestError('Укажите ожидаемую и целевую версии RouterOS')
+                return {'id': args['id'], **lab.install_packages(args['id'], args['packages'], args['confirmed'],
+                        expected_version=args['expectedVersion'], upgrade_version=args.get('version'))}
+            except CatalogError as exc:
+                raise RequestError(str(exc), exc.status) from exc
         if name == 'chr_plan_changes':
             return self.transactions.prepare(args['id'], args['steps'])
         if name == 'chr_transaction_status':
@@ -3161,6 +5220,12 @@ class McpService:
         if name in ('chr_apply_fleet', 'chr_rollback_fleet'):
             return self.transactions.execute_fleet(args['transactions'], args['confirmed'],
                                                    rollback=name == 'chr_rollback_fleet')
+        if name == 'chr_plan_rollout':
+            return self.rollouts.prepare(args['stages'])
+        if name == 'chr_rollout_status':
+            return self.rollouts.status(args['rollout'])
+        if name in ('chr_apply_rollout', 'chr_rollback_rollout'):
+            return self.rollouts.execute(args['rollout'], args['confirmed'], rollback=name == 'chr_rollback_rollout')
         if name in ('chr_list_backups', 'chr_save_backup', 'chr_restore_backup'):
             try:
                 if name == 'chr_list_backups':
@@ -3203,10 +5268,12 @@ class McpService:
                 for node in lab.graph['nodes']:
                     if node.get('kind', 'router') != 'router':
                         continue
-                    version = node.get('routeros_version', DEFAULT_VERSION)
-                    major = int(version.split('.', 1)[0])
-                    devices.append({'id': node['id'], 'name': node['name'], 'imageVersion': version,
-                                    'latestStableInCatalog': stable.get(major, (None, None))[1]})
+                    image = node.get('routeros_version', DEFAULT_VERSION)
+                    run = lab.runs.get(node['id'])
+                    version = run.installed_version if run else ''
+                    major = int((version or image).split('.', 1)[0])
+                    devices.append({'id': node['id'], 'name': node['name'], 'imageVersion': image,
+                                    'installedVersion': version or None, 'latestStableInCatalog': stable.get(major, (None, None))[1]})
             return {'devices': devices, 'catalogUpdated': catalog['updated'], 'defaultVersion': catalog['defaultVersion']}
         if name == 'chr_version_changelog':
             try:
@@ -3215,6 +5282,8 @@ class McpService:
                 raise RequestError(str(exc), exc.status) from exc
             text = notes['text']
             return {**notes, 'text': text[:24000], 'truncated': len(text) > 24000}
+        if name in ('lab_capture_filter', 'lab_capture_export'):
+            return self.filtered_capture(args['id'], args['filter'], export=name == 'lab_capture_export')
         if name in ('lab_capture_control', 'lab_capture_status'):
             identifier = args['id']
             if not isinstance(identifier, str):
@@ -3239,14 +5308,20 @@ class McpService:
                     'devices': self.compare_records(saved['nodes'], current['nodes'], fields),
                     'links': self.compare_records(saved['links'], current['links'], ('a', 'b', 'enabled'))}
         if name == 'lab_save_archive':
-            return lab.save_configuration(args['name'], args['folder'])
+            if 'requestId' in args:
+                job, _ = lab.queue_configuration_save(args['name'], args['folder'], args['requestId'])
+                if job['status'] == 'failed':
+                    raise RequestError(job['error'])
+                return job
+            try:
+                return lab.save_configuration(args['name'], args['folder'])
+            except ArchiveError as exc:
+                raise RequestError(str(exc)) from exc
         if name == 'lab_restore_archive':
             if args['confirmed'] is not True:
                 raise RequestError('Подтвердите восстановление выбранной конфигурации')
-            lab.preview_configuration(args['id'], args['folder'])
             stamp = datetime.now(timezone.utc).strftime('%Y-%m-%d_%H-%M-%S')
-            backup = lab.save_configuration(f'MCP backup {stamp}')
-            lab.load_configuration(args['id'], args['folder'])
+            backup = lab.load_configuration(args['id'], args['folder'], f'MCP backup {stamp}')
             return {'restored': args['id'], 'backup': backup['id']}
         if name == 'lab_security_events':
             limit = args['limit']
@@ -3265,13 +5340,69 @@ class McpService:
                 return {'events': read_mcp_history(self.audit_path)}
         if name == 'chr_catalog':
             return {'views': {view: projection.split() for view, (_, projection) in ROUTER_VIEWS.items()},
-                    'records': {item: list(keys + fields) for item, (_, keys, fields) in ROUTER_RECORDS.items()},
+                    'administration': {'inventory': [*P2_INVENTORY_TABLES, 'containers', 'apps', 'capabilities'],
+                                       'configurationExportScopes': list(P2_EXPORTS),
+                                       'metrics': list(P2_METRICS), 'managedObjectPattern': P2_NAME.pattern},
+                    'policyTables': {resource: {'fields': table.fields.split(), 'requiredForAdd': table.required.split(),
+                                                'ordered': table.ordered, 'actions': table.actions.split(),
+                                                'operations': table.operations}
+                                     for resource, table in POLICY_TABLES.items()},
+                    'records': {item: list(keys + fields) for item, (_, keys, fields) in ROUTER_RECORDS.items()
+                                if item not in L2_SETTINGS},
                     'snapshotSections': {name: fields.split() for name, fields in ROUTER_CONFIG_VIEWS.items()},
                     'transactionUpdates': {'port-comment': ['port', 'expected', 'comment']},
+                    'stagedRollout': {
+                        'preview': 'Prepare one transaction per CHR with chr_plan_changes, then use chr_plan_rollout.',
+                        'checks': 'Every stage verifies REST. Add up to three explicit ping or exact active route checks.',
+                        'apply': 'Confirm with chr_apply_rollout and poll chr_rollout_status for each result.',
+                        'rollback': 'Use chr_rollback_rollout to reverse applied stages in order from last to first.',
+                    },
+                    'stagedMaintenance': {
+                        'preview': 'Use chr_plan_maintenance with one ordered stage per running CHR.',
+                        'upgrade': 'Include version and packages. An empty array keeps the existing packages.',
+                        'reboot': 'Use action=reboot for an in-guest restart with the same version and packages.',
+                        'checks': 'Verify version and packages over SSH and check REST after each stage. '
+                                  'Optionally add ping or exact active route checks.',
+                        'apply': 'Confirm with chr_apply_maintenance and poll chr_maintenance_status.',
+                    },
+                    'networkServiceReferences': {
+                        'settings': 'Use recordId=settings for DNS and the NTP client and server settings.',
+                        'interface-port': 'Data port number resolved by original MAC.',
+                        'add-default-route': 'Boolean for DHCP and DHCPv6 clients.',
+                        'servers': 'Comma-separated IPv4 or IPv6 addresses. Use an empty string to clear DNS servers.',
+                        'dhcp-server': 'Comma-separated DHCP server addresses matching the relay address family.',
+                        'request': 'DHCPv6 client request: address, prefix, or address,prefix.',
+                        'dns-static': 'Use chr_change_record or chr_plan_changes with dns-a, dns-aaaa, or dns-cname.',
+                    },
+                    'mplsReferences': {
+                        'vrf-ports': 'Array of distinct data port numbers, resolved by original MAC.',
+                        'interface-port': 'Data port number, resolved by original MAC.',
+                        'routeTargets': 'One or more AS:number or IPv4:number values, separated by commas.',
+                        'bgp-vpn': 'Use a non-main VRF and a BGP connection with the vpnv4 address family.',
+                        'bgp-vpls': 'Use a bridge and a BGP connection with the l2vpn address family.',
+                    },
+                    'routeFilterRule': {'action': ['accept', 'reject'],
+                                        'prefix': 'Optional IPv4 or IPv6 CIDR. Matches exactly without lengths.',
+                                        'minLength': 'Optional minimum prefix length. Requires maxLength.',
+                                        'maxLength': 'Optional maximum prefix length. Requires minLength.'},
+                    'transactionSettings': {item: list(keys + fields) for item, (_, keys, fields) in ROUTER_RECORDS.items()
+                                            if item in L2_SETTINGS},
+                    'l2References': {'interface-list': {'include': 'list names[]', 'exclude': 'list names[]'},
+                                     'interface-list-member': {'interface': 'data port number or logical interface name'},
+                                     'bridge-vlan': {'vlan-ids': '1–4094, comma-separated IDs or ranges',
+                                                     'tagged': 'data port numbers or logical interface names[]',
+                                                     'untagged': 'data port numbers or logical interface names[]'},
+                                     'bonding': {'slaves': 'data port numbers[]'}},
                     'transactionUpdateRecords': sorted(ROUTER_UPDATE_RECORDS),
                     'transactionRemoveRecords': sorted(ROUTER_RECREATE_FIELDS)}
         if name in ('chr_read', 'chr_read_fleet'):
             return self.read_router_views(args, fleet=name == 'chr_read_fleet')
+        if name == 'chr_policy_table':
+            resource, limit, offset = (args[key] for key in ('resource', 'limit', 'offset'))
+            if (not isinstance(resource, str) or resource not in POLICY_TABLES or type(limit) is not int
+                    or not 1 <= limit <= 50 or type(offset) is not int or not 0 <= offset <= 100000):
+                raise RequestError('Выберите таблицу политики и корректную страницу')
+            return lab.router_rest_operation(args['id'], lambda router, _: RouterPolicy(router).read(resource, limit, offset))
         if name in ('chr_ping', 'chr_traceroute', 'chr_route_lookup'):
             try:
                 if not isinstance(args['address'], str):
@@ -3290,6 +5421,34 @@ class McpService:
             return lab.router_rest_operation(args['id'], lambda router, _: router.probe(address, name == 'chr_traceroute'))
         if name == 'chr_port_traffic':
             return lab.router_port_operation(args['id'], args['port'], RouterRest.port_traffic)
+        if name == 'chr_dns_probe':
+            def resolve(router, _):
+                try:
+                    return router.dns_probe(args['name'], args['server'], args['type'])
+                except ValueError as exc:
+                    raise RequestError('Укажите DNS-имя, IP-адрес DNS-сервера вне сети управления и тип A или AAAA') from exc
+            return lab.router_rest_operation(args['id'], resolve)
+        if name == 'chr_bridge_port_vlan':
+            vlan = args['vlan']
+            if vlan is not None and (type(vlan) is not int or not 1 <= vlan <= 4094):
+                raise RequestError('Укажите VLAN от 1 до 4094 или null для сводки порта')
+            return lab.router_port_operation(args['id'], args['port'],
+                                             lambda router, mac: router.bridge_port_vlan(mac, vlan))
+        if name in ('chr_torch', 'chr_log_watch'):
+            seconds, limit = args['seconds'], args['limit']
+            if (type(seconds) is not int or not 1 <= seconds <= DIAGNOSTIC_WINDOW_LIMIT
+                    or type(limit) is not int or not 1 <= limit <= DIAGNOSTIC_WINDOW_ROWS):
+                raise RequestError(f'Укажите от 1 до {DIAGNOSTIC_WINDOW_LIMIT} секунд и от 1 до {DIAGNOSTIC_WINDOW_ROWS} строк')
+            if name == 'chr_torch':
+                protocol = args['protocol']
+                if protocol not in TORCH_PROTOCOLS:
+                    raise RequestError('Выберите протокол Torch')
+                return lab.router_port_operation(args['id'], args['port'],
+                                                 lambda router, mac: router.torch(mac, seconds, protocol, limit))
+            topic = args['topic']
+            if topic not in ('', *LOG_TOPICS):
+                raise RequestError('Выберите тему журнала RouterOS')
+            return lab.router_rest_operation(args['id'], lambda router, _: router.log_watch(seconds, topic, limit))
         if name == 'chr_log_summary':
             limit = args['limit']
             if type(limit) is not int or not 1 <= limit <= 50:
@@ -3304,19 +5463,18 @@ class McpService:
             return lab.router_rest_operation(args['id'], summarize)
         if name == 'chr_log_entries':
             topic, limit, offset = (args[key] for key in ('topic', 'limit', 'offset'))
-            if (topic not in ('', *MCP_LOG_TOPICS) or type(limit) is not int or not 1 <= limit <= 50
+            if (topic not in ('', *LOG_TOPICS) or type(limit) is not int or not 1 <= limit <= 50
                     or type(offset) is not int or not 0 <= offset <= 100000):
                 raise RequestError('Выберите тему и страницу журнала RouterOS')
 
             def read_log(router, _):
-                network_topics = {'interface', 'bridge', 'route', 'bgp', 'ospf', 'ldp', 'vpls', 'wireguard', 'dhcp'}
-                fields = 'time topics message' if topic in network_topics else 'time topics'
+                fields = 'time topics message' if topic in LOG_NETWORK_TOPICS else 'time topics'
                 entries = []
                 for row in reversed(router.view_rows('log', fields)):
                     topics = set(row.get('topics', '').split(','))
                     if topic and topic not in topics:
                         continue
-                    if topics - network_topics - {'info', 'warning', 'error'}:
+                    if topics - set(LOG_TOPICS):
                         row.pop('message', None)
                     entries.append(row)
                 return {'rows': entries[offset:offset + limit], 'total': len(entries), 'offset': offset}
@@ -3383,12 +5541,17 @@ class McpService:
             if action not in ('add', 'remove') or type(dry_run) is not bool:
                 raise RequestError('Укажите действие add или remove и dryRun')
             values = router_record_values(resource, args['values'])
+            if resource in L2_SETTINGS:
+                raise RequestError('Для параметров интерфейса используйте транзакцию update')
+            macs = lab.router_data_macs(args['id'], set(l2_record_ports(resource, values))) if resource in L2_RECORDS else {}
             result = lab.router_rest_operation(args['id'],
-                                               lambda router, mac: router.change_record(resource, action, values,
-                                                                                         dry_run, mac),
+                                               lambda router, mac: router.change_record(
+                                                   resource, action, router.resolve_l2(resource, values, macs), dry_run, mac),
                                                values.get('port'))
             if result.get('conflict'):
-                raise RequestError('Совпадает ключ, но отличаются параметры записи RouterOS', 409)
+                message = ('Состояние записи или её зависимости не допускают это изменение'
+                           if resource in L2_RECORDS else 'Совпадает ключ, но отличаются параметры записи RouterOS')
+                raise RequestError(message, 409)
             return result
         if name == 'chr_inspect':
             return lab.router_diagnostics(args['id'], args['view'])
@@ -3396,7 +5559,8 @@ class McpService:
             nodes = lab.snapshot()['nodes']
             return {'devices': [
                 {'id': node['id'], 'name': node['name'], 'status': node['status'], 'ports': node['ports'],
-                 'imageVersion': node['routeros_version'], 'sshReady': 'ssh' in node.get('ready', ()),
+                 'imageVersion': node['routeros_version'], 'installedVersion': node.get('installed_routeros_version'),
+                 'sshReady': 'ssh' in node.get('ready', ()),
                  'httpReady': 'http' in node.get('ready', ())}
                 for node in nodes if node.get('kind', 'router') == 'router'
             ]}
@@ -3469,13 +5633,24 @@ class McpService:
                     text = ''
                 return {'id': slot, 'status': lab.status(slot), 'log': text}
         if name == 'lab_power':
+            if 'wave' in args or args['action'] == 'resume-wave':
+                config = args.get('wave')
+                if not isinstance(config, dict) or set(config) != {'delaySeconds', 'minimumMiB'} or args['action'] == 'stop':
+                    raise RequestError('Укажите параметры очереди запуска')
+                return lab.start_wave(args['ids'], config['delaySeconds'], config['minimumMiB'], resume=args['action'] == 'resume-wave')
             lab.power_selected(args['ids'], args['action'])
+        if name == 'lab_resources':
+            return lab.resources()
+        if name == 'lab_wave_status':
+            return {'wave': lab.wave_status()}
+        if name == 'lab_vlan_path':
+            return lab.vlan_path(args['source'], args['destination'], args['vlan'])
         if name == 'lab_link_state':
             if not isinstance(args['id'], str):
                 raise RequestError('Укажите идентификатор кабеля.')
             lab.set_link_state(args['id'], args['enabled'])
         snapshot = lab.snapshot()
-        safe_node_fields = ('id', 'name', 'kind', 'role', 'status', 'ports', 'routeros_version', 'network', 'subnet')
+        safe_node_fields = ('id', 'name', 'kind', 'role', 'status', 'ports', 'routeros_version', 'network', 'subnet', 'scriptReport')
         nodes = [{key: value for key, value in node.items() if key in safe_node_fields} for node in snapshot['nodes']]
         links = snapshot['links']
         if name == 'lab_interfaces':
@@ -3616,7 +5791,8 @@ class McpService:
             if messages is None:
                 raise McpError('Сеанс SSE не найден.', 404)
         try:
-            message = handler.read_json()
+            limit = 6 * MAX_RSC + 32768 if self.settings['scriptWrite'] and not probe else 32768
+            message = handler.read_json(limit)
         except RequestError as exc:
             if exc.status != 400:
                 raise
@@ -3635,7 +5811,7 @@ class McpService:
 
 
 class Handler(BaseHTTPRequestHandler):
-    def send_headers(self, size, content_type, status=200, attachment=None):
+    def send_headers(self, size, content_type, status=200, attachment=None, extra=()):
         self.send_response(status)
         self.send_header('Content-Type', content_type)
         self.send_header('Content-Length', str(size))
@@ -3643,18 +5819,84 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'no-referrer')
         self.send_header('X-Frame-Options', 'DENY')
-        if status == 401 and urlsplit(self.path).path in MCP_PATHS:
+        path = urlsplit(self.path).path
+        if status == 401 and (path in MCP_PATHS or MCP_CAPTURE_DOWNLOAD.fullmatch(path)):
             self.send_header('WWW-Authenticate', 'Bearer realm="MikroTik Lab MCP"')
+        elif status == 401 and path.startswith('/api/') and not path.startswith('/api/auth/'):
+            self.send_header('WWW-Authenticate', 'Bearer realm="MikroTik Lab REST"')
         if attachment:
             self.send_header('Content-Disposition', f'attachment; filename="{attachment}"')
+        for key, value in extra:
+            self.send_header(key, value)
         self.end_headers()
 
-    def reply(self, body, content_type, status=200):
-        self.send_headers(len(body), content_type, status)
+    def reply(self, body, content_type, status=200, extra=()):
+        self.send_headers(len(body), content_type, status, extra=extra)
         self.wfile.write(body)
 
-    def json_reply(self, data, status=200):
-        self.reply(json.dumps(data, ensure_ascii=False).encode(), 'application/json; charset=utf-8', status)
+    def json_reply(self, data, status=200, extra=()):
+        self.reply(json.dumps(data, ensure_ascii=False).encode(), 'application/json; charset=utf-8', status, extra)
+
+    def is_panel_tls(self):
+        return isinstance(self.connection, ssl.SSLSocket)
+
+    def browser_session(self):
+        try:
+            cookies = SimpleCookie(self.headers.get('Cookie', ''))
+            return cookies[PANEL_COOKIE].value if PANEL_COOKIE in cookies else None
+        except CookieError:
+            return None
+
+    def protect_panel(self, path, method):
+        if not same_origin(self):
+            raise RequestError('Запрос с другого сайта отклонён', 403)
+        if not self.is_panel_tls():
+            try:
+                host = urlsplit('//' + self.headers.get('Host', '')).hostname
+            except ValueError:
+                host = None
+            if host not in ('127.0.0.1', 'localhost', '::1') or not ipaddress.ip_address(self.client_address[0]).is_loopback:
+                raise RequestError('Для доступа к панели используйте HTTPS или локальный SSH-туннель.', 403)
+        if path in ('/api/auth/start', '/api/auth/login', '/api/auth/logout') and method == 'POST':
+            self.require_panel_origin()
+            return
+        scope = self.server.access.scope(self.headers.get('Authorization'), self.browser_session())
+        if not scope:
+            raise RequestError('Требуется вход в панель', 401)
+        if path.startswith('/api/system/') and scope != 'browser':
+            raise RequestError('Системные настройки доступны только из панели', 403)
+        sensitive_get = (path == '/api/lab/archive' or path.startswith('/api/configurations/jobs/')
+                         or re.fullmatch(r'/api/nodes/\d+/startup-script', path))
+        if scope == 'read' and (method != 'GET' or sensitive_get):
+            raise RequestError('Для операции требуется право записи', 403)
+        if path in ('/api/mcp', '/api/mcp/token') and method != 'GET' and scope != 'browser':
+            raise RequestError('Настройки доступа MCP доступны только из панели', 403)
+        if scope == 'browser' and method != 'GET':
+            self.require_panel_origin()
+
+    def require_panel_origin(self):
+        scheme = 'https' if self.is_panel_tls() else 'http'
+        if not self.headers.get('Origin', '').startswith(scheme + '://'):
+            raise RequestError('Запрос с другого сайта отклонён', 403)
+
+    def discard_panel_body(self):
+        # A small request body already in flight must not reset the TLS connection before a denial is read.
+        try:
+            length = int(self.headers.get('Content-Length', '0'))
+            if 0 < length <= 32768:
+                timeout = self.connection.gettimeout()
+                try:
+                    self.connection.settimeout(1)
+                    self.rfile.read(length)
+                finally:
+                    self.connection.settimeout(timeout)
+        except (OSError, ValueError):
+            pass
+
+    def panel_session_reply(self, value, max_age, data=None):
+        secure = '; Secure' if self.is_panel_tls() else ''
+        cookie = f'{PANEL_COOKIE}={value}; Path=/; HttpOnly; SameSite=Strict; Max-Age={max_age}{secure}'
+        self.json_reply(data if data is not None else {'ok': True}, extra=(('Set-Cookie', cookie),))
 
     def read_json(self, limit=32768, types=(dict,)):
         if self.headers.get_content_type() != 'application/json':
@@ -3665,7 +5907,10 @@ class Handler(BaseHTTPRequestHandler):
             size = int(self.headers.get('Content-Length', '0'))
             if not 0 < size <= limit:
                 raise ValueError()
-            data = json.loads(self.rfile.read(size))
+            payload = self.rfile.read(size)
+            if len(payload) != size:
+                raise RequestError('Передача запроса прервана')
+            data = json.loads(payload)
             if not isinstance(data, types):
                 raise ValueError()
             return data
@@ -3703,8 +5948,9 @@ class Handler(BaseHTTPRequestHandler):
                         file.write(block)
                         remaining -= len(block)
                     file.seek(0)
-                    lab.restore(file)
-                self.json_reply(lab.snapshot())
+                    checkpoint = parse_qs(urlsplit(self.path).query, keep_blank_values=True).get('checkpoint', [None])[0]
+                    saved = lab.restore(file, checkpoint=checkpoint)
+                self.json_reply({**lab.snapshot(), **({'checkpoint': saved} if saved else {})})
                 return
         if path == '/api/configurations':
             if method == 'GET':
@@ -3712,8 +5958,19 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if method == 'POST':
                 data = self.read_json()
+                if 'requestId' in data:
+                    job, _ = lab.queue_configuration_save(data.get('name'), data.get('folder', ''), data['requestId'])
+                    self.json_reply(job, 202 if job['status'] == 'saving' else 200)
+                    return
                 self.json_reply(lab.save_configuration(data.get('name'), data.get('folder', '')), 201)
                 return
+        if method == 'GET' and path == '/api/configurations/estimate':
+            self.json_reply(lab.configuration_estimate())
+            return
+        job = re.fullmatch(r'/api/configurations/jobs/([0-9a-f]{24})', path)
+        if method == 'GET' and job:
+            self.json_reply(lab.configuration_save_status(job[1]))
+            return
         if path == '/api/configurations/folders':
             if method == 'POST':
                 data = self.read_json()
@@ -3741,9 +5998,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.json_reply(update)
                 return
             if method == 'POST' and load:
-                self.read_json()
-                lab.load_configuration(identifier, folder)
-                self.json_reply(lab.snapshot())
+                data = self.read_json()
+                saved = lab.load_configuration(identifier, folder, data.get('checkpoint'))
+                self.json_reply({**lab.snapshot(), **({'checkpoint': saved} if saved else {})})
                 return
             if method == 'DELETE' and not load:
                 self.read_json()
@@ -3798,6 +6055,54 @@ class Handler(BaseHTTPRequestHandler):
             if path in MCP_PATHS:
                 lab.mcp.handle(self, path, method, url.query)
                 return
+            capture_export = MCP_CAPTURE_DOWNLOAD.fullmatch(path)
+            if method == 'GET' and capture_export:
+                lab.mcp.download_capture_export(self, capture_export[1])
+                return
+            if path.startswith('/api/'):
+                try:
+                    self.protect_panel(path, method)
+                except RequestError:
+                    if method != 'GET':
+                        self.discard_panel_body()
+                    raise
+            if method == 'POST' and path == '/api/auth/login':
+                data = self.read_json(4096)
+                session = self.server.access.login(data.get('username'), data.get('password'), self.client_address[0])
+                self.panel_session_reply(session, PANEL_SESSION_SECONDS)
+                return
+            if method == 'POST' and path == '/api/auth/start':
+                self.read_json(2048)
+                enabled, session = self.server.access.start_browser(self.browser_session())
+                data = {'enabled': enabled}
+                if session:
+                    self.panel_session_reply(session, PANEL_SESSION_SECONDS, data)
+                else:
+                    self.json_reply(data)
+                return
+            if method == 'POST' and path == '/api/auth/logout':
+                self.read_json(2048)
+                self.server.access.logout(self.browser_session())
+                self.panel_session_reply('', 0)
+                return
+            if method == 'GET' and path == '/api/system/access':
+                self.json_reply(self.server.access.settings())
+                return
+            if method == 'PATCH' and path == '/api/system/access':
+                data = self.read_json(4096)
+                access = self.server.access
+                session = access.save_account(data.get('enabled'), data.get('username'), data.get('password'))
+                self.panel_session_reply(session, PANEL_SESSION_SECONDS, access.settings())
+                return
+            if method == 'POST' and path == '/api/system/rest-key':
+                data = self.read_json(2048)
+                scope, action = data.get('scope'), data.get('action')
+                if scope not in PANEL_CREDENTIALS or action not in ('issue', 'revoke'):
+                    raise RequestError('Некорректная операция с токеном REST API')
+                access = self.server.access
+                token = access.rotate(scope, revoke=action == 'revoke')
+                self.json_reply({'token': token, 'keys': access.settings()['keys']})
+                return
             if path in ('/api/mcp', '/api/mcp/token', '/api/mcp/check'):
                 if not same_origin(self):
                     raise RequestError('Запрос с другого сайта отклонён', 403)
@@ -3811,7 +6116,7 @@ class Handler(BaseHTTPRequestHandler):
                     data = self.read_json()
                     if not isinstance(data, dict) or data.get('target', 'builtin') != 'builtin':
                         raise McpError('Проверка доступна только для встроенного MCP.')
-                    self.json_reply(lab.mcp.check(self.server.server_address))
+                    self.json_reply(lab.mcp.check(self.server.server_address, self.server.tls_pin))
                     return
                 if method == 'POST' and path == '/api/mcp/token':
                     self.read_json()
@@ -3830,8 +6135,41 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/lab/archive' or path == '/api/configurations' or path.startswith('/api/configurations/'):
                 self.archive_request(lab, path, method)
                 return
+            if path == '/api/lab/resources' and method == 'GET':
+                self.json_reply(lab.resources())
+                return
+            if path == '/api/lab/wave':
+                if method == 'GET':
+                    self.json_reply({'wave': lab.wave_status()})
+                    return
+                if method == 'POST':
+                    data = self.read_json()
+                    self.json_reply({'wave': lab.start_wave(data.get('ids'), data.get('delaySeconds'), data.get('minimumMiB'),
+                                                          resume=data.get('resume') is True)}, 202)
+                    return
+            if path == '/api/lab/vlan-path' and method == 'POST':
+                data = self.read_json()
+                self.json_reply(lab.vlan_path(data.get('source'), data.get('destination'), data.get('vlan')))
+                return
+            if path == '/api/lab/new-project':
+                if not same_origin(self):
+                    raise RequestError('Запрос с другого сайта отклонён', 403)
+                if method == 'GET':
+                    self.json_reply(lab.project_reset_preview())
+                    return
+                if method == 'POST':
+                    self.json_reply(lab.reset_project(self.read_json()))
+                    return
+                raise RequestError('Операция не найдена', 404)
             if method == 'GET' and path == '/api/chr':
                 self.json_reply(lab.chr.snapshot())
+                return
+            if method == 'GET' and path == '/api/nat/interfaces':
+                try:
+                    interfaces = nat_interfaces()
+                except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                    raise RequestError('Не удалось получить список интерфейсов NAT', 503) from exc
+                self.json_reply({'interfaces': interfaces})
                 return
             if method == 'POST' and path == '/api/chr/upload':
                 self.upload_chr_image(lab, urlsplit(self.path).query)
@@ -3857,12 +6195,25 @@ class Handler(BaseHTTPRequestHandler):
                 if path == '/api/lab':
                     self.json_reply(lab.snapshot())
                     return
+                startup = re.fullmatch(r'/api/nodes/(\d+)/startup-script', path)
+                if startup:
+                    with lab.lock:
+                        node = lab.lookup(int(startup[1]))
+                        if node.get('kind', 'router') != 'router':
+                            raise RequestError('Скрипт запуска доступен только для CHR', 404)
+                        script = node.get('script', '')
+                    self.json_reply({'script': script, 'revision': script_revision(script)})
+                    return
                 files = {'/': 'index.html', '/services': 'index.html', '/style.css': 'style.css', '/app.js': 'app.js', '/favicon.svg': 'favicon.svg', '/vendor/xterm.js': 'vendor/xterm.js',
                          '/vendor/xterm.css': 'vendor/xterm.css'}
                 if path not in files:
                     raise RequestError('Страница не найдена', 404)
                 file = ASSET / 'ui' / files[path]
-                self.reply(file.read_bytes(), mimetypes.guess_type(file)[0])
+                content = file.read_bytes()
+                if file.name == 'index.html' and DEVELOPMENT_SOURCE.is_mount():
+                    content = re.sub(rb'(<span id="lab-version"[^>]*>)[^<]+(</span>)',
+                                     rb'\g<1>' + DEVELOPMENT_VERSION + rb'\2', content, count=1)
+                self.reply(content, mimetypes.guess_type(file)[0])
                 return
             payload_limit = 12 * MAX_RSC + 32768 if node and node[2] == 'rsc' else (
                 6 * MAX_RSC + 32768 if node and node[2] == 'settings' else 32768)
@@ -3909,6 +6260,8 @@ class Handler(BaseHTTPRequestHandler):
                 lab.save_role(None, data)
             elif method == 'PATCH' and role:
                 lab.save_role(role[1], data)
+            elif method == 'DELETE' and role:
+                lab.delete_role(role[1], data)
             elif method == 'DELETE' and path == '/api/nodes':
                 lab.delete_nodes(data.get('ids'))
             elif method == 'POST' and path == '/api/nodes/power':
@@ -3924,7 +6277,10 @@ class Handler(BaseHTTPRequestHandler):
             elif method == 'DELETE' and link:
                 lab.update_link(link[1], delete=True)
             elif method == 'PATCH' and link:
-                lab.set_link_state(link[1], data.get('enabled'))
+                if 'profile' in data:
+                    lab.set_link_profile(link[1], data['profile'])
+                else:
+                    lab.set_link_state(link[1], data.get('enabled'))
             elif method == 'POST' and capture:
                 lab.control_capture(capture[1], data.get('action'))
             elif node:
@@ -3939,7 +6295,8 @@ class Handler(BaseHTTPRequestHandler):
                     self.json_reply(lab.router_diagnostics(slot, data.get('command')))
                     return
                 if method == 'POST' and node[2] == 'packages':
-                    self.json_reply(lab.install_packages(slot, data.get('packages'), data.get('reboot')), 202)
+                    self.json_reply(lab.install_packages(slot, data.get('packages'), data.get('reboot'),
+                                                         expected_version=data.get('expectedVersion')), 202)
                     return
                 if method == 'POST' and node[2] == 'image':
                     self.json_reply(lab.change_chr_image(slot, data.get('version'), data.get('confirmed')))
@@ -3991,15 +6348,56 @@ class Handler(BaseHTTPRequestHandler):
             super().log_message(fmt, *args)
 
 
+class PanelServer(ThreadingHTTPServer):
+    def finish_request(self, request, address):
+        if self.tls_context is None:
+            super().finish_request(request, address)
+            return
+        request.settimeout(10)
+        try:
+            connection = self.tls_context.wrap_socket(request, server_side=True)
+        except OSError:
+            return
+        with connection:
+            connection.settimeout(None)
+            super().finish_request(connection, address)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bind', default='127.0.0.1', help='IPv4 address for the UI and WebFig forwarding')
     parser.add_argument('--port', type=int, default=8088)
     parser.add_argument('--state', type=Path, default=Path.home() / '.local/share/mikrotik-lab-web')
     parser.add_argument('--image', type=Path, help='Official CHR 7.25.2 raw disk or ZIP')
+    parser.add_argument('--tls-cert', type=Path, default=os.environ.get('LAB_WEB_TLS_CERT'),
+                        help='PEM server certificate or certificate chain')
+    parser.add_argument('--tls-key', type=Path, default=os.environ.get('LAB_WEB_TLS_KEY'),
+                        help='PEM server private key')
+    credentials = parser.add_mutually_exclusive_group()
+    credentials.add_argument('--issue-panel-key', choices=PANEL_CREDENTIALS, help='Rotate a credential in --state')
+    credentials.add_argument('--revoke-panel-key', choices=PANEL_CREDENTIALS, help='Disable a credential in --state')
+    credentials.add_argument('--reset-panel-login', action='store_true', help='Turn off password sign-in in --state')
     args = parser.parse_args()
     os.umask(0o077)
-    server = ThreadingHTTPServer((args.bind, args.port), Handler)
+    access = PanelAccess(args.state.resolve())
+    if args.reset_panel_login:
+        access.save_account(False)
+        return
+    if scope := args.issue_panel_key or args.revoke_panel_key:
+        token = access.rotate(scope, revoke=bool(args.revoke_panel_key))
+        if token:
+            print(token)
+        return
+    if bool(args.tls_cert) != bool(args.tls_key):
+        parser.error('--tls-cert and --tls-key must be supplied together')
+    tls_context = tls_pin = None
+    if args.tls_cert:
+        tls_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls_context.load_cert_chain(args.tls_cert, args.tls_key)
+        certificate = args.tls_cert.read_text(encoding='ascii').split('-----END CERTIFICATE-----', 1)[0].strip()
+        tls_pin = hashlib.sha256(ssl.PEM_cert_to_DER_cert(certificate + '\n-----END CERTIFICATE-----')).digest()
+    server = PanelServer((args.bind, args.port), Handler)
+    server.access, server.tls_context, server.tls_pin = access, tls_context, tls_pin
     try:
         server.lab = Lab(args.state.resolve(), args.bind, args.image.resolve() if args.image else None)
     except RUNTIME_ERRORS as exc:
@@ -4009,7 +6407,8 @@ def main():
         raise KeyboardInterrupt
 
     signal.signal(signal.SIGTERM, terminate)
-    print(f'MikroTik Lab Web: http://{args.bind}:{server.server_port}/', flush=True)
+    scheme = 'https' if tls_context else 'http'
+    print(f'MikroTik Lab Web: {scheme}://{args.bind}:{server.server_port}/', flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

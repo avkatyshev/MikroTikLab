@@ -130,7 +130,7 @@ if [ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ] \
         && [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" = 1 ]; then
     needs_profile=1
 fi
-dependencies='ca-certificates curl gzip iproute2 iputils-ping kmod mount openssh-client passwd python3 qemu-system-x86 qemu-utils tar traceroute util-linux'
+dependencies='ca-certificates curl gzip iproute2 iputils-ping kmod mount openssh-client passwd passt python3 qemu-system-x86 qemu-utils tar traceroute util-linux'
 if [ "$needs_profile" -eq 1 ]; then dependencies="$dependencies apparmor"; fi
 apt-get update
 # Word splitting is intentional for the fixed package list.
@@ -151,8 +151,9 @@ wait_for_panel() {
     attempt=0
     while [ "$attempt" -lt 25 ]; do
         if systemctl is-active --quiet "$service" \
-            && curl --noproxy '*' -fsS --max-time 2 "http://$check_host:$check_port/api/lab" > "$work/status.json" 2>/dev/null \
-            && python3 -I -c 'import json,sys; d=json.load(sys.stdin); assert isinstance(d["nodes"],list) and isinstance(d["links"],list)' < "$work/status.json"; then
+            && { curl --noproxy '*' -fsS --max-time 2 "http://$check_host:$check_port/healthz" > "$work/status.json" 2>/dev/null \
+                || curl --noproxy '*' -kfsS --max-time 2 "https://$check_host:$check_port/healthz" > "$work/status.json" 2>/dev/null; } \
+            && python3 -I -c 'import json,sys; assert json.load(sys.stdin) == {"status":"ok"}' < "$work/status.json"; then
             return 0
         fi
         attempt=$((attempt + 1))

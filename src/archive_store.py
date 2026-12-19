@@ -10,6 +10,7 @@ import shutil
 import struct
 import subprocess
 import tempfile
+import time
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 
 from routeros import DEFAULT_VERSION, IMAGE_RAW_HASH, MAX_CHR_PORTS, MAX_IMAGE
@@ -22,6 +23,7 @@ DISK_CAPACITY = 128 * 1024**2
 LINUX_DISK_CAPACITY = 4 * 1024**3
 MAX_LINUX_DISK = LINUX_DISK_CAPACITY + 64 * 1024**2
 RESTORE = '.restore-lab'
+PROJECT_BACKUPS = ('chr-backups', 'chr-image-backups')
 
 
 class ArchiveError(ValueError):
@@ -68,40 +70,89 @@ def describe(archive):
     return {'name': name, 'created': created, 'version': data['version']}
 
 
-def create_archive(destination, graph, runtime, name):
+def archive_disks(graph, runtime):
+    disks = []
+    for node in graph['nodes']:
+        kind = node.get('kind', 'router')
+        if kind not in ('router', 'linux'):
+            continue
+        slot = node['id']
+        disk = runtime / (f'{slot}.linux.qcow2' if kind == 'linux' else f'{slot}.qcow2')
+        ready = runtime / f'{slot}.ready'
+        hardware = runtime / f'{slot}.hardware.json'
+        if kind == 'router':
+            if not disk.exists() and not ready.exists():
+                continue
+            if not disk.is_file() or not ready.is_file():
+                raise ArchiveError(f'{node["name"]}: не найден диск или маркер готовности CHR')
+            metadata = (ready, hardware) if hardware.is_file() else (ready,)
+        elif disk.is_file():
+            metadata = ()
+        else:
+            continue
+        disks.append((node['name'], kind, disk, metadata))
+    return disks
+
+
+def archive_signatures(disks):
+    signatures = {}
+    for _, _, disk, metadata in disks:
+        for path in (disk, *metadata):
+            info = path.stat()
+            signatures[path] = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+    return signatures
+
+
+def estimate_archive_size(graph, runtime):
+    deadline = time.monotonic() + 4
+    disks = archive_disks(graph, runtime)
+    before = archive_signatures(disks)
+    # Allow for ZIP headers and the manifest. Disk estimates are for standalone copies before ZIP compression.
+    size = len(json.dumps(graph, ensure_ascii=False).encode('utf-8')) + 640
+    for _, _, disk, metadata in disks:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return None
+        output = subprocess.run(['qemu-img', 'measure', '-f', 'qcow2', '-O', 'qcow2', '--output=json', str(disk)],
+                                check=True, capture_output=True, timeout=remaining).stdout
+        measurement = json.loads(output)
+        required = measurement.get('required') if isinstance(measurement, dict) else None
+        if type(required) is not int or required < 0:
+            return None
+        size += required + sum(before[file][2] for file in metadata) + 128 * (1 + len(metadata))
+    return size if before == archive_signatures(archive_disks(graph, runtime)) else None
+
+
+def create_archive(destination, graph, runtime, name, *, progress=None):
     details = manifest(name, graph)
+    disks = archive_disks(graph, runtime)
+    before = archive_signatures(disks)
+    if progress:
+        progress(0, len(disks))
     with tempfile.TemporaryDirectory(dir=runtime.parent, prefix='.archive-') as scratch:
         disk_copy = Path(scratch) / 'disk.qcow2'
         with ZipFile(destination, 'w', compression=ZIP_DEFLATED, compresslevel=3) as archive:
             archive.writestr('manifest.json', json.dumps(details, ensure_ascii=False))
             archive.writestr('topology.json', json.dumps(graph, ensure_ascii=False))
-            for node in graph['nodes']:
-                kind = node.get('kind', 'router')
-                if kind not in ('router', 'linux'):
-                    continue
-                slot = node['id']
-                disk_name = f'{slot}.linux.qcow2' if kind == 'linux' else f'{slot}.qcow2'
-                disk = runtime / disk_name
-                ready = runtime / f'{slot}.ready'
-                if kind == 'router':
-                    if not disk.exists() and not ready.exists():
-                        continue
-                    if not disk.is_file() or not ready.is_file():
-                        raise ArchiveError(f'{node["name"]}: не найден диск или маркер готовности CHR')
-                elif not disk.is_file():
-                    continue
-                subprocess.run(['qemu-img', 'convert', '-f', 'qcow2', '-O', 'qcow2', str(disk), str(disk_copy)],
-                               check=True, timeout=180 if kind == 'linux' else 90,
-                               stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-                archive.write(disk_copy, f'run/{disk_name}')
+            for index, (label, kind, disk, metadata) in enumerate(disks, 1):
+                try:
+                    subprocess.run(['qemu-img', 'convert', '-f', 'qcow2', '-O', 'qcow2', str(disk), str(disk_copy)],
+                                   check=True, timeout=180 if kind == 'linux' else 90,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+                except subprocess.TimeoutExpired as exc:
+                    raise ArchiveError(f'{label}: истекло время копирования диска') from exc
+                except subprocess.CalledProcessError as exc:
+                    raise ArchiveError(f'{label}: не удалось скопировать диск для архива') from exc
+                archive.write(disk_copy, f'run/{disk.name}')
                 disk_copy.unlink()
-                if kind == 'router':
-                    archive.write(ready, f'run/{slot}.ready')
-                    hardware = runtime / f'{slot}.hardware.json'
-                    if hardware.is_file():
-                        archive.write(hardware, f'run/{slot}.hardware.json')
+                for file in metadata:
+                    archive.write(file, f'run/{file.name}')
+                if progress:
+                    progress(index, len(disks))
             if sum(entry.file_size for entry in archive.infolist()) > MAX_ARCHIVE:
                 raise ArchiveError(f'Конфигурация превышает допустимый размер архива {MAX_ARCHIVE // 1024**3} ГиБ')
+        if before != archive_signatures(archive_disks(graph, runtime)):
+            raise ArchiveError('Диски проекта изменились во время архивации. Сохраните конфигурацию заново.')
     return details
 
 
@@ -208,7 +259,7 @@ def recover_restore(state):
     if not transaction.exists():
         return
     if not (transaction / 'complete').is_file():
-        for name in ('topology.json', 'run'):
+        for name in ('topology.json', 'run', *PROJECT_BACKUPS):
             original = transaction / ('previous-' + name)
             current = state / name
             if original.exists():

@@ -1,7 +1,7 @@
 """Connect QEMU's Ethernet ports and forward browser traffic to WebFig."""
 
 import asyncio
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from dataclasses import dataclass, field
 import fcntl
 from io import BytesIO
@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import re
+import random
 import secrets
 import selectors
 import signal
@@ -25,8 +26,26 @@ from urllib.parse import urlsplit
 
 PC_NETWORK = {'mode': 'dhcp'}
 PCAP_HEADER = struct.pack('<IHHIIII', 0xA1B2C3D4, 2, 4, 0, 0, 65536, 1)
+PCAP_RECORD = struct.Struct('<IIII')
 PCAP_LIMIT = 16 * 1024**2
 PCAP_TOTAL_LIMIT = 64 * 1024**2
+PCAP_FILTER_PROTOCOLS = ('any', 'arp', 'ipv4', 'ipv6', 'icmp', 'icmpv6', 'tcp', 'udp')
+NAT_MODES = ('internet', 'unrestricted')
+NAT_DEFAULT = {'mode': 'internet', 'interface': ''}
+LINK_DEFAULT = {'delayMs': 0, 'jitterMs': 0, 'lossPercent': 0}
+
+
+def link_profile(value):
+    if not isinstance(value, dict) or set(value) != set(LINK_DEFAULT):
+        raise ValueError('Укажите задержку, джиттер и потери')
+    delay, jitter, loss = (value[key] for key in LINK_DEFAULT)
+    if (type(delay) is not int or not 0 <= delay <= 3000 or type(jitter) is not int or not 0 <= jitter <= 3000
+            or type(loss) not in (int, float) or not 0 <= loss <= 100):
+        raise ValueError('Задержка и джиттер должны быть 0–3000 мс, потери — 0–100%')
+    return dict(value)
+NAT_RESOLVER = '169.254.77.53'
+NAT_PUBLIC_DNS = ipaddress.IPv4Address('1.1.1.1')
+NAT_INTERFACE = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,14}')
 PC_HELP = """ip                  показать IPv4-адрес и маршруты
 dhcp                запросить адрес заново в режиме DHCP
 ping HOST           отправить четыре ICMP-запроса
@@ -295,18 +314,250 @@ def run_pc(wire_fd, control_fd, mac_address, settings, files):
             control.sendall(json.dumps({'output': output}, ensure_ascii=False).encode() + b'\n')
 
 
+class PcapFilter:
+    def __init__(self, values):
+        error = 'Укажите протокол, IP-адреса или подсети, VLAN и порты в допустимом диапазоне'
+        if not isinstance(values, dict) or values.keys() - {
+                'protocol', 'vlan', 'source', 'destination', 'port', 'sourcePort', 'destinationPort'}:
+            raise ValueError(error)
+        self.protocol = values.get('protocol', 'any')
+        self.vlan = values.get('vlan')
+        self.ports = {key: values[key] for key in ('port', 'sourcePort', 'destinationPort') if key in values}
+        if (self.protocol not in PCAP_FILTER_PROTOCOLS
+                or 'vlan' in values and (type(self.vlan) is not int or not 1 <= self.vlan <= 4094)
+                or any(type(port) is not int or not 1 <= port <= 65535 for port in self.ports.values())
+                or self.ports and self.protocol not in ('any', 'ipv4', 'ipv6', 'tcp', 'udp')):
+            raise ValueError(error)
+        self.networks = {}
+        for key in ('source', 'destination'):
+            if key not in values:
+                continue
+            value = values[key]
+            if not isinstance(value, str) or not value or len(value) > 49 or '%' in value:
+                raise ValueError(error)
+            self.networks[key] = ipaddress.ip_network(value, strict=False)
+        families = {network.version for network in self.networks.values()}
+        if (len(families) > 1 or self.networks and self.protocol == 'arp'
+                or families == {4} and self.protocol in ('ipv6', 'icmpv6')
+                or families == {6} and self.protocol in ('ipv4', 'icmp')):
+            raise ValueError(error)
+
+    def description(self):
+        return {'protocol': self.protocol, **({'vlan': self.vlan} if self.vlan is not None else {}),
+                **{key: str(network) for key, network in self.networks.items()}, **self.ports}
+
+    def matches(self, frame):
+        if len(frame) < 14:
+            return False
+        ethertype = int.from_bytes(frame[12:14], 'big')
+        offset, tags = 14, []
+        while ethertype in (0x8100, 0x88A8):
+            if len(frame) < offset + 4 or len(tags) == 4:
+                return False
+            tags.append(int.from_bytes(frame[offset:offset+2], 'big') & 0x0fff)
+            ethertype = int.from_bytes(frame[offset+2:offset+4], 'big')
+            offset += 4
+        if self.vlan is not None and self.vlan not in tags:
+            return False
+        if self.protocol == 'any' and not (self.networks or self.ports):
+            return True
+        if self.protocol == 'arp':
+            return ethertype == 0x0806
+        if ethertype == 0x0800 and self.protocol not in ('ipv6', 'icmpv6'):
+            return self.match_ipv4(frame[offset:])
+        if ethertype == 0x86DD and self.protocol not in ('ipv4', 'icmp'):
+            return self.match_ipv6(frame[offset:])
+        return False
+
+    def match_addresses(self, source, destination):
+        return all(ipaddress.ip_address(bytes(address)) in self.networks[key]
+                   for key, address in (('source', source), ('destination', destination)) if key in self.networks)
+
+    def match_ipv4(self, packet):
+        if len(packet) < 20 or packet[0] >> 4 != 4:
+            return False
+        offset = (packet[0] & 15) * 4
+        size = int.from_bytes(packet[2:4], 'big')
+        if not 20 <= offset <= size <= len(packet) or not self.match_addresses(packet[12:16], packet[16:20]):
+            return False
+        first_fragment = not int.from_bytes(packet[6:8], 'big') & 0x1fff
+        return self.match_transport(packet[9], packet[offset:size], first_fragment)
+
+    def match_ipv6(self, packet):
+        if len(packet) < 40 or packet[0] >> 4 != 6:
+            return False
+        size = 40 + int.from_bytes(packet[4:6], 'big')
+        if size > len(packet) or not self.match_addresses(packet[8:24], packet[24:40]):
+            return False
+        if self.protocol in ('any', 'ipv6') and not self.ports:
+            return True
+        protocol, offset = packet[6], 40
+        extensions = (0, 43, 44, 51, 60)
+        for _ in range(8):
+            if protocol not in extensions:
+                return self.match_transport(protocol, packet[offset:size], True)
+            if offset + 2 > size:
+                return False
+            following = packet[offset]
+            if protocol == 44:
+                if offset + 8 > size:
+                    return False
+                if int.from_bytes(packet[offset+2:offset+4], 'big') & 0xfff8:
+                    return self.match_transport(following, (), False)
+                offset += 8
+            else:
+                offset += (packet[offset+1] + 2) * 4 if protocol == 51 else (packet[offset+1] + 1) * 8
+            if offset > size:
+                return False
+            protocol = following
+        return protocol not in extensions and self.match_transport(protocol, packet[offset:size], True)
+
+    def match_transport(self, protocol, payload, first_fragment):
+        preferred = {'icmp': 1, 'icmpv6': 58, 'tcp': 6, 'udp': 17}
+        if self.protocol in preferred and protocol != preferred[self.protocol]:
+            return False
+        if not self.ports:
+            return True
+        if protocol not in (6, 17) or not first_fragment or len(payload) < 4:
+            return False
+        source = int.from_bytes(payload[:2], 'big')
+        destination = int.from_bytes(payload[2:4], 'big')
+        return ('port' not in self.ports or self.ports['port'] in (source, destination)) and (
+            self.ports.get('sourcePort', source) == source and self.ports.get('destinationPort', destination) == destination)
+
+
+def filter_pcap(data, frame_filter, *, export):
+    if not data.startswith(PCAP_HEADER):
+        raise ValueError('Некорректный заголовок захвата PCAP')
+    offset, frames, size = len(PCAP_HEADER), 0, len(PCAP_HEADER)
+    selected = BytesIO(PCAP_HEADER) if export else None
+    if selected is not None:
+        selected.seek(0, os.SEEK_END)
+    view = memoryview(data)
+    while offset < len(data):
+        start = offset + PCAP_RECORD.size
+        if start > len(data):
+            raise ValueError('Некорректная запись захвата PCAP')
+        _, _, captured, original = PCAP_RECORD.unpack_from(view, offset)
+        end = start + captured
+        if not 14 <= captured <= min(original, 65536) or end > len(data):
+            raise ValueError('Некорректный размер кадра PCAP')
+        if frame_filter.matches(view[start:end]):
+            frames += 1
+            size += end - offset
+            if selected is not None:
+                selected.write(view[offset:end])
+        offset = end
+    return frames, size, selected.getvalue() if selected is not None else None
+
+
 @dataclass
 class CableCapture:
     recording: bool = True
     frames: int = 0
     limited: bool = False
     data: BytesIO = field(default_factory=lambda: BytesIO(PCAP_HEADER))
+    generation: str = field(default_factory=lambda: secrets.token_hex(12))
 
     def __post_init__(self):
         self.data.seek(0, os.SEEK_END)
 
     def status(self):
         return {'recording': self.recording, 'frames': self.frames, 'limited': self.limited}
+
+
+def nat_settings(value):
+    if not isinstance(value, dict) or set(value) != NAT_DEFAULT.keys():
+        raise ValueError('Некорректные параметры NAT')
+    interface = value['interface']
+    if (value['mode'] not in NAT_MODES or not isinstance(interface, str)
+            or interface and not NAT_INTERFACE.fullmatch(interface) or interface == 'lo'):
+        raise ValueError('Некорректные параметры NAT')
+    return {'mode': value['mode'], 'interface': interface}
+
+
+def ip_json(*args):
+    return json.loads(subprocess.check_output(['ip', '-j', '-4', *args], timeout=3))
+
+
+def nat_interfaces():
+    interfaces = []
+    for link in ip_json('address', 'show', 'up', 'scope', 'global'):
+        name = link.get('ifname', '')
+        addresses = [item['local'] for item in link.get('addr_info', ()) if 'local' in item]
+        if addresses and name != 'lo' and NAT_INTERFACE.fullmatch(name):
+            interfaces.append({'name': name, 'addresses': addresses})
+    return interfaces
+
+
+def restricted_nat_ranges():
+    subnets = set()
+    for route in ip_json('route', 'show', 'table', 'all'):
+        destination = route.get('dst', 'default')
+        if destination != 'default':
+            prefix = ipaddress.IPv4Network(destination, strict=False)
+            if prefix.prefixlen > 1:
+                subnets.add(prefix)
+    for raw in os.environ.get('LAB_NAT_BLOCKED_PREFIXES', '').split():
+        subnets.add(ipaddress.IPv4Network(raw))
+    return tuple(subnets)
+
+
+def nat_route_snapshot():
+    return restricted_nat_ranges(), {entry['name'] for entry in nat_interfaces()}
+
+
+def nat_frame_allowed(frame, slot, blocked):
+    # NAT handles untagged IPv4, plus ARP needed for the virtual gateway.
+    if frame[12:14] == b'\x08\x06':
+        return len(frame) >= 42 and frame[14:20] == b'\x00\x01\x08\x00\x06\x04'
+    if frame[12:14] != b'\x08\x00' or len(frame) < 34 or frame[14] != 0x45:
+        return False
+    packet = frame[14:]
+    length = int.from_bytes(packet[2:4], 'big')
+    if not 20 <= length <= len(packet):
+        return False
+    source = packet[12:16]
+    target = packet[16:20]
+    network = bytes((10, 78, slot))
+    unfragmented = not int.from_bytes(packet[6:8], 'big') & 0x3fff
+    if unfragmented and length >= 28:
+        if (packet[9] == 17 and target in (network + b'\x02', b'\xff\xff\xff\xff')
+                and packet[20:24] == b'\x00\x44\x00\x43'):
+            return True
+        if (source[:3] == network and target == network + b'\x03'
+                and packet[9] in (6, 17) and packet[22:24] == b'\x00\x35'
+                and blocked is not None and all(NAT_PUBLIC_DNS not in subnet for subnet in blocked)):
+            return True
+    if blocked is None or source[:3] != network:
+        return False
+    address = ipaddress.IPv4Address(target)
+    return (address.is_global and not address.is_multicast and not address.is_reserved
+            and all(address not in subnet for subnet in blocked))
+
+
+@dataclass
+class NatRun:
+    config: dict
+    path: Path
+    interface: str = ''
+    ifindex: int = 0
+    process: asyncio.subprocess.Process | None = None
+    error: str = ''
+
+    @property
+    def wire(self):
+        return self.path.with_suffix('.nat')
+
+    @property
+    def resolver(self):
+        return self.path.with_suffix('.nat-resolver')
+
+    def interface_present(self):
+        try:
+            return self.ifindex == socket.if_nametoindex(self.interface)
+        except OSError:
+            return False
 
 
 class Fabric:
@@ -321,9 +572,18 @@ class Fabric:
         self.capture_size = 0
         self.wire_tree = {}
         self.wire_edges = {}
+        self.wire_profiles = {}
+        self.wire_profile_paths = OrderedDict()
+        self.delayed_frames = {}
+        self.delayed_bytes = 0
         self.capture_routes = {}
         self.learned = OrderedDict()
         self.nat = {}
+        self.nat_blocked = None
+        self.nat_available = set()
+        self.nat_route_socket = None
+        self.nat_route_task = None
+        self.nat_route_generation = 0
         self.web_servers = {}
         self.web_clients = {}
 
@@ -337,6 +597,7 @@ class Fabric:
         # Keep the loop-free cable paths for attributing frames to a capture.
         tree = {}
         edges = {}
+        profiles = {}
 
         def join(first, second):
             left = components.get(first, {first})
@@ -357,6 +618,8 @@ class Fabric:
                 tree.setdefault(first, set()).add(second)
                 tree.setdefault(second, set()).add(first)
                 edges[link['id']] = (first, second)
+                if link.get('profile') and any(link['profile'].values()):
+                    profiles[frozenset((first, second))] = link['profile']
         self.domains = {}
         for endpoint, members in components.items():
             if endpoint not in self.domains and endpoint[0] not in switches:
@@ -364,13 +627,22 @@ class Fabric:
                 self.domains.update(dict.fromkeys(domain, domain))
         self.learned.clear()
         self.wire_tree, self.wire_edges = tree, edges
+        self.wire_profiles = profiles
+        self.wire_profile_paths.clear()
+        for handle in self.delayed_frames:
+            handle.cancel()
+        self.delayed_frames.clear()
+        self.delayed_bytes = 0
         if not retain_captures:
             for identifier in self.captures.keys() - {link['id'] for link in links}:
                 self.remove_capture(identifier)
         self.update_capture_routes()
 
+        if clouds and self.nat_route_socket is None:
+            await self.watch_nat_routes()
         retired = self.nat.keys() - clouds.keys()
-        retired.update(slot for slot, (process, _) in self.nat.items() if not process or process.returncode is not None)
+        retired.update(slot for slot, run in self.nat.items() if slot in clouds and (
+            run.config != clouds[slot][1] or run.process is None or run.process.returncode is not None))
         await asyncio.gather(*(self.close_nat(slot) for slot in retired))
         await asyncio.gather(*(self.open_nat(slot, clouds[slot]) for slot in clouds.keys() - self.nat.keys()))
 
@@ -432,13 +704,26 @@ class Fabric:
         capture = self.captures.get(identifier)
         return capture.data.getvalue() if capture else None
 
+    async def capture_snapshot(self, identifier):
+        capture = self.captures.get(identifier)
+        if capture:
+            return capture.generation, capture.status(), capture.data.getvalue()
+        return None
+
+    async def capture_generation(self, identifier):
+        capture = self.captures.get(identifier)
+        return capture.generation if capture else None
+
     async def capture_status(self):
         return {key: capture.status() for key, capture in self.captures.items()}
+
+    async def capture_inventory(self):
+        return {key: capture.data.tell() for key, capture in self.captures.items()}
 
     def record_frame(self, routes, source, delivered, frame):
         seconds, nanos = divmod(time.time_ns(), 10**9)
         size = len(frame)
-        header = struct.pack('<IIII', seconds, nanos // 1000, size, size)
+        header = PCAP_RECORD.pack(seconds, nanos // 1000, size, size)
         record_size = len(header) + size
         for capture, local, remote in routes:
             if not ((source in local and not delivered.isdisjoint(remote))
@@ -456,43 +741,168 @@ class Fabric:
         if any(capture.limited for capture, _, _ in routes):
             self.update_capture_routes()
 
-    async def open_nat(self, slot, socket_path):
-        socket_path.unlink(missing_ok=True)
+    async def refresh_nat_routes(self):
+        while True:
+            generation = self.nat_route_generation
+            try:
+                blocked, available = await asyncio.to_thread(nat_route_snapshot)
+            except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                print(f'NAT routes: {exc}', flush=True)
+                blocked, available = None, set()
+            if generation == self.nat_route_generation:
+                self.nat_blocked, self.nat_available = blocked, available
+                return
+
+    def nat_routes_changed(self):
+        while True:
+            try:
+                self.nat_route_socket.recv(65536)
+            except BlockingIOError:
+                break
+            except OSError:
+                break  # Refresh from the current kernel table after a lost event.
+        self.nat_blocked = None
+        self.nat_available = set()
+        self.nat_route_generation += 1
+        if self.nat_route_task is None or self.nat_route_task.done():
+            self.nat_route_task = self.loop.create_task(self.refresh_nat_routes())
+
+    async def watch_nat_routes(self):
+        watcher = socket.socket(socket.AF_NETLINK, socket.SOCK_RAW | socket.SOCK_NONBLOCK, socket.NETLINK_ROUTE)
         try:
-            (port,) = await self.listen(slot, [1])
-            process = await asyncio.create_subprocess_exec(
-                'qemu-system-x86_64', '-machine', 'none', '-nodefaults', '-display', 'none',
-                '-monitor', 'none', '-serial', 'none', '-m', '16M',
-                '-qmp', f'unix:{socket_path},server=on,wait=off',
-                '-net', f'socket,connect=127.0.0.1:{port}',
-                '-net', f'user,net=10.78.{slot}.0/24,ipv6=off',
-                stdout=asyncio.subprocess.DEVNULL,
+            # Link, IPv4 interface address and IPv4 route changes.
+            watcher.bind((0, 0x01 | 0x10 | 0x40))
+            self.loop.add_reader(watcher, self.nat_routes_changed)
+        except OSError:
+            watcher.close()
+            return
+        self.nat_route_socket = watcher
+        self.nat_route_task = self.loop.create_task(self.refresh_nat_routes())
+        await self.nat_route_task
+
+    async def open_nat(self, slot, cloud):
+        socket_path, config = cloud
+        run = self.nat[slot] = NatRun(config, socket_path)
+        if self.nat_route_socket is None:
+            run.error = 'Не удалось следить за маршрутами для изоляции NAT'
+            return
+        try:
+            interfaces = {item['name'] for item in await asyncio.to_thread(nat_interfaces)}
+            interface = config['interface']
+            if not interface:
+                routes = await asyncio.to_thread(ip_json, 'route', 'get', str(NAT_PUBLIC_DNS))
+                interface = routes[0].get('dev', '') if routes else ''
+            if interface not in interfaces:
+                run.error = 'Исходящий интерфейс NAT недоступен'
+                return
+            run.interface = interface
+            run.ifindex = socket.if_nametoindex(interface)
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as check:
+                check.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, interface.encode('ascii') + b'\0')
+            for path in (run.path, run.wire):
+                path.unlink(missing_ok=True)
+            run.resolver.write_text(f'nameserver {NAT_RESOLVER}\n', encoding='ascii')
+
+            async def accept(reader, writer):
+                await self.accept_port(reader, writer, (slot, 1))
+
+            self.listeners[slot, 1] = await asyncio.start_unix_server(accept, str(run.wire))
+            run.process = await asyncio.create_subprocess_exec(
+                'pasta', '-q', '--config-net', '-4', '-a', '169.254.77.15', '-n', '24',
+                '-g', '169.254.77.1', '--outbound-if4', interface, '--no-map-gw',
+                '--dns-forward', NAT_RESOLVER, '--dns-host', str(NAT_PUBLIC_DNS),
+                '-t', 'none', '-u', 'none', '-T', 'none', '-U', 'none', '--',
+                'unshare', '--mount', '--propagation', 'private', '--',
+                sys.executable, str(Path(__file__).resolve()), '--nat', str(slot),
+                str(run.wire), str(run.path), str(run.resolver),
+                start_new_session=True, stdout=asyncio.subprocess.DEVNULL,
             )
-        except OSError as exc:
+        except FileNotFoundError as exc:
             print(f'NAT {slot}: {exc}', flush=True)
+            run.error = 'Для NAT требуется pasta из пакета passt'
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            print(f'NAT {slot}: {exc}', flush=True)
+            run.error = 'Не удалось запустить выход через NAT'
+        if run.error:
             await self.close_ports(slot)
-            process = None
-        self.nat[slot] = (process, socket_path)
+            run.wire.unlink(missing_ok=True)
+            run.resolver.unlink(missing_ok=True)
 
     async def close_nat(self, slot):
-        process, socket_path = self.nat.pop(slot)
-        if process and process.returncode is None:
+        run = self.nat.pop(slot)
+        await self.close_ports(slot)
+        process = run.process
+        if process is not None:
             try:
-                process.terminate()
+                os.killpg(process.pid, signal.SIGTERM)
             except ProcessLookupError:
                 pass
             try:
                 await asyncio.wait_for(process.wait(), 2)
             except TimeoutError:
-                process.kill()
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
                 await process.wait()
-        await self.close_ports(slot)
-        socket_path.unlink(missing_ok=True)
+        for path in (run.path, run.wire, run.resolver):
+            path.unlink(missing_ok=True)
 
     async def nat_status(self):
-        return {slot: ('error' if not process or process.returncode is not None else
-                       'running' if (slot, 1) in self.streams else 'starting')
-                for slot, (process, _) in self.nat.items()}
+        result = {}
+        for slot, run in self.nat.items():
+            error = run.error
+            if not error and (not run.process or run.process.returncode is not None):
+                error = 'Не удалось запустить выход через NAT'
+            if not error and run.config['mode'] == 'internet' and self.nat_blocked is None:
+                error = 'Изоляция NAT ожидает таблицу маршрутов'
+            if not error and (run.interface not in self.nat_available or not run.interface_present()):
+                error = 'Исходящий интерфейс NAT недоступен'
+            status = 'error' if error else 'running' if (slot, 1) in self.streams else 'starting'
+            result[slot] = {'status': status, 'natInterface': run.interface, **({'error': error} if error else {})}
+        return result
+
+    def path_profiles(self, source, destination):
+        key = (source, destination)
+        if key in self.wire_profile_paths:
+            self.wire_profile_paths.move_to_end(key)
+            return self.wire_profile_paths[key]
+        pending = deque([(source, None, ())])
+        while pending:
+            node, previous, profiles = pending.popleft()
+            if node == destination:
+                self.wire_profile_paths[key] = profiles
+                if len(self.wire_profile_paths) > 8192:
+                    self.wire_profile_paths.popitem(last=False)
+                return profiles
+            for other in self.wire_tree.get(node, ()):
+                if other != previous:
+                    profile = self.wire_profiles.get(frozenset((node, other)))
+                    pending.append((other, node, (*profiles, profile) if profile else profiles))
+        return ()
+
+    def delay_frame(self, seconds, source, destination, peer, header, frame):
+        if len(self.delayed_frames) >= 4096 or self.delayed_bytes + len(frame) > 8 * 1024**2:
+            return
+
+        def deliver():
+            self.delayed_bytes -= self.delayed_frames.pop(handle)
+            if self.streams.get(destination) is not peer or self.streams.get(source) is not origin:
+                return
+            nat = self.nat.get(destination[0])
+            if nat and (nat.interface not in self.nat_available or not nat.interface_present()
+                        or nat.config['mode'] == 'internet' and not nat_frame_allowed(frame, destination[0], self.nat_blocked)):
+                return
+            if peer.transport.get_write_buffer_size() < 262144:
+                peer.writelines((header, frame))
+                routes = self.capture_routes.get(self.domains.get(source))
+                if routes:
+                    self.record_frame(routes, source, {destination}, frame)
+
+        origin = self.streams.get(source)
+        handle = self.loop.call_later(seconds, deliver)
+        self.delayed_frames[handle] = len(frame)
+        self.delayed_bytes += len(frame)
 
     def forward(self, local, header, frame):
         domain = self.domains.get(local)
@@ -517,13 +927,48 @@ class Fabric:
         routes = self.capture_routes.get(domain)
         delivered = set() if routes else None
         for endpoint in destinations:
+            nat = self.nat.get(endpoint[0])
+            if nat:
+                if nat.interface not in self.nat_available or not nat.interface_present():
+                    continue
+                if nat.config['mode'] == 'internet' and not nat_frame_allowed(frame, endpoint[0], self.nat_blocked):
+                    continue
             peer = self.streams.get(endpoint)
             if peer and peer.transport.get_write_buffer_size() < 262144:
+                if self.wire_profiles:
+                    profiles = self.path_profiles(local, endpoint)
+                    if any(random.random() * 100 < profile['lossPercent'] for profile in profiles):
+                        continue
+                    delay = sum(max(0, profile['delayMs'] + random.uniform(-profile['jitterMs'], profile['jitterMs']))
+                                for profile in profiles)
+                    if delay:
+                        self.delay_frame(delay / 1000, local, endpoint, peer, header, frame)
+                        continue
                 peer.writelines((header, frame))
                 if delivered is not None:
                     delivered.add(endpoint)
         if delivered:
             self.record_frame(routes, local, delivered, frame)
+
+    async def accept_port(self, reader, writer, local):
+        if local in self.streams:
+            writer.close()
+            return
+        self.streams[local] = writer
+        try:
+            while True:
+                header = await reader.readexactly(4)
+                size = struct.unpack('!I', header)[0]
+                if size < 14 or size > 65536:
+                    break
+                frame = await reader.readexactly(size)
+                self.forward(local, header, frame)
+        except (asyncio.IncompleteReadError, ConnectionError):
+            pass
+        finally:
+            if self.streams.get(local) is writer:
+                del self.streams[local]
+            writer.close()
 
     async def listen(self, slot, port_numbers):
         ports = []
@@ -531,24 +976,7 @@ class Fabric:
             endpoint = (slot, port)
 
             async def accept(reader, writer, local=endpoint):
-                if local in self.streams:
-                    writer.close()
-                    return
-                self.streams[local] = writer
-                try:
-                    while True:
-                        header = await reader.readexactly(4)
-                        size = struct.unpack('!I', header)[0]
-                        if size < 14 or size > 65536:
-                            break
-                        frame = await reader.readexactly(size)
-                        self.forward(local, header, frame)
-                except (asyncio.IncompleteReadError, ConnectionError):
-                    pass
-                finally:
-                    if self.streams.get(local) is writer:
-                        del self.streams[local]
-                    writer.close()
+                await self.accept_port(reader, writer, local)
 
             server = await asyncio.start_server(accept, '127.0.0.1', 0)
             self.listeners[endpoint] = server
@@ -620,10 +1048,36 @@ class Fabric:
             self.call(self.close_nat(slot))
         for slot in {slot for slot, port in list(self.listeners)} | self.web_servers.keys():
             self.call(self.close_ports(slot))
+        self.call(self.close_nat_routes())
         self.loop.call_soon_threadsafe(self.loop.stop)
         self.thread.join()
         self.loop.close()
 
+    async def close_nat_routes(self):
+        if self.nat_route_socket is not None:
+            self.loop.remove_reader(self.nat_route_socket)
+            self.nat_route_socket.close()
+        if self.nat_route_task is not None:
+            self.nat_route_task.cancel()
+            await asyncio.gather(self.nat_route_task, return_exceptions=True)
+
+
+def run_nat(slot, wire, qmp_path, resolver):
+    # This subprocess runs inside the network namespace created by pasta and a private mount namespace.
+    subprocess.run(['mount', '--bind', resolver, str(Path('/etc/resolv.conf').resolve(strict=True))], check=True)
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+        connection.connect(wire)
+        connection.set_inheritable(True)
+        os.execvp('qemu-system-x86_64', [
+            'qemu-system-x86_64', '-machine', 'none', '-nodefaults', '-display', 'none',
+            '-monitor', 'none', '-serial', 'none', '-m', '16M',
+            '-qmp', f'unix:{qmp_path},server=on,wait=off', '-net', f'socket,fd={connection.fileno()}',
+            '-net', f'user,net=10.78.{slot}.0/24,ipv6=off',
+        ])
+
 
 if __name__ == '__main__':
-    run_pc(int(sys.argv[1]), int(sys.argv[2]), sys.argv[3], json.loads(sys.argv[4]), sys.argv[5])
+    if sys.argv[1] == '--nat':
+        run_nat(int(sys.argv[2]), *sys.argv[3:])
+    else:
+        run_pc(int(sys.argv[1]), int(sys.argv[2]), sys.argv[3], json.loads(sys.argv[4]), sys.argv[5])

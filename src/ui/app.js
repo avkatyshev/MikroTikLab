@@ -2,6 +2,120 @@
 
 // Russian source strings are the keys for labels shared by the markup and the app.
 const messages = new Map([
+  ["Вход в MikroTik Lab", ["Sign in to MikroTik Lab", "Pieteikties MikroTik Lab"]],
+  ["Параметры", ["Settings", "Iestatījumi"]],
+  ["Системные", ["System", "Sistēma"]],
+  ["Вход в веб-панель", ["Web panel sign-in", "Pieteikšanās tīmekļa panelī"]],
+  ["Требовать имя пользователя и пароль", ["Require a username and password", "Pieprasīt lietotājvārdu un paroli"]],
+  ["В режиме без пароля панель доступна всем, кто может открыть её адрес.", ["Without a password, anyone who can reach the panel address can use it.", "Bez paroles panelis ir pieejams ikvienam, kas var atvērt tā adresi."]],
+  ["Имя пользователя", ["Username", "Lietotājvārds"]],
+  ["Пароль", ["Password", "Parole"]],
+  ["Новый пароль", ["New password", "Jaunā parole"]],
+  ["От 8 до 128 символов.", ["8 to 128 characters.", "No 8 līdz 128 rakstzīmēm."]],
+  ["Повторите пароль", ["Repeat password", "Atkārtojiet paroli"]],
+  ["Пароли не совпадают.", ["Passwords do not match.", "Paroles nesakrīt."]],
+  ["Токены REST API", ["REST API tokens", "REST API marķieri"]],
+  ["Для скриптов передавайте токен в заголовке", ["For scripts, send the token in the header", "Skriptos nosūtiet marķieri galvenē"]],
+  ["Чтение и запись", ["Read and write", "Lasīšana un rakstīšana"]],
+  ["Отозвать", ["Revoke", "Atsaukt"]],
+  ["Токен выпущен", ["Token issued", "Marķieris izsniegts"]],
+  ["Токен не выпущен", ["No token issued", "Marķieris nav izsniegts"]],
+  ["Токен отозван", ["Token revoked", "Marķieris atsaukts"]],
+  ["Скопируйте токен. Он показан один раз.", ["Copy the token. It is shown only once.", "Nokopējiet marķieri. Tas tiek parādīts tikai vienreiz."]],
+  ["Продолжить? Прежний токен REST API перестанет действовать.", ["Continue? The previous REST API token will be revoked.", "Turpināt? Iepriekšējais REST API marķieris vairs nedarbosies."]],
+  ["Параметры входа сохранены", ["Sign-in settings saved", "Pieteikšanās iestatījumi saglabāti"]],
+  ["Укажите имя пользователя длиной от 1 до 64 символов", ["Enter a username with 1 to 64 characters", "Ievadiet lietotājvārdu no 1 līdz 64 rakstzīmēm"]],
+  ["Пароль должен содержать от 8 до 128 символов", ["The password must contain 8 to 128 characters", "Parolē jābūt no 8 līdz 128 rakstzīmēm"]],
+  ["Вход по паролю выключен", ["Password sign-in is off", "Pieteikšanās ar paroli ir izslēgta"]],
+  ["Некорректные параметры входа", ["Invalid sign-in settings", "Nederīgi pieteikšanās iestatījumi"]],
+  ["Некорректная операция с токеном REST API", ["Invalid REST API token operation", "Nederīga REST API marķiera darbība"]],
+  ["Системные настройки доступны только из панели", ["System settings require a panel session", "Sistēmas iestatījumiem nepieciešama paneļa sesija"]],
+  ["Войти", ["Sign in", "Pieteikties"]],
+  ["Выйти", ["Sign out", "Izrakstīties"]],
+  ["Требуется вход в панель", ["Sign-in is required", "Jāpiesakās panelī"]],
+  ["Неверное имя пользователя или пароль", ["Invalid username or password", "Nepareizs lietotājvārds vai parole"]],
+  ["Слишком много попыток входа. Повторите через минуту.", ["Too many sign-in attempts. Try again in a minute.", "Pārāk daudz pieteikšanās mēģinājumu. Mēģiniet vēlreiz pēc minūtes."]],
+  ["Для доступа к панели используйте HTTPS или локальный SSH-туннель.", ["Use HTTPS or a local SSH tunnel to access the panel.", "Piekļūstiet panelim, izmantojot HTTPS vai lokālu SSH tuneli."]],
+  ["Для операции требуется право записи", ["This operation requires write permission", "Darbībai nepieciešama rakstīšanas atļauja"]],
+  ["Настройки доступа MCP доступны только из панели", ["MCP access settings require a panel session", "MCP piekļuves iestatījumiem nepieciešama paneļa sesija"]],
+  ["Настроить NAT", ["Configure NAT", "Konfigurēt NAT"]],
+  ["Настройки NAT", ["NAT settings", "NAT iestatījumi"]],
+  ["Режим выхода", ["Access mode", "Piekļuves režīms"]],
+  ["Только интернет", ["Internet only", "Tikai internets"]],
+  ["Без ограничений", ["Unrestricted", "Bez ierobežojumiem"]],
+  ["Исходящий интерфейс Debian", ["Debian outbound interface", "Debian izejošā saskarne"]],
+  ["Автовыбор по маршруту при подключении", ["Select by route on connection", "Atlasīt pēc maršruta savienojuma brīdī"]],
+  ["Сохранение переподключает это облако NAT.", ["Saving reconnects this NAT cloud.", "Saglabāšana atkārtoti pievieno šo NAT mākoni."]],
+  ["Исходящий интерфейс NAT недоступен", ["The NAT outbound interface is unavailable", "NAT izejošā saskarne nav pieejama"]],
+  ["Не удалось получить список интерфейсов NAT", ["Could not list NAT interfaces", "Neizdevās iegūt NAT saskarņu sarakstu"]],
+  ["Некорректные параметры NAT", ["Invalid NAT settings", "Nederīgi NAT parametri"]],
+  ["Для NAT требуется pasta из пакета passt", ["NAT requires pasta from the passt package", "NAT nepieciešama pasta no pakotnes passt"]],
+  ["Изоляция NAT ожидает таблицу маршрутов", ["NAT isolation is waiting for the routing table", "NAT izolācija gaida maršrutēšanas tabulu"]],
+  ["Не удалось следить за маршрутами для изоляции NAT", ["Could not monitor routes for NAT isolation", "Neizdevās pārraudzīt NAT izolācijas maršrutus"]],
+  ["Новый проект", ["New project", "Jauns projekts"]],
+  ["Очистить текущий проект?", ["Clear the current project?", "Notīrīt pašreizējo projektu?"]],
+  ["Текущий проект", ["Current project", "Pašreizējais projekts"]],
+  ["Текущий проект «{0}»", ["Current project: “{0}”", "Pašreizējais projekts “{0}”"]],
+  ["Устройства, кабели и роли", ["Devices, cables and roles", "Ierīces, kabeļi un lomas"]],
+  ["Диски CHR", ["CHR disks", "CHR diski"]],
+  ["Диски ПК", ["PC disks", "Datoru diski"]],
+  ["Скрипты запуска и журналы", ["Startup scripts and logs", "Palaišanas skripti un žurnāli"]],
+  ["Захваты пакетов", ["Packet captures", "Pakešu tvērumi"]],
+  ["Копии отдельных CHR", ["Individual CHR backups", "Atsevišķu CHR rezerves kopijas"]],
+  ["Сохранить конфигурацию текущего проекта перед очисткой", ["Save the current project configuration before clearing", "Pirms tīrīšanas saglabāt pašreizējā projekta konfigurāciju"]],
+  ["Сохранённые конфигурации и образы RouterOS останутся в каталогах.", ["Saved configurations and RouterOS images will stay in their catalogs.", "Saglabātās konfigurācijas un RouterOS attēli paliks katalogos."]],
+  ["Очистить", ["Clear", "Notīrīt"]],
+  ["Сохранить конфигурацию", ["Save configuration", "Saglabāt konfigurāciju"]],
+  ["Папка в хранилище", ["Storage folder", "Krātuves mape"]],
+  ["Проверяем текущий проект…", ["Checking the current project…", "Pārbauda pašreizējo projektu…"]],
+  ["Очищаем текущий проект…", ["Clearing the current project…", "Notīra pašreizējo projektu…"]],
+  ["Все CHR и ПК остановлены", ["All CHRs and PCs are stopped", "Visas CHR ierīces un datori ir apturēti"]],
+  ["Остановите все CHR и ПК перед очисткой проекта", ["Stop all CHRs and PCs before clearing the project", "Pirms projekta tīrīšanas apturiet visas CHR ierīces un datorus"]],
+  ["Подтвердите очистку текущего проекта", ["Confirm clearing the current project", "Apstipriniet pašreizējā projekta tīrīšanu"]],
+  ["Текущий проект изменился. Проверьте данные и подтвердите очистку снова.", ["The current project changed. Review the details and confirm again.", "Pašreizējais projekts ir mainījies. Pārbaudiet datus un apstipriniet tīrīšanu vēlreiz."]],
+  ["Конфигурация «{0}» сохранена.", ["Configuration “{0}” saved.", "Konfigurācija “{0}” saglabāta."]],
+  ["{0} Б", ["{0} B", "{0} B"]],
+  ["{0} КиБ", ["{0} KiB", "{0} KiB"]],
+  ["{0} ГиБ", ["{0} GiB", "{0} GiB"]],
+  ["{0} ТиБ", ["{0} TiB", "{0} TiB"]],
+  ["Ресурсы сервера", ["Server resources", "Servera resursi"]],
+  ["Источник — Linux сервера стенда. В VMware это гостевая ВМ.", ["Source — Linux lab server. In VMware this is the guest VM.", "Avots — laboratorijas Linux serveris. VMware vidē tā ir viesa VM."]],
+  ["Запуск CHR по очереди", ["Ordered CHR startup", "CHR palaišana secībā"]],
+  ["Имена CHR через запятую в порядке запуска", ["CHR names separated by commas in startup order", "CHR nosaukumi palaišanas secībā, atdalīti ar komatiem"]],
+  ["Пауза, с", ["Pause, s", "Pauze, s"]],
+  ["Минимум доступной RAM, МиБ", ["Minimum available RAM, MiB", "Minimālā pieejamā RAM, MiB"]],
+  ["Запустить по очереди", ["Start in order", "Palaist secībā"]],
+  ["Продолжить очередь", ["Resume queue", "Turpināt rindu"]],
+  ["Параметры кабеля", ["Cable settings", "Kabeļa parametri"]],
+  ["Задержка, мс", ["Delay, ms", "Aizkave, ms"]],
+  ["Джиттер, мс", ["Jitter, ms", "Džiters, ms"]],
+  ["Потери, %", ["Loss, %", "Zudumi, %"]],
+  ["Сбросить параметры кабеля", ["Reset cable settings", "Atiestatīt kabeļa parametrus"]],
+  ["Проверка пути VLAN", ["VLAN path check", "VLAN ceļa pārbaude"]],
+  ["Показать путь на схеме", ["Show path on topology", "Rādīt ceļu topoloģijā"]],
+  ["Убрать подсветку пути", ["Clear path highlight", "Noņemt ceļa izcēlumu"]],
+  ["Начало пути", ["Path source", "Ceļa sākums"]],
+  ["Конец пути", ["Path destination", "Ceļa beigas"]],
+  ["Схема", ["Topology", "Topoloģija"]],
+  ["Разрыв пути: {0}", ["Path break: {0}", "Ceļa pārtraukums: {0}"]],
+  ["Путь на схеме отсутствует", ["No path on the topology", "Topoloģijā nav ceļa"]],
+  ["Часть пути не подтверждена наблюдениями", ["Observations do not confirm the entire path", "Novērojumi neapstiprina visu ceļu"]],
+  ["Настройки выбранного пути согласованы", ["Settings are consistent along the selected path", "Atlasītā ceļa iestatījumi ir saskaņoti"]],
+  ["Схема изменилась во время проверки", ["The topology changed during the check", "Pārbaudes laikā topoloģija mainījās"]],
+  ["VLAN отсутствует или порт неактивен", ["VLAN missing or port inactive", "VLAN nav pieejams vai ports nav aktīvs"]],
+  ["Несовпадение тегирования", ["Tagging mismatch", "Marķējuma neatbilstība"]],
+  ["Несовпадение PVID", ["PVID mismatch", "PVID neatbilstība"]],
+  ["Порты на разных мостах", ["Ports are on different bridges", "Porti ir dažādos tiltos"]],
+  ["Тегированный", ["Tagged", "Marķēts"]],
+  ["Нетегированный", ["Untagged", "Nemarķēts"]],
+  ["Не подтверждено", ["Unconfirmed", "Nav apstiprināts"]],
+  ["Команды со строки {0} не выполнялись.", ["Commands from line {0} were not run.", "Komandas no {0}. rindas netika izpildītas."]],
+  ["RAM: {0} доступно из {1} · CPU: {2}", ["RAM: {0} available of {1} · CPU: {2}", "RAM: pieejami {0} no {1} · CPU: {2}"]],
+  ["{0} · выделено: {1} · RSS: {2}", ["{0} · assigned: {1} · RSS: {2}", "{0} · piešķirts: {1} · RSS: {2}"]],
+  ["Укажите имена CHR из текущей топологии", ["Enter CHR names from the current topology", "Norādiet pašreizējās topoloģijas CHR nosaukumus"]],
+  ["Запущено: {0} · Осталось: {1}", ["Started: {0} · Remaining: {1}", "Palaists: {0} · Atlicis: {1}"]],
+  ["Очередь приостановлена: {0}. Доступно {1} МиБ, требуется {2} МиБ.", ["Queue paused at {0}. {1} MiB available, {2} MiB required.", "Rinda apturēta pie {0}. Pieejami {1} MiB, nepieciešami {2} MiB."]],
+  ["Очередь приостановлена на {0}. Проверьте состояние устройства.", ["Queue paused at {0}. Check the device state.", "Rinda apturēta pie {0}. Pārbaudiet ierīces stāvokli."]],
   ["Каталог RouterOS", ["RouterOS Catalog","RouterOS katalogs"]],
   ["Конфигурации", ["Configurations","Konfigurācijas"]],
   ["Остановить все", ["Stop all","Apturēt visus"]],
@@ -292,6 +406,8 @@ const messages = new Map([
   ["Установить…", ["Install…","Instalēt…"]],
   ["Установить пакеты {0} на {1} и перезагрузить CHR?", ["Install packages {0} on {1} and restart CHR?","Instalēt pakotnes {0} ierīcē {1} un pārstartēt CHR?"]],
   ["Пакеты ожидают установки", ["Packages are waiting to be installed","Pakotnes gaida instalēšanu"]],
+  ["Загрузка пакетов целевой версии…", ["Downloading packages for the target version…","Lejupielādē mērķa versijas pakotnes…"]],
+  ["Установленная RouterOS", ["Installed RouterOS","Instalētā RouterOS"]],
   ["Передача пакетов на CHR…", ["Transferring packages to CHR…","Pārsūta pakotnes uz CHR…"]],
   ["CHR перезагружается и устанавливает пакеты…", ["CHR is restarting and installing packages…","CHR pārstartējas un instalē pakotnes…"]],
   ["Установка подтверждена RouterOS.", ["RouterOS confirmed the installation.","RouterOS apstiprināja instalēšanu."]],
@@ -417,6 +533,12 @@ const messages = new Map([
   ["Папка пуста.", ["The folder is empty.","Mape ir tukša."]],
   ["Удалить можно только пустую папку.", ["Only empty folders can be deleted.","Var dzēst tikai tukšu mapi."]],
   ["· Устройств: {0} · Соединений: {1}", ["· Devices: {0} · Links: {1}","· Ierīces: {0} · Savienojumi: {1}"]],
+  ["· Размер архива: {0}", ["· Archive size: {0}", "· Arhīva lielums: {0}"]],
+  ["Точка возврата перед загрузкой «{0}». Текущий проект: {1} устройств, {2} соединений{3}. Введите имя копии или оставьте поле пустым для загрузки без копии.", ["Checkpoint before loading “{0}”. Current project: {1} devices, {2} links{3}. Enter a checkpoint name or leave blank to load without a copy.", "Atjaunošanas punkts pirms “{0}” ielādes. Pašreizējais projekts: {1} ierīces, {2} savienojumi{3}. Ievadiet kopijas nosaukumu vai atstājiet lauku tukšu."]],
+  ["Перед загрузкой · {0}", ["Before loading · {0}", "Pirms ielādes · {0}"]],
+  ["Стенд загружен. Точка возврата «{0}» сохранена ({1}).", ["Lab loaded. Checkpoint “{0}” saved ({1}).", "Laboratorija ielādēta. Atjaunošanas punkts “{0}” saglabāts ({1})."]],
+  ["оценка недоступна", ["estimate unavailable", "aplēse nav pieejama"]],
+  ["Оценка до ZIP-сжатия. Размер готового архива зависит от сжатия.", ["Estimate before ZIP compression. The final archive size depends on compression.", "Aplēse pirms ZIP saspiešanas. Arhīva lielums ir atkarīgs no saspiešanas."]],
   ["В этой конфигурации нет устройств.", ["This configuration has no devices.","Šajā konfigurācijā nav ierīču."]],
   ["Предпросмотр схемы недоступен.", ["Topology preview unavailable.","Topoloģijas priekšskatījums nav pieejams."]],
   ["Схема топологии сохранённого стенда", ["Saved lab topology","Saglabātās laboratorijas topoloģija"]],
@@ -429,6 +551,20 @@ const messages = new Map([
   ["Загрузить «{0}» и заменить текущий стенд?", ["Load “{0}” and replace the current lab?","Vai ielādēt “{0}” un aizstāt pašreizējo laboratoriju?"]],
   ["Проверяем архив и загружаем стенд…", ["Checking the archive and loading the lab…","Pārbauda arhīvu un ielādē laboratoriju…"]],
   ["Сохраняем конфигурацию…", ["Saving configuration…","Saglabā konfigurāciju…"]],
+  ["Сохраняем конфигурацию… Диски: {0} из {1}", ["Saving configuration… Disks: {0} of {1}", "Saglabā konfigurāciju… Diski: {0} no {1}"]],
+  ["Уточняем результат сохранения…", ["Checking the save result…", "Pārbauda saglabāšanas rezultātu…"]],
+  ["Не удалось проверить результат. Повторите сохранение с тем же именем и папкой.", ["Could not check the result. Retry with the same name and folder.", "Neizdevās pārbaudīt rezultātu. Mēģiniet vēlreiz ar to pašu nosaukumu un mapi."]],
+  ["Не удалось подтвердить сохранение скрипта. Повторите сохранение в этом окне.", ["Could not confirm the script save. Retry in this dialog.", "Neizdevās apstiprināt skripta saglabāšanu. Mēģiniet vēlreiz šajā logā."]],
+  ["Скрипт запуска уже изменён. Откройте редактор заново.", ["The startup script has changed. Reopen the editor.", "Palaišanas skripts jau ir mainīts. Atveriet redaktoru no jauna."]],
+  ["Недостаточно места для сохранения скрипта запуска", ["Not enough disk space to save the startup script", "Nepietiek vietas palaišanas skripta saglabāšanai"]],
+  ["Не удалось записать скрипт запуска. Проверьте диск и права на каталог проекта.", ["Could not write the startup script. Check the disk and project directory permissions.", "Neizdevās ierakstīt palaišanas skriptu. Pārbaudiet disku un projekta mapes piekļuves tiesības."]],
+  ["Дождитесь окончания сохранения конфигурации", ["Wait for the configuration save to finish", "Uzgaidiet, līdz konfigurācija ir saglabāta"]],
+  ["Диски проекта изменились во время архивации. Сохраните конфигурацию заново.", ["Project disks changed during archiving. Save the configuration again.", "Projekta diski arhivēšanas laikā mainījās. Saglabājiet konfigurāciju vēlreiz."]],
+  ["Папка сохранения изменилась. Выберите папку заново.", ["The destination folder changed. Select a folder again.", "Mērķa mape ir mainījusies. Atlasiet mapi vēlreiz."]],
+  ["Недостаточно места для сохранения конфигурации", ["Not enough disk space to save the configuration", "Nepietiek vietas konfigurācijas saglabāšanai"]],
+  ["Нет доступа на запись архива конфигурации", ["Cannot write the configuration archive", "Nav tiesību rakstīt konfigurācijas arhīvu"]],
+  ["истекло время копирования диска", ["disk copy timed out", "beidzās diska kopēšanas laiks"]],
+  ["не удалось скопировать диск для архива", ["could not copy the disk into the archive", "neizdevās nokopēt disku arhīvam"]],
   ["Конфигурация сохранена в каталоге.", ["Configuration saved to the catalog.","Konfigurācija saglabāta katalogā."]],
   ["Читаем схему конфигурации…", ["Loading the saved topology…","Ielādē saglabāto topoloģiju…"]],
   ["Сохранить имя", ["Save name","Saglabāt nosaukumu"]],
@@ -575,7 +711,7 @@ const messages = new Map([
   ["В архиве отсутствует порт управления CHR", ["The archive is missing a CHR management port","Arhīvā trūkst CHR pārvaldības porta"]],
   ["В архиве указана некорректная версия RouterOS CHR", ["The archive specifies an invalid RouterOS CHR version","Arhīvā norādīta nederīga RouterOS CHR versija"]],
   ["Архив ссылается на отсутствующий шаблон RouterOS", ["The archive references a missing RouterOS template","Arhīvs atsaucas uz trūkstošu RouterOS veidni"]],
-  ["Некорректная роль CHR в архиве", ["Invalid CHR role in the archive","Arhīvā ir nederīga CHR loma"]],
+  ["Некорректная роль устройства в архиве", ["Invalid device role in the archive","Arhīvā ir nederīga ierīces loma"]],
   ["Некорректный кабель в архиве", ["Invalid cable in the archive","Arhīvā ir nederīgs kabelis"]],
   ["Некорректный номер кабеля в архиве", ["Invalid cable number in the archive","Arhīvā ir nederīgs kabeļa numurs"]],
   ["В архиве указан некорректный конец кабеля", ["The archive specifies an invalid cable endpoint","Arhīvā norādīts nederīgs kabeļa gals"]],
@@ -683,6 +819,24 @@ const messages = new Map([
   ["Запустить остановленные ({0})", ["Start stopped devices ({0})", "Palaist apturētās ierīces ({0})"]],
   ["Остановить запущенные ({0})", ["Stop running devices ({0})", "Apturēt darbojošās ierīces ({0})"]],
   ["Роли устройств", ["Device roles", "Ierīču lomas"]],
+  ["Роли", ["Roles", "Lomas"]],
+  ["Закрыть роли", ["Close roles", "Aizvērt lomas"]],
+  ["Цвет и название", ["Color and name", "Krāsa un nosaukums"]],
+  ["Удалить роль", ["Delete role", "Dzēst lomu"]],
+  ["Удалить роль?", ["Delete the role?", "Dzēst lomu?"]],
+  ["Роль будет снята со следующих устройств.", ["The role will be removed from these devices.", "Šīm ierīcēm loma tiks noņemta."]],
+  ["Устройства, с которых будет снята роль", ["Devices that will lose this role", "Ierīces, kurām loma tiks noņemta"]],
+  ["Роль не назначена устройствам.", ["This role is not assigned to any devices.", "Loma nav piešķirta nevienai ierīcei."]],
+  ["Роль или список устройств изменились. Проверьте их перед удалением.", ["The role or device list has changed. Check them before deleting.", "Loma vai ierīču saraksts ir mainījies. Pārbaudiet tos pirms dzēšanas."]],
+  ["Роль «{0}» удалена.", ["Role “{0}” deleted.", "Loma «{0}» ir dzēsta."]],
+  ["Палитра цветов", ["Color palette", "Krāsu palete"]],
+  ["Насыщенность и яркость", ["Saturation and brightness", "Piesātinājums un spilgtums"]],
+  ["Тон", ["Hue", "Krāsas tonis"]],
+  ["Выберите цвет щелчком или стрелками и Enter.", ["Click a color or use the arrow keys and press Enter.", "Izvēlieties krāsu ar klikšķi vai bulttaustiņiem un nospiediet Enter."]],
+  ["Назначить на схеме", ["Assign on the map", "Piešķirt shēmā"]],
+  ["Нажмите на устройства на схеме. Повторное нажатие снимает отметку.", ["Click devices on the map. Click again to unmark a device.", "Noklikšķiniet uz ierīcēm shēmā. Noklikšķiniet vēlreiz, lai noņemtu atzīmi."]],
+  ["К применению: {0}", ["Pending changes: {0}", "Piemērojamās izmaiņas: {0}"]],
+  ["Обновлены роли устройств: {0}", ["Device roles updated: {0}", "Atjauninātas ierīču lomas: {0}"]],
   ["Свойства топологии", ["Topology properties", "Topoloģijas rekvizīti"]],
   ["Роли и цвета", ["Roles and colors", "Lomas un krāsas"]],
   ["Роль", ["Role", "Loma"]],
@@ -696,7 +850,6 @@ const messages = new Map([
   ["Добавить роль", ["Add role", "Pievienot lomu"]],
   ["Выбрать цвет роли", ["Choose a role color", "Izvēlēties lomas krāsu"]],
   ["Роль не найдена", ["Role not found", "Loma nav atrasta"]],
-  ["Назначение роли доступно только для CHR", ["Roles can be assigned only to CHR", "Lomas var piešķirt tikai CHR"]],
   ["Некорректная роль топологии", ["Invalid topology role", "Nederīga topoloģijas loma"]],
   ["Введите название роли длиной от 1 до 48 символов в одну строку", ["Enter a role name of 1–48 characters on one line", "Ievadiet lomas nosaukumu vienā rindā ar 1–48 rakstzīmēm"]],
   ["Роль с таким названием уже есть", ["A role with this name already exists", "Loma ar šādu nosaukumu jau pastāv"]],
@@ -705,6 +858,9 @@ const messages = new Map([
   ["CE · клиент", ["CE · customer edge", "CE · klienta tīkla mala"]],
   ["Сервис MCP", ["MCP service", "MCP pakalpojums"]],
   ["Токен и права", ["Token and permissions", "Marķieris un atļaujas"]],
+  ["Топология и запуск", ["Topology and power", "Topoloģija un ierīču palaišana"]],
+  ["Настройка и обслуживание CHR", ["CHR configuration and maintenance", "CHR konfigurēšana un uzturēšana"]],
+  ["Архивы стенда", ["Lab archives", "Laboratorijas arhīvi"]],
   ["Журнал проверок", ["Connection check log", "Savienojumu pārbaužu žurnāls"]],
   ["К топологии", ["Back to topology", "Atpakaļ uz topoloģiju"]],
   ["Подключения клиентов к лабораторному стенду", ["Client connections to the lab", "Klientu savienojumi ar laboratoriju"]],
@@ -729,6 +885,10 @@ const messages = new Map([
   ["Запуск и остановка устройств", ["Start and stop devices", "Palaist un apturēt ierīces"]],
   ["Включение и отключение кабелей", ["Enable and disable links", "Iespējot un atspējot kabeļus"]],
   ["Изменение настроек RouterOS", ["Edit RouterOS settings", "Rediģēt RouterOS iestatījumus"]],
+  ["Создание и удаление устройств и кабелей", ["Create and delete devices and cables", "Izveidot un dzēst ierīces un kabeļus"]],
+  ["Загрузка скриптов запуска CHR", ["Upload CHR startup scripts", "Augšupielādēt CHR palaišanas skriptus"]],
+  ["Обновление RouterOS, пакеты и перезапуск CHR", ["RouterOS upgrades, packages and CHR reboot", "RouterOS atjauninājumi, pakotnes un CHR pārstartēšana"]],
+  ["Обслуживание RouterOS", ["RouterOS maintenance", "RouterOS uzturēšana"]],
   ["Сохранение и восстановление архивов стенда", ["Save and restore lab archives", "Saglabāt un atjaunot laboratorijas arhīvus"]],
   ["CHR на стенде", ["CHR devices in the lab", "CHR ierīces laboratorijā"]],
   ["В топологии пока нет CHR.", ["There are no CHRs in the topology yet.", "Topoloģijā vēl nav CHR."]],
@@ -905,12 +1065,13 @@ const standardRoleNames = { pe: 'PE · граница сети', core: 'Ядро
 const roleLabel = (role) => standardRoleNames[role.id] === role.name ? t(role.name) : role.name;
 const roleById = (id, roles = lab.roles) => roles.find((role) => role.id === id);
 function roleOf(node, roles = lab.roles) {
-  if (kindOf(node) !== 'router' || node.role === '') return null;
+  if (node.role === '') return null;
+  const legacyCommentRole = kindOf(node) === 'router' ? legacyRoleIds.get(node.comment?.trim()) : undefined;
   return roleById(legacyRoleIds.get(node.role) ?? node.role, roles)
-    ?? roleById(legacyRoleIds.get(node.comment?.trim()), roles);
+    ?? roleById(legacyCommentRole, roles);
 }
 function displayComment(node, roles = lab.roles) {
-  if (node.comment !== undefined) return node.comment;
+  if (node.comment?.trim()) return node.comment;
   const role = roleOf(node, roles);
   return role ? roleLabel(role) : t(node.role ?? '');
 }
@@ -918,9 +1079,8 @@ const subtitleOf = (node, roles = lab.roles) => [kinds[kindOf(node)].label, disp
 const escapeText = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const escapeAttribute = (text) => escapeText(text).replaceAll('"', '&quot;');
 const validRoleColor = (color) => /^#[0-9a-f]{6}$/i.test(color);
-const roleColor = (role) => roleDraft?.id === role.id && validRoleColor(roleDraft.color) ? roleDraft.color : role.color;
 const roleAccent = (role, position = '') => role
-  ? `data-accent-role="${role.id}" style="${position}--role-color:${roleColor(role)}"` : position ? `style="${position}"` : '';
+  ? `data-accent-role="${role.id}" style="${position}--role-color:${role.color}"` : position ? `style="${position}"` : '';
 const rolePresets = ['#087b6d', '#345d9b', '#6b4795', '#9e541d', '#a33a4b', '#546d80'];
 function fillRoleSelect(select, preferred = '', prompt = false) {
   select.replaceChildren(new Option(t('Без роли'), ''), ...lab.roles.map((role) => new Option(roleLabel(role), role.id)));
@@ -969,6 +1129,8 @@ let nodesById = new Map();
 let linksByPort = new Map();
 let groupArrangement = null;
 let roleDraft = null;
+let roleChoice = null;
+let roleMapAssignment = null;
 let selected = null;
 let nodeSelection = new Set();
 let armed = null;
@@ -1009,8 +1171,12 @@ const canStartNode = (node) => ['stopped', 'error'].includes(node.status);
 const canStopNode = (node) => ['running', 'starting', 'queued'].includes(node.status);
 const canDeleteNode = (node) => !hasPowerControls(node) || canStartNode(node);
 const startable = () => lab.nodes.filter(hasPowerControls);
+let panelSessionRevision = 0;
+let panelSessionChanging = false;
 
 async function api(path, method = 'GET', body = null, timeout = 8000) {
+  if (!path.startsWith('/api/auth/')) await panelBootstrap;
+  const sessionRevision = panelSessionRevision;
   const options = { method, cache: 'no-store' };
   if (timeout) options.signal = AbortSignal.timeout(timeout);
   if (method !== 'GET') {
@@ -1019,9 +1185,225 @@ async function api(path, method = 'GET', body = null, timeout = 8000) {
   }
   const response = await fetch(path, options);
   const data = await response.json();
-  if (!response.ok) throw new Error(localizeDiagnostic(data.error) || `HTTP ${response.status}`);
+  if (!response.ok) {
+    if (response.status === 401 && !path.startsWith('/api/auth/')) {
+      if (!panelSessionChanging && sessionRevision === panelSessionRevision) {
+        if (hasLoaded) location.reload();
+        else showPanelLogin();
+      }
+    } else if (path === '/api/lab' && response.status === 403
+        && data.error === 'Для доступа к панели используйте HTTPS или локальный SSH-туннель.') {
+      showPanelLogin(localizeDiagnostic(data.error));
+    }
+    throw Object.assign(new Error(localizeDiagnostic(data.error) || `HTTP ${response.status}`), { status: response.status });
+  }
   return data;
 }
+
+const panelLogin = $('#panel-login');
+const panelLoginForm = $('#panel-login-form');
+const panelLoginUsername = $('#panel-login-username');
+const panelLoginPassword = $('#panel-login-password');
+const panelLoginError = $('#panel-login-error');
+const panelLoginSubmit = panelLoginForm.querySelector('button');
+const panelLogout = $('#panel-logout');
+let panelPasswordRequired = false;
+const panelBootstrap = api('/api/auth/start', 'POST', {}, 3000)
+  .then(({ enabled }) => { panelPasswordRequired = enabled; }, () => {});
+
+function showPanelLogin(transportError = '') {
+  if (panelLogin.open) return;
+  panelLoginError.textContent = transportError;
+  panelLoginError.hidden = !transportError;
+  panelLoginUsername.disabled = panelLoginPassword.disabled = panelLoginSubmit.disabled = Boolean(transportError);
+  panelLogin.showModal();
+}
+
+panelLogin.addEventListener('cancel', (event) => event.preventDefault());
+panelLoginForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  panelLoginSubmit.disabled = true;
+  panelLoginError.hidden = true;
+  try {
+    await api('/api/auth/login', 'POST', {
+      username: panelLoginUsername.value.trim(), password: panelLoginPassword.value
+    });
+    panelPasswordRequired = true;
+    apply(await api('/api/lab'));
+    panelLogin.close();
+    status.textContent = t('Сервер подключён');
+    if (servicesDialog.open && refreshMcpStatus) void refreshMcpStatus();
+  } catch (error) {
+    panelLoginError.textContent = error.message;
+    panelLoginError.hidden = false;
+    panelLoginPassword.focus();
+  } finally {
+    panelLoginPassword.value = '';
+    panelLoginSubmit.disabled = false;
+  }
+});
+panelLogout.addEventListener('click', async () => {
+  try {
+    await api('/api/auth/logout', 'POST');
+    location.reload();
+  } catch (error) {
+    notify(error.message);
+  }
+});
+
+function initSectionNavigation(dialog) {
+  const buttons = dialog.querySelectorAll('.section-navigation button[aria-controls]');
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      for (const item of buttons) {
+        const current = item === button;
+        if (current) item.setAttribute('aria-current', 'page');
+        else item.removeAttribute('aria-current');
+        document.getElementById(item.getAttribute('aria-controls')).hidden = !current;
+      }
+    });
+  }
+}
+
+const systemSettings = $('#system-settings');
+initSectionNavigation(systemSettings);
+const systemAccount = $('#system-account');
+const systemEnabled = $('#system-account-enabled');
+const systemFields = $('#system-account-fields');
+const systemUsername = $('#system-account-username');
+const systemPassword = $('#system-account-password');
+const systemPasswordConfirm = $('#system-account-confirm');
+const systemPasswordMismatch = $('#system-password-mismatch');
+const systemSave = $('#system-account-save');
+const systemStatus = $('#system-settings-status');
+const systemRest = $('#system-rest');
+const systemToken = $('#system-rest-token');
+const systemClose = systemSettings.querySelector('form[method="dialog"] button');
+let systemAccess = null;
+let systemLoad = 0;
+let systemSaving = false;
+
+function showSystemStatus(message = '', error = false) {
+  systemStatus.textContent = t(message);
+  systemStatus.hidden = !message;
+  systemStatus.classList.toggle('form-error', error);
+}
+
+function renderSystemSettings() {
+  systemEnabled.disabled = !systemAccess || systemSaving;
+  systemFields.hidden = !systemEnabled.checked;
+  systemFields.disabled = !systemEnabled.checked || systemEnabled.disabled;
+  const mismatch = systemEnabled.checked && Boolean(systemPasswordConfirm.value)
+    && systemPassword.value !== systemPasswordConfirm.value;
+  systemPasswordMismatch.hidden = !mismatch;
+  systemPasswordConfirm.setCustomValidity(mismatch ? t('Пароли не совпадают.') : '');
+  if (mismatch) systemPasswordConfirm.setAttribute('aria-invalid', 'true');
+  else systemPasswordConfirm.removeAttribute('aria-invalid');
+  systemSave.disabled = systemEnabled.disabled || (systemEnabled.checked
+    ? !systemUsername.value.trim() || [...systemPassword.value].length < systemPassword.minLength
+      || !systemPassword.validity.valid || systemPassword.value !== systemPasswordConfirm.value
+    : !systemAccess.enabled);
+  for (const row of systemRest.querySelectorAll('[data-rest-scope]')) {
+    const issued = systemAccess?.keys[row.dataset.restScope];
+    const [issue, revoke] = row.querySelectorAll('[data-rest-action]');
+    row.querySelector('[data-rest-status]').textContent = systemAccess
+      ? t(issued ? 'Токен выпущен' : 'Токен не выпущен') : '';
+    issue.textContent = t(issued ? 'Обновить токен' : 'Выпустить токен');
+    issue.disabled = !systemAccess || systemSaving;
+    revoke.hidden = !issued;
+    revoke.disabled = systemSaving;
+  }
+  systemClose.disabled = systemSaving;
+}
+
+function clearSystemToken() {
+  systemToken.value = '';
+  $('#system-rest-secret').hidden = true;
+}
+
+$('#open-system-settings').addEventListener('click', async () => {
+  const load = ++systemLoad;
+  systemAccess = null;
+  systemAccount.reset();
+  showSystemStatus();
+  renderSystemSettings();
+  systemSettings.showModal();
+  try {
+    const data = await api('/api/system/access');
+    if (systemLoad !== load || !systemSettings.open) return;
+    systemAccess = data;
+    systemEnabled.checked = data.enabled;
+    systemUsername.value = data.username;
+    renderSystemSettings();
+  } catch (error) {
+    if (systemLoad === load && systemSettings.open) showSystemStatus(error.message, true);
+  }
+});
+systemSettings.addEventListener('close', () => {
+  systemAccount.reset();
+  clearSystemToken();
+});
+systemSettings.addEventListener('cancel', (event) => {
+  if (systemSaving) event.preventDefault();
+});
+systemAccount.addEventListener('input', renderSystemSettings);
+systemAccount.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (systemSave.disabled) return;
+  systemSaving = true;
+  panelSessionChanging = true;
+  const body = { enabled: systemEnabled.checked };
+  if (body.enabled) {
+    body.username = systemUsername.value.trim();
+    body.password = systemPassword.value;
+  }
+  showSystemStatus();
+  renderSystemSettings();
+  try {
+    systemAccess = await api('/api/system/access', 'PATCH', body);
+    panelPasswordRequired = systemAccess.enabled;
+    panelLogout.hidden = !panelPasswordRequired;
+    systemUsername.value = systemAccess.username;
+    systemPassword.value = '';
+    systemPasswordConfirm.value = '';
+    showSystemStatus('Параметры входа сохранены');
+  } catch (error) {
+    showSystemStatus(error.message, true);
+  } finally {
+    panelSessionRevision += 1;
+    panelSessionChanging = false;
+    systemSaving = false;
+    renderSystemSettings();
+  }
+});
+systemRest.addEventListener('click', async (event) => {
+  const button = event.target.closest('[data-rest-action]');
+  if (!button || button.disabled) return;
+  const { restScope: scope } = button.closest('[data-rest-scope]').dataset;
+  const { restAction: action } = button.dataset;
+  if (systemAccess.keys[scope] && !window.confirm(t('Продолжить? Прежний токен REST API перестанет действовать.'))) return;
+  systemSaving = true;
+  clearSystemToken();
+  showSystemStatus();
+  renderSystemSettings();
+  try {
+    const { token, keys } = await api('/api/system/rest-key', 'POST', { scope, action });
+    systemAccess.keys = keys;
+    if (token) {
+      systemToken.value = token;
+      $('#system-rest-secret').hidden = false;
+      systemToken.focus();
+      systemToken.select();
+    } else showSystemStatus('Токен отозван');
+  } catch (error) {
+    showSystemStatus(error.message, true);
+  } finally {
+    systemSaving = false;
+    renderSystemSettings();
+  }
+});
+$('#system-rest-copy').addEventListener('click', () =>
+  copyTextField(systemToken, 'Токен скопирован', 'Скопируйте выделенный токен с помощью Ctrl+C'));
 
 function savePortView() {
   try {
@@ -1035,6 +1417,7 @@ function apply(snapshot) {
   const { captures, ...topology } = snapshot;
   const { captures: previousCaptures, ...previousTopology } = lab;
   const changed = !hasLoaded || JSON.stringify(topology) !== JSON.stringify(previousTopology);
+  if (vlanHighlight.size && JSON.stringify(lab.links) !== JSON.stringify(snapshot.links)) clearVlanHighlight();
   lab = snapshot;
   if (changed) {
     nodesById = new Map(lab.nodes.map((node) => [node.id, node]));
@@ -1045,6 +1428,7 @@ function apply(snapshot) {
   }
   if (!hasLoaded) {
     hasLoaded = true;
+    panelLogout.hidden = !panelPasswordRequired;
     if (lab.nodes.length) {
       const { id } = lab.nodes[0];
       selected = { type: 'node', id };
@@ -1065,7 +1449,7 @@ async function poll() {
       status.textContent = t('Сервер подключён');
       if (pendingVersion === version && !gesture) apply(snapshot);
     } catch (error) {
-      status.textContent = t('Связь с сервером потеряна');
+      status.textContent = panelLogin.open ? t('Требуется вход в панель') : t('Связь с сервером потеряна');
     }
   }
   window.setTimeout(poll, 1200);
@@ -1083,6 +1467,23 @@ async function change(path, method = 'POST', data = {}, report = true) {
     throw error;
   } finally {
     writes -= 1;
+  }
+}
+
+function responseUncertain(error) {
+  return error instanceof TypeError || error instanceof SyntaxError || ['AbortError', 'TimeoutError'].includes(error.name);
+}
+
+async function saveStartupScript(id, script, revision) {
+  try {
+    await change(`/api/nodes/${id}/settings`, 'PATCH', { script, scriptRevision: revision }, false);
+  } catch (error) {
+    if (!responseUncertain(error)) throw error;
+    const saved = await api(`/api/nodes/${id}/startup-script`).catch(() => null);
+    const normalized = script.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    if (saved?.script === normalized) return;
+    if (saved && saved.revision !== revision) throw new Error(t('Скрипт запуска уже изменён. Откройте редактор заново.'));
+    throw new Error(t('Не удалось подтвердить сохранение скрипта. Повторите сохранение в этом окне.'));
   }
 }
 
@@ -1142,7 +1543,6 @@ function notify(message) {
 
 function select(type, id) {
   groupArrangement = null;
-  roleDraft = null;
   nodeSelection = new Set(type === 'node' ? [id] : []);
   selected = { type, id };
   shownCredentials = null;
@@ -1151,7 +1551,6 @@ function select(type, id) {
 
 function selectNodes(ids, preferred) {
   groupArrangement = null;
-  roleDraft = null;
   nodeSelection = new Set(ids);
   const primary = nodeSelection.has(preferred) ? preferred : [...nodeSelection].at(-1);
   selected = primary === undefined ? null : { type: 'node', id: primary };
@@ -1189,9 +1588,14 @@ function render() {
   $('#start-all').disabled = !devices.some(canStartNode);
   $('#stop-all').disabled = !devices.some(canStopNode);
   $('#configurations').disabled = false;
+  $('#new-project').disabled = false;
   addNodeButton.disabled = !hasLoaded;
+  roleWorkspaceButton.disabled = !hasLoaded;
   renderConfigurationControls();
+  renderNewProjectControls();
   renderInventory();
+  renderRoleWorkspace();
+  renderRoleDeletion();
   renderCanvas();
   renderDetails();
   renderNodeMenu();
@@ -1302,7 +1706,7 @@ function renderCables() {
     const emphasis = highlight ? (isRelated(link) ? 'related' : 'unfocused') : '';
     return `<path class="cable" data-link="${link.id}" d="${path}" tabindex="0" role="button"
              aria-label="${portLabel(link.a)} — ${portLabel(link.b)}, ${linkStatus(link)}"></path>
-      <path class="cable-visible ${emphasis} ${selectionIs('link', link.id) ? 'selected' : ''} ${linkUp(link) ? 'running' : ''} ${link.enabled === false ? 'disabled-link' : ''}"
+      <path class="cable-visible ${emphasis} ${selectionIs('link', link.id) ? 'selected' : ''} ${linkUp(link) ? 'running' : ''} ${link.enabled === false ? 'disabled-link' : ''} ${vlanHighlight.get(link.id) ?? ''}"
             d="${path}" aria-hidden="true"></path>`;
   }).join('');
 }
@@ -1323,7 +1727,9 @@ function renderCanvas() {
     const position = displayPosition(node);
     const draft = groupArrangement?.preview.has(node.id);
     const pinned = draft && groupArrangement.mode === 'node' && groupArrangement.anchor === node.id;
-    const role = roleOf(node);
+    const pendingRole = roleMapAssignment?.ids.has(node.id);
+    const role = pendingRole ? roleById(roleMapAssignment.role) : roleOf(node);
+    const pressed = roleMapAssignment ? Boolean(pendingRole) : nodeSelection.has(node.id);
     const ports = visiblePorts(node).map((port) => {
       const endpoint = [node.id, port];
       const link = linkAt(endpoint);
@@ -1336,9 +1742,9 @@ function renderCanvas() {
     const expanded = !collapsedPorts.has(node.id);
     const toggle = showFreePorts && free ? `<button type="button" class="free-ports-toggle" data-free-ports="${node.id}"
       aria-expanded="${expanded}" aria-controls="card-ports-${node.id}">${expanded ? t('Скрыть свободные порты') : t('Свободные порты ({0})', free)}</button>` : '';
-    return `<article class="card ${nodeSelection.has(node.id) ? 'selected' : ''} ${draft ? 'arrangement-draft' : ''} ${pinned ? 'arrangement-anchor' : ''}"
+    return `<article class="card ${nodeSelection.has(node.id) ? 'selected' : ''} ${draft ? 'arrangement-draft' : ''} ${pinned ? 'arrangement-anchor' : ''} ${pendingRole ? 'role-map-pending' : ''}"
                     data-card="${node.id}" ${roleAccent(role, `top:${position.y}px;left:${position.x}px;`)}>
-      <button class="card-head" data-id="${node.id}" aria-label="${escapeAttribute([node.name, labels[node.status], role && roleLabel(role)].filter(Boolean).join(', '))}" aria-haspopup="menu" aria-pressed="${nodeSelection.has(node.id)}">
+      <button class="card-head" data-id="${node.id}" aria-label="${escapeAttribute([node.name, labels[node.status], role && roleLabel(role)].filter(Boolean).join(', '))}" aria-haspopup="${roleMapAssignment ? 'false' : 'menu'}" aria-pressed="${pressed}">
         <span class="node-icon ${kindOf(node)}">${icon(kindOf(node))}</span><span class="title">${node.name}</span>
         <i class="status-dot ${node.status}" title="${labels[node.status]}"></i>
       </button>
@@ -1801,14 +2207,9 @@ function renderDetails() {
   const root = $('#details');
   const node = selected?.type === 'node' && nodeById(selected.id);
   const link = selected?.type === 'link' && lab.links.find((entry) => entry.id === selected.id);
-  const showRoles = hasLoaded && (roleDraft || !node && !link);
-  $('#inspector > h2').textContent = t(groupArrangement ? 'Расстановка группы' : showRoles ? 'Свойства топологии' : 'Свойства');
+  $('#inspector > h2').textContent = t(groupArrangement ? 'Расстановка группы' : 'Свойства');
   if (groupArrangement) {
     renderGroupArrangement(root);
-    return;
-  }
-  if (showRoles) {
-    renderRoleSettings(root);
     return;
   }
   if (!node && !link) {
@@ -1823,6 +2224,8 @@ function renderDetails() {
         <button class="button ${link.enabled === false ? 'primary' : 'light'}" data-action="link-state">
           ${icon(link.enabled === false ? 'play' : 'stop')}${t(link.enabled === false ? 'Включить кабель' : 'Отключить кабель')}
         </button>
+        <button class="button light" data-action="link-profile">${t('Параметры кабеля')}</button>
+        <button class="button light" data-action="vlan-path">${t('Проверка пути VLAN')}</button>
       </div>
       <div class="detail-section" id="link-capture">
         <h4>${t('Захват PCAP')}</h4>
@@ -1850,7 +2253,7 @@ function renderDetails() {
   const kind = kindOf(node);
   if (kind === 'pc' || kind === 'linux') {
     const linux = kind === 'linux';
-    root.innerHTML = `<div class="details-banner"><span class="detail-icon ${kind}">${icon(kind)}</span>
+    root.innerHTML = `<div class="details-banner"><span class="detail-icon ${kind}" ${roleAccent(roleOf(node))}>${icon(kind)}</span>
       <div><h3>${node.name}</h3><p class="device-comment">${escapeText(subtitleOf(node))}</p></div></div>
       <div class="details-status"><i class="status-dot ${node.status}"></i>${labels[node.status]}</div>
       <p class="startup-phase" hidden></p>
@@ -1869,11 +2272,14 @@ function renderDetails() {
     return;
   }
   if (kind !== 'router') {
-    root.innerHTML = `<div class="details-banner"><span class="detail-icon ${kind}">${icon(kind)}</span>
+    root.innerHTML = `<div class="details-banner"><span class="detail-icon ${kind}" ${roleAccent(roleOf(node))}>${icon(kind)}</span>
       <div><h3>${node.name}</h3><p class="device-comment">${escapeText(subtitleOf(node))}</p></div></div>
       <div class="details-status"><i class="status-dot ${node.status}"></i>${running ? t('Доступен') : labels[node.status]}</div>
       ${kind === 'nat' ? `<div class="detail-section"><h4>${t('Доступ через NAT')}</h4>
-        <ul class="port-list"><li>${t('Подсеть DHCP')} <code>${node.subnet}</code></li><li>${t('Шлюз')} <code>${node.gateway}</code></li></ul></div>` : ''}
+        <p>${t(node.nat?.mode === 'unrestricted' ? 'Без ограничений' : 'Только интернет')}</p>
+        <ul class="port-list"><li>${t('Исходящий интерфейс Debian')} <code>${escapeText(node.natInterface || node.nat?.interface || '—')}</code></li>
+        <li>${t('Подсеть DHCP')} <code>${node.subnet}</code></li><li>${t('Шлюз')} <code>${node.gateway}</code></li></ul>
+        <button class="button light details-action" data-action="nat">${t('Настроить NAT')}</button></div>` : ''}
       <div class="detail-section"><h4>${t('Интерфейсы')}</h4><ul class="port-list">${ports.join('')}</ul>
       ${kind === 'switch' ? `<button class="button light details-action" data-action="ports">${t('Настроить порты')}</button>` : ''}</div>
       <div class="detail-section"><button class="button delete-action" data-action="delete">${icon('trash')}${t('Удалить устройство')}</button></div>`;
@@ -1908,6 +2314,8 @@ function renderDetails() {
     <div class="details-status"><i class="status-dot ${node.status}"></i>${labels[node.status]}</div>
     ${node.routeros_version ? `<p class="form-note">${t('Образ RouterOS')} <code>${escapeText(node.routeros_version)}</code>
       <button class="button light" data-action="image" ${canStart ? '' : 'disabled'}>${t('Заменить образ…')}</button></p>` : ''}
+    ${node.installed_routeros_version && node.installed_routeros_version !== node.routeros_version
+      ? `<p class="form-note">${t('Установленная RouterOS')} <code>${escapeText(node.installed_routeros_version)}</code></p>` : ''}
     ${node.phase ? '<p class="startup-phase"></p>' : ''}
     <button class="button details-action ${canStart ? 'confirm' : 'light'}" data-action="${canStart ? 'start' : 'stop'}"
             ${node.status === 'stopping' ? 'disabled' : ''}>${icon(canStart ? 'play' : 'stop')}${canStart ? t('Запустить') : t('Остановить')}</button>
@@ -1950,7 +2358,9 @@ function renderDetails() {
   if (node.phase) root.querySelector('.startup-phase').textContent = localizeDiagnostic(node.phase);
   if (node.managementError) root.querySelector('.management-message').textContent = localizeDiagnostic(node.managementError);
   if (node.remoteManagementError) root.querySelector('.remote-management-message').textContent = t(node.remoteManagementError);
-  if (node.scriptError) root.querySelector('.script-message').textContent = localizeDiagnostic(node.scriptError);
+  if (node.scriptError) root.querySelector('.script-message').textContent = [localizeDiagnostic(node.scriptError),
+    node.scriptReport?.remainingFromLine ? t('Команды со строки {0} не выполнялись.', node.scriptReport.remainingFromLine) : '']
+    .filter(Boolean).join(' ');
   if (node.status === 'error') {
     const error = document.createElement('pre');
     error.className = 'failure';
@@ -1960,147 +2370,441 @@ function renderDetails() {
 }
 
 function selectedRoleTargets() {
-  const targets = [...nodeSelection].map(nodeById);
-  return targets.length > 1 && targets.every((node) => node && kindOf(node) === 'router') ? targets : [];
+  const targets = [...nodeSelection].map(nodeById).filter(Boolean);
+  return targets.length > 1 ? targets : [];
 }
 
-function renderRoleSettings(root) {
-  const counts = new Map();
-  for (const node of lab.nodes) {
-    const role = roleOf(node);
-    if (role) counts.set(role.id, (counts.get(role.id) || 0) + 1);
-  }
-  const draft = roleDraft;
-  const group = selectedRoleTargets();
-  const form = draft ? `<form id="role-editor" class="role-editor">
-    <label for="role-name-input">${t('Название роли')}</label>
-    <input id="role-name-input" type="text" required maxlength="48" autocomplete="off">
-    <label id="role-color-label" for="role-hex-input">${t('Цвет роли')}</label>
-    <div class="role-presets" role="group" aria-labelledby="role-color-label">
-      ${rolePresets.map((color) => `<button type="button" class="role-swatch" data-role-preset="${color}"
-        aria-label="${color}" title="${color}" style="--role-color:${color}"></button>`).join('')}
-    </div>
-    <div class="role-color-field">
-      <input id="role-picker-input" type="color" aria-label="${t('Выбрать цвет роли')}">
-      <input id="role-hex-input" type="text" pattern="#[0-9a-fA-F]{6}" maxlength="7" required spellcheck="false">
-    </div>
-    <p class="form-error" id="role-editor-error" role="alert" hidden></p>
-    <div class="role-editor-actions">
-      <button id="role-editor-cancel" type="button" class="button light">${t('Отмена')}</button>
-      <button type="submit" class="button confirm">${t('Сохранить')}</button>
-    </div>
-    ${draft.id && group.length ? `<button type="button" id="role-assign-selected" class="button light">${t('Назначить выделенным ({0})', group.length)}</button>` : ''}
-  </form>` : '';
-  const markup = `<section class="role-settings" aria-labelledby="role-settings-title">
-    <h3 id="role-settings-title">${t('Роли и цвета')}</h3>
-    ${lab.roles.map((role) => `<div class="role-list-row" ${roleAccent(role)} data-role-open="${draft?.id === role.id}">
-      <button type="button" class="role-swatch" data-edit-role="${role.id}" data-edit-color
-        aria-label="${escapeAttribute(`${t('Цвет роли')} · ${roleLabel(role)}`)}"></button>
-      <button type="button" class="role-list-name" data-edit-role="${role.id}" aria-expanded="${draft?.id === role.id}">
-        <span>${escapeText(roleLabel(role))}</span>${icon('edit')}
-      </button>
-      <span class="count" title="${t('Устройств: {0}', counts.get(role.id) || 0)}">${counts.get(role.id) || 0}</span>
-    </div>${draft?.id === role.id ? form : ''}`).join('')}
-    ${draft && !draft.id ? form : ''}
-    <button id="add-topology-role" type="button" class="button light">
-      ${icon('plus')}${t('Добавить роль')}
-    </button>
-  </section>`;
-  if (root.dataset.rolesMarkup !== markup || !root.querySelector('.role-settings')) {
-    const focused = root.contains(document.activeElement) ? document.activeElement : null;
-    const focusedId = focused?.id;
-    const caret = focused instanceof HTMLInputElement && focused.type === 'text' ? [focused.selectionStart, focused.selectionEnd] : null;
-    root.innerHTML = markup;
-    root.dataset.rolesMarkup = markup;
-    if (draft) {
-      $('#role-name-input').value = draft.name;
-      $('#role-hex-input').value = draft.color;
+const roleWorkspace = $('#role-workspace');
+const roleWorkspaceButton = $('#topology-roles');
+const roleWorkspaceList = $('#role-workspace-list');
+const roleWorkspaceHandle = $('#role-workspace-handle');
+const roleWorkspaceEdit = $('#role-workspace-edit');
+const roleWorkspaceDelete = $('#role-workspace-delete');
+const roleWorkspacePick = $('#role-workspace-pick');
+const roleMapReview = $('#role-map-review');
+const roleMapApply = $('#role-map-apply');
+const roleMapCancel = $('#role-map-cancel');
+const roleEditorDialog = $('#role-editor-dialog');
+const roleEditor = $('#role-editor');
+const roleNameInput = $('#role-name-input');
+const roleHexInput = $('#role-hex-input');
+const roleEditorError = $('#role-editor-error');
+const rolePalette = $('#role-palette');
+const rolePaletteToggle = $('#role-palette-toggle');
+const roleColorPlane = $('#role-color-plane');
+const roleHue = $('#role-hue');
+const roleDeleteDialog = $('#role-delete-dialog');
+const roleDeleteConfirm = $('#role-delete-confirm');
+const roleDeleteCancel = $('#role-delete-cancel');
+const roleDeleteError = $('#role-delete-error');
+let roleWorkspaceMove = null;
+let rolePalettePoint;
+let rolePaletteHover = null;
+let roleDeletion = null;
+
+$('#role-presets').innerHTML = rolePresets.map((color) => `<button type="button" class="role-swatch"
+  data-role-preset="${color}" aria-label="${color}" title="${color}" style="--role-color:${color}"></button>`).join('');
+
+function renderRoleWorkspace() {
+  if (roleWorkspace.hidden) return;
+  if (roleChoice === null || roleChoice && !roleById(roleChoice)) roleChoice = lab.roles[0]?.id ?? '';
+  const session = roleMapAssignment;
+  roleWorkspaceList.hidden = Boolean(session);
+  $('#role-workspace-actions').hidden = Boolean(session);
+  roleMapReview.hidden = !session;
+  $('#role-workspace-close').disabled = Boolean(session?.busy);
+  if (!session) {
+    const devicesByRole = new Map([['', []], ...lab.roles.map((role) => [role.id, []])]);
+    for (const node of lab.nodes) devicesByRole.get(roleOf(node)?.id ?? '').push(node.name);
+    const markup = [...lab.roles, null].map((role) => {
+      const id = role?.id ?? '';
+      const names = devicesByRole.get(id);
+      return `<button type="button" class="role-option" data-role-choice="${id}" ${roleAccent(role)}>
+        <span class="role-option-color" aria-hidden="true"></span>
+        <span class="role-option-text"><strong>${escapeText(role ? roleLabel(role) : t('Без роли'))}</strong>
+          ${names.length ? `<span>${escapeText(names.join(', '))}</span>` : ''}</span>
+        <span class="count" title="${t('Устройств: {0}', names.length)}">${names.length}</span>
+      </button>`;
+    }).join('');
+    if (roleWorkspaceList.dataset.markup !== markup) {
+      const focused = roleWorkspaceList.contains(document.activeElement) ? document.activeElement.dataset.roleChoice : undefined;
+      roleWorkspaceList.innerHTML = markup;
+      roleWorkspaceList.dataset.markup = markup;
+      if (focused !== undefined) roleWorkspaceList.querySelector(`[data-role-choice="${focused}"]`)?.focus({ preventScroll: true });
     }
-    if (focusedId) {
-      const target = document.getElementById(focusedId);
-      target?.focus({ preventScroll: true });
-      if (target && caret) target.setSelectionRange(...caret);
+    for (const option of roleWorkspaceList.querySelectorAll('[data-role-choice]')) {
+      option.setAttribute('aria-pressed', String(roleChoice === option.dataset.roleChoice));
     }
+    roleWorkspaceEdit.disabled = roleChoice === '';
+    roleWorkspaceDelete.disabled = roleChoice === '';
+    roleWorkspacePick.disabled = !lab.nodes.some((node) => (roleOf(node)?.id ?? '') !== roleChoice);
+    return;
   }
-  if (!draft) return;
-  const error = $('#role-editor-error');
-  error.textContent = draft.error;
-  error.hidden = !draft.error;
-  for (const control of $('#role-editor').elements) control.disabled = draft.busy;
-  syncRolePreview();
+  const names = [...session.ids].map((id) => nodeById(id)?.name).filter(Boolean);
+  const target = $('#role-map-target');
+  const role = roleById(session.role);
+  target.textContent = role ? roleLabel(role) : t('Без роли');
+  target.style.setProperty('--role-color', role?.color ?? '#8797a4');
+  $('#role-map-count').textContent = t('К применению: {0}', names.length);
+  $('#role-map-devices').textContent = names.join(', ');
+  const error = $('#role-map-error');
+  error.textContent = session.error;
+  error.hidden = !session.error;
+  roleMapApply.disabled = !names.length || !role && Boolean(session.role) || session.busy;
+  roleMapCancel.disabled = session.busy;
 }
+
+function openRoleWorkspace() {
+  roleWorkspace.hidden = false;
+  roleWorkspaceButton.setAttribute('aria-expanded', 'true');
+  renderRoleWorkspace();
+}
+
+function finishRoleMapAssignment() {
+  roleMapAssignment = null;
+  viewport.classList.remove('role-map-choosing');
+  renderRoleWorkspace();
+  renderCanvas();
+}
+
+function closeRoleWorkspace(restoreFocus = true) {
+  if (roleMapAssignment?.busy) return;
+  roleWorkspace.hidden = true;
+  roleWorkspaceButton.setAttribute('aria-expanded', 'false');
+  if (roleMapAssignment) finishRoleMapAssignment();
+  if (restoreFocus) roleWorkspaceButton.focus();
+}
+
+function toggleRoleTarget(card) {
+  const session = roleMapAssignment;
+  if (session.busy) return;
+  const id = Number(card.dataset.card);
+  const node = nodeById(id);
+  if (!node) return;
+  if (!session.ids.delete(id) && (roleOf(node)?.id ?? '') !== session.role) session.ids.add(id);
+  session.error = '';
+  renderRoleWorkspace();
+  renderCanvas();
+  devices.querySelector(`[data-card="${id}"] .card-head`)?.focus({ preventScroll: true });
+}
+
+roleWorkspaceButton.addEventListener('click', () => {
+  if (rscPicking) return;
+  if (roleWorkspace.hidden) {
+    openRoleWorkspace();
+    roleWorkspaceList.querySelector('[aria-pressed=true]')?.focus();
+  } else closeRoleWorkspace();
+});
+$('#role-workspace-close').addEventListener('click', () => closeRoleWorkspace());
+roleWorkspaceList.addEventListener('click', (event) => {
+  const choice = event.target.closest('[data-role-choice]');
+  if (!choice) return;
+  roleChoice = choice.dataset.roleChoice;
+  renderRoleWorkspace();
+});
+roleWorkspaceList.addEventListener('dblclick', (event) => {
+  const choice = event.target.closest('[data-role-choice]');
+  const role = roleById(choice?.dataset.roleChoice);
+  if (role) openRoleEditor(role, choice);
+});
+
+function renderRoleDeletion() {
+  if (!roleDeletion || roleDeletion.busy) return;
+  const { id } = roleDeletion;
+  const role = roleById(id);
+  const targets = lab.nodes.filter((node) => roleOf(node)?.id === id);
+  roleDeletion.role = role;
+  roleDeletion.targets = targets.map(({ id, name }) => ({ id, name }));
+  const name = $('#role-delete-name');
+  name.textContent = role ? roleLabel(role) : '';
+  name.hidden = !role;
+  if (role) name.style.setProperty('--role-color', role.color);
+  const note = $('#role-delete-note');
+  note.textContent = t(!role ? 'Роль не найдена' : targets.length ? 'Роль будет снята со следующих устройств.' : 'Роль не назначена устройствам.');
+  const list = $('#role-delete-devices');
+  list.hidden = !targets.length;
+  const markup = targets.map((node) => `<li>${escapeText(node.name)} <span>· ${escapeText(kinds[kindOf(node)].label)}</span></li>`).join('');
+  if (list.innerHTML !== markup) list.innerHTML = markup;
+  roleDeleteConfirm.disabled = !role;
+}
+
+roleWorkspaceDelete.addEventListener('click', () => {
+  if (!roleById(roleChoice) || roleMapAssignment || rscPicking || roleDeleteDialog.open) return;
+  roleDeletion = { id: roleChoice, busy: false };
+  roleDeleteError.hidden = true;
+  renderRoleDeletion();
+  roleDeleteDialog.showModal();
+});
+roleDeleteCancel.addEventListener('click', () => roleDeleteDialog.close());
+roleDeleteDialog.addEventListener('cancel', (event) => {
+  if (roleDeletion?.busy) event.preventDefault();
+});
+roleDeleteDialog.addEventListener('close', () => {
+  roleDeletion = null;
+  if (!roleWorkspaceDelete.disabled) roleWorkspaceDelete.focus();
+  else roleWorkspaceList.querySelector('[aria-pressed=true]')?.focus();
+});
+$('#role-delete-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const session = roleDeletion;
+  if (!session?.role || session.busy) return;
+  session.busy = true;
+  roleDeleteConfirm.disabled = true;
+  roleDeleteCancel.disabled = true;
+  roleDeleteError.hidden = true;
+  try {
+    await change(`/api/lab/roles/${session.id}`, 'DELETE', {
+      expectedRole: session.role, expectedDevices: session.targets,
+    }, false);
+    roleDeleteDialog.close();
+    notify(t('Роль «{0}» удалена.', roleLabel(session.role)));
+  } catch (error) {
+    roleDeleteError.textContent = error.message;
+    roleDeleteError.hidden = false;
+  } finally {
+    session.busy = false;
+    roleDeleteCancel.disabled = false;
+    if (roleDeleteDialog.open) renderRoleDeletion();
+  }
+});
+
+roleWorkspacePick.addEventListener('click', () => {
+  if (rscPicking) return;
+  if (gesture) cancelCanvasGesture();
+  groupArrangement = null;
+  armed = null;
+  lastCardClick = null;
+  closeNodeMenu();
+  roleMapAssignment = { role: roleChoice, ids: new Set(), busy: false, error: '' };
+  viewport.classList.add('role-map-choosing');
+  render();
+  roleMapCancel.focus();
+});
+roleMapCancel.addEventListener('click', () => {
+  finishRoleMapAssignment();
+  roleWorkspacePick.focus();
+});
+roleMapApply.addEventListener('click', async () => {
+  const session = roleMapAssignment;
+  if (!session || roleMapApply.disabled) return;
+  const ids = [...session.ids].filter((id) => nodeById(id));
+  session.busy = true;
+  session.error = '';
+  renderRoleWorkspace();
+  try {
+    await change('/api/nodes/role', 'PATCH', { ids, role: session.role }, false);
+    finishRoleMapAssignment();
+    roleWorkspaceList.querySelector('[aria-pressed=true]')?.focus();
+    notify(t('Обновлены роли устройств: {0}', ids.length));
+  } catch (error) {
+    session.busy = false;
+    session.error = error.message;
+    renderRoleWorkspace();
+  }
+});
+
+roleWorkspaceHandle.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0 || roleWorkspaceMove || event.target.closest('button')) return;
+  event.preventDefault();
+  const { left, top } = roleWorkspace.getBoundingClientRect();
+  roleWorkspaceMove = { id: event.pointerId, x: event.clientX - left, y: event.clientY - top };
+  roleWorkspaceHandle.setPointerCapture(event.pointerId);
+  roleWorkspaceHandle.classList.add('moving');
+});
+roleWorkspaceHandle.addEventListener('pointermove', (event) => {
+  if (roleWorkspaceMove?.id !== event.pointerId) return;
+  const map = roleWorkspace.offsetParent.getBoundingClientRect();
+  const x = clamp(event.clientX - roleWorkspaceMove.x - map.left, 0, Math.max(0, map.width - roleWorkspace.offsetWidth));
+  const y = clamp(event.clientY - roleWorkspaceMove.y - map.top, 0, Math.max(0, map.height - roleWorkspace.offsetHeight));
+  roleWorkspace.style.setProperty('--role-workspace-x', `${100 * x / map.width}%`);
+  roleWorkspace.style.setProperty('--role-workspace-y', `${100 * y / map.height}%`);
+});
+roleWorkspaceHandle.addEventListener('lostpointercapture', () => {
+  roleWorkspaceMove = null;
+  roleWorkspaceHandle.classList.remove('moving');
+});
 
 function syncRolePreview() {
-  const color = roleDraft.color;
-  if (validRoleColor(color)) {
-    $('#role-picker-input').value = color;
-    if (roleDraft.id) {
-      for (const accent of document.querySelectorAll(`[data-accent-role="${roleDraft.id}"]`)) {
-        accent.style.setProperty('--role-color', color);
-      }
-    }
-  }
-  for (const preset of $('#role-editor').querySelectorAll('[data-role-preset]')) {
+  const color = roleHexInput.value;
+  const preview = $('#role-editor-preview');
+  preview.textContent = roleNameInput.value.trim() || t('Название роли');
+  if (validRoleColor(color)) preview.style.setProperty('--role-color', color);
+  for (const preset of $('#role-presets').children) {
     preset.setAttribute('aria-pressed', String(preset.dataset.rolePreset === color.toLowerCase()));
   }
 }
 
-function openRoleEditor(button) {
-  const role = button.dataset.editRole && roleById(button.dataset.editRole);
-  if (roleDraft?.busy || button.dataset.editRole && !role) return;
-  const id = role?.id ?? null;
-  if (roleDraft?.id !== id) {
-    groupArrangement = null;
-    roleDraft = {
-      id,
-      name: role ? roleLabel(role) : '',
-      original: role,
-      color: role?.color ?? rolePresets[lab.roles.length % rolePresets.length],
-      error: '',
-      busy: false,
-    };
-    if ($('#inspector').hidden) setPanelVisible('inspector', true);
-    render();
+function roleColorToHsv(color) {
+  const [red, green, blue] = color.slice(1).match(/../g).map((channel) => Number.parseInt(channel, 16) / 255);
+  const value = Math.max(red, green, blue);
+  const chroma = value - Math.min(red, green, blue);
+  let sector = 0;
+  if (chroma) {
+    if (value === red) sector = (green - blue) / chroma;
+    else if (value === green) sector = 2 + (blue - red) / chroma;
+    else sector = 4 + (red - green) / chroma;
   }
-  const input = $(button.hasAttribute('data-edit-color') ? '#role-hex-input' : '#role-name-input');
-  input?.focus();
-  input?.select();
+  return { hue: (60 * sector + 360) % 360, saturation: value ? chroma / value : 0, value };
 }
 
-$('#role-legend').addEventListener('click', (event) => {
-  const edit = event.target.closest('[data-edit-role]');
-  if (edit) openRoleEditor(edit);
-});
+function roleColorToHex({ hue, saturation, value }) {
+  const channels = [5, 3, 1].map((offset) => {
+    const sector = (offset + hue / 60) % 6;
+    const intensity = value * (1 - saturation * clamp(Math.min(sector, 4 - sector), 0, 1));
+    return Math.round(255 * intensity).toString(16).padStart(2, '0');
+  });
+  return '#' + channels.join('');
+}
 
-$('#details').addEventListener('input', (event) => {
-  if (!roleDraft) return;
-  const input = event.target;
-  if (input.id === 'role-name-input') roleDraft.name = input.value;
-  if (['role-hex-input', 'role-picker-input'].includes(input.id)) {
-    roleDraft.color = input.value;
-    if (input.id === 'role-picker-input') $('#role-hex-input').value = input.value;
-    syncRolePreview();
+function renderRolePalette(point) {
+  const color = roleColorToHex(point);
+  roleColorPlane.style.setProperty('--role-hue', point.hue);
+  const cursor = $('#role-color-cursor');
+  cursor.style.left = `${100 * point.saturation}%`;
+  cursor.style.top = `${100 * (1 - point.value)}%`;
+  $('#role-palette-hex').value = color;
+  $('#role-editor-preview').style.setProperty('--role-color', color);
+}
+
+function resetRolePalettePoint() {
+  const color = validRoleColor(roleHexInput.value) ? roleHexInput.value : '#087b6d';
+  rolePalettePoint = roleColorToHsv(color);
+  rolePaletteHover = null;
+  roleHue.value = rolePalettePoint.hue;
+  renderRolePalette(rolePalettePoint);
+}
+
+function setRolePaletteOpen(open) {
+  rolePalette.hidden = !open;
+  rolePaletteToggle.setAttribute('aria-expanded', String(open));
+  if (open) resetRolePalettePoint();
+  else syncRolePreview();
+}
+
+function palettePointAt(pointer) {
+  const rect = roleColorPlane.getBoundingClientRect();
+  return { hue: rolePalettePoint.hue, saturation: clamp((pointer.clientX - rect.left) / rect.width, 0, 1),
+    value: clamp(1 - (pointer.clientY - rect.top) / rect.height, 0, 1) };
+}
+
+function chooseRolePaletteColor(point) {
+  roleHexInput.value = roleColorToHex(point);
+  setRolePaletteOpen(false);
+  rolePaletteToggle.focus();
+}
+
+rolePaletteToggle.addEventListener('click', () => setRolePaletteOpen(rolePalette.hidden));
+roleHue.addEventListener('input', () => {
+  rolePalettePoint.hue = Number(roleHue.value);
+  renderRolePalette(rolePalettePoint);
+});
+roleColorPlane.addEventListener('pointermove', (event) => {
+  if (roleDraft?.busy) return;
+  rolePaletteHover = palettePointAt(event);
+  renderRolePalette(rolePaletteHover);
+});
+roleColorPlane.addEventListener('pointerleave', () => {
+  rolePaletteHover = null;
+  if (rolePalette.hidden) return;
+  renderRolePalette(rolePalettePoint);
+});
+roleColorPlane.addEventListener('click', (event) => {
+  if (!roleDraft?.busy) chooseRolePaletteColor(rolePaletteHover ?? palettePointAt(event));
+});
+roleColorPlane.addEventListener('keydown', (event) => {
+  if (roleDraft?.busy) return;
+  const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    chooseRolePaletteColor(rolePalettePoint);
+  } else if (Object.hasOwn(directions, event.key)) {
+    event.preventDefault();
+    const [horizontal, vertical] = directions[event.key];
+    const step = event.shiftKey ? .1 : .02;
+    rolePalettePoint.saturation = clamp(rolePalettePoint.saturation + horizontal * step, 0, 1);
+    rolePalettePoint.value = clamp(rolePalettePoint.value + vertical * step, 0, 1);
+    renderRolePalette(rolePalettePoint);
   }
 });
 
-$('#details').addEventListener('submit', async (event) => {
-  if (event.target.id !== 'role-editor') return;
+function openRoleEditor(role, opener) {
+  if (roleEditorDialog.open || roleMapAssignment || rscPicking) return;
+  roleDraft = { original: role, busy: false, opener };
+  $('#role-editor-title').textContent = t(role ? 'Цвет и название' : 'Добавить роль');
+  roleNameInput.value = role ? roleLabel(role) : '';
+  roleHexInput.value = role?.color ?? rolePresets[lab.roles.length % rolePresets.length];
+  roleEditorError.hidden = true;
+  setRolePaletteOpen(false);
+  roleEditorDialog.showModal();
+  roleNameInput.select();
+}
+
+$('#role-workspace-add').addEventListener('click', (event) => openRoleEditor(null, event.currentTarget));
+roleWorkspaceEdit.addEventListener('click', () => openRoleEditor(roleById(roleChoice), roleWorkspaceEdit));
+$('#role-legend').addEventListener('click', (event) => {
+  const edit = event.target.closest('[data-edit-role]');
+  if (!edit || roleMapAssignment || rscPicking) return;
+  roleChoice = edit.dataset.editRole;
+  openRoleWorkspace();
+  openRoleEditor(roleById(roleChoice), roleWorkspaceEdit);
+});
+
+roleEditor.addEventListener('input', (event) => {
+  if (event.target !== roleNameInput && event.target !== roleHexInput) return;
+  syncRolePreview();
+  if (event.target === roleHexInput && !rolePalette.hidden && validRoleColor(roleHexInput.value)) resetRolePalettePoint();
+});
+$('#role-presets').addEventListener('click', (event) => {
+  const preset = event.target.closest('[data-role-preset]');
+  if (!preset) return;
+  roleHexInput.value = preset.dataset.rolePreset;
+  setRolePaletteOpen(false);
+});
+function cancelRolePalette() {
+  setRolePaletteOpen(false);
+  rolePaletteToggle.focus();
+}
+
+$('#role-editor-cancel').addEventListener('click', () => {
+  if (roleDraft?.busy) return;
+  if (rolePalette.hidden) roleEditorDialog.close();
+  else cancelRolePalette();
+});
+roleEditorDialog.addEventListener('cancel', (event) => {
+  if (roleDraft?.busy) event.preventDefault();
+  else if (!rolePalette.hidden) {
+    event.preventDefault();
+    cancelRolePalette();
+  }
+});
+roleEditorDialog.addEventListener('close', () => {
+  roleDraft?.opener.focus();
+  roleDraft = null;
+});
+roleEditor.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!roleDraft || roleDraft.busy) return;
   const draft = roleDraft;
+  const oldRole = draft.original;
+  const name = oldRole && roleNameInput.value === roleLabel(oldRole) ? oldRole.name : roleNameInput.value;
+  const color = roleHexInput.value;
   draft.busy = true;
-  draft.error = '';
-  renderDetails();
-  const name = draft.original && draft.name === roleLabel(draft.original) ? draft.original.name : draft.name;
+  roleEditorError.hidden = true;
+  for (const control of roleEditor.elements) control.disabled = true;
   try {
-    await change(draft.id ? `/api/lab/roles/${draft.id}` : '/api/lab/roles', draft.id ? 'PATCH' : 'POST',
-      { name, color: draft.color }, false);
-    if (roleDraft === draft) roleDraft = null;
+    const previousIds = new Set(lab.roles.map(({ id }) => id));
+    const snapshot = await change(oldRole ? `/api/lab/roles/${oldRole.id}` : '/api/lab/roles',
+      oldRole ? 'PATCH' : 'POST', { name, color }, false);
+    roleChoice = oldRole?.id ?? snapshot.roles.find(({ id }) => !previousIds.has(id))?.id ?? null;
+    renderRoleWorkspace();
+    roleEditorDialog.close();
   } catch (error) {
-    draft.error = error.message;
+    roleEditorError.textContent = error.message;
+    roleEditorError.hidden = false;
+  } finally {
     draft.busy = false;
+    for (const control of roleEditor.elements) control.disabled = false;
   }
-  render();
 });
 
 const roleAssignment = $('#role-assignment');
@@ -2193,7 +2897,7 @@ function connect(port) {
 }
 
 viewport.addEventListener('pointerdown', (event) => {
-  if (rscPicking) return;
+  if (rscPicking || roleMapAssignment) return;
   if (event.target.closest('[data-free-ports]')) return;
   if (event.button !== 0 || gesture || canvasMovePending) return;
   if (groupArrangement) return;
@@ -2358,6 +3062,11 @@ function renderLinkCapture(id) {
 }
 
 viewport.addEventListener('click', (event) => {
+  if (roleMapAssignment) {
+    const card = event.target.closest('.card');
+    if (card) toggleRoleTarget(card);
+    return;
+  }
   if (groupArrangement) return;
   const portToggle = event.target.closest('[data-free-ports]');
   if (portToggle) {
@@ -2383,7 +3092,7 @@ viewport.addEventListener('click', (event) => {
 });
 
 viewport.addEventListener('keydown', (event) => {
-  if (groupArrangement) return;
+  if (groupArrangement || roleMapAssignment) return;
   const cable = event.target.closest('[data-link]');
   if (cable && ['Enter', ' '].includes(event.key)) {
     event.preventDefault();
@@ -2396,6 +3105,7 @@ function bindNodeMenu(root, key) {
     const target = event.target.closest(`[data-${key}]`);
     if (!target || gesture) return;
     event.preventDefault();
+    if (root === viewport && roleMapAssignment) return;
     const anchor = fromKeyboard ? target.getBoundingClientRect() : null;
     const x = anchor ? anchor.left + 12 : event.clientX;
     const y = anchor ? Math.min(anchor.top + 26, anchor.bottom) : event.clientY;
@@ -2436,7 +3146,7 @@ function groupNodeActions(nodes) {
   return [
     ['start-selected', t('Запустить выделенные ({0})', stoppedCount), 'play', stoppedCount > 0],
     ['stop-selected', t('Остановить выделенные ({0})', runningCount), 'stop', runningCount > 0],
-    ...(nodes.every((node) => kindOf(node) === 'router') ? [['assign-role', t('Назначить роль'), 'edit', true]] : []),
+    ['assign-role', t('Назначить роль'), 'edit', true],
     ['arrange-selected', t('Расстановка выделенных…'), 'layout', !canvasMovePending],
     ['delete-selected', t('Удалить выделенные ({0})', nodes.length), 'trash', nodes.every(canDeleteNode)],
   ];
@@ -2460,6 +3170,7 @@ function singleNodeActions(node) {
       ['script', t('Скрипт запуска'), 'edit', true],
     ] : []),
     ...(kind === 'switch' ? [['ports', t('Настроить порты'), 'network', true]] : []),
+    ...(kind === 'nat' ? [['nat', t('Настройки NAT'), 'network', true]] : []),
     ...(kind === 'pc' ? [
       ['pc-terminal', t('Терминал'), 'terminal', running],
       ['pc-network', t('Настроить IPv4'), 'network', canStart],
@@ -2549,6 +3260,16 @@ window.addEventListener('resize', () => closeNodeMenu());
 
 document.addEventListener('keydown', (event) => {
   if (event.defaultPrevented || event.key !== 'Escape') return;
+  if (!roleWorkspace.hidden && !document.querySelector('dialog[open]')) {
+    if (roleMapAssignment) {
+      if (!roleMapAssignment.busy) roleMapCancel.click();
+      return;
+    }
+    if (roleWorkspace.contains(event.target) || event.target === roleWorkspaceButton) {
+      closeRoleWorkspace();
+      return;
+    }
+  }
   if (groupArrangement && !document.querySelector('dialog[open]')) closeGroupArrangement();
   if (gesture) cancelCanvasGesture();
   if (armed) {
@@ -2594,27 +3315,6 @@ inventoryList.addEventListener('click', async (event) => {
 });
 
 $('#details').addEventListener('click', (event) => {
-  const edit = event.target.closest('[data-edit-role], #add-topology-role');
-  if (edit) {
-    openRoleEditor(edit);
-    return;
-  }
-  if (event.target.closest('#role-editor-cancel')) {
-    roleDraft = null;
-    render();
-    return;
-  }
-  const preset = event.target.closest('[data-role-preset]');
-  if (preset && roleDraft) {
-    roleDraft.color = preset.dataset.rolePreset;
-    $('#role-hex-input').value = roleDraft.color;
-    syncRolePreview();
-    return;
-  }
-  if (event.target.closest('#role-assign-selected')) {
-    openRoleAssignment(roleDraft?.id);
-    return;
-  }
   const portLink = event.target.closest('[data-inspect-link]');
   if (portLink) {
     event.preventDefault();
@@ -2639,6 +3339,28 @@ async function performLinkAction(id, action, trigger) {
   const link = lab.links.find((entry) => entry.id === id);
   if (!link || trigger.disabled) return;
   const path = `/api/links/${id}`;
+  if (action === 'link-profile') {
+    cableDialog.dataset.link = id;
+    $('#cable-delay').value = link.profile?.delayMs ?? 0;
+    $('#cable-jitter').value = link.profile?.jitterMs ?? 0;
+    $('#cable-loss').value = link.profile?.lossPercent ?? 0;
+    $('#cable-profile-error').hidden = true;
+    cableDialog.showModal();
+    return;
+  }
+  if (action === 'vlan-path') {
+    for (const [field, slot] of [['source', link.a[0]], ['destination', link.b[0]]]) {
+      const select = $(`#vlan-path-${field}`);
+      select.replaceChildren(...lab.nodes.map(node => new Option(node.name, node.id)));
+      select.value = slot;
+    }
+    $('#vlan-path-status').textContent = '';
+    $('#vlan-path-result').replaceChildren();
+    lastVlanPath = [];
+    $('#show-vlan-path').hidden = true;
+    vlanPathDialog.showModal();
+    return;
+  }
   trigger.disabled = true;
   try {
     if (action === 'unlink') await change(path, 'DELETE');
@@ -2656,6 +3378,91 @@ async function performLinkAction(id, action, trigger) {
     }
   }
 }
+
+const cableDialog = $('#cable-settings');
+const vlanPathDialog = $('#vlan-path-dialog');
+let lastVlanPath = [];
+const vlanHighlight = new Map();
+function clearVlanHighlight() {
+  vlanHighlight.clear();
+  $('#clear-vlan-path').hidden = true;
+}
+$('#clear-vlan-path').addEventListener('click', () => { clearVlanHighlight(); renderCables(); });
+$('#show-vlan-path').addEventListener('click', () => {
+  clearVlanHighlight();
+  for (const hop of lastVlanPath) vlanHighlight.set(hop.link, hop.issue ? 'vlan-break' : 'vlan-hop');
+  $('#clear-vlan-path').hidden = !vlanHighlight.size;
+  vlanPathDialog.close();
+  renderCables();
+});
+$('#cancel-cable-settings').addEventListener('click', () => cableDialog.close());
+$('#close-vlan-path').addEventListener('click', () => vlanPathDialog.close());
+
+async function saveCableProfile(reset) {
+  const save = $('#save-cable-profile');
+  const clear = $('#reset-cable-profile');
+  save.disabled = clear.disabled = true;
+  const profile = { delayMs: reset ? 0 : $('#cable-delay').valueAsNumber,
+    jitterMs: reset ? 0 : $('#cable-jitter').valueAsNumber, lossPercent: reset ? 0 : $('#cable-loss').valueAsNumber };
+  try {
+    await change(`/api/links/${cableDialog.dataset.link}`, 'PATCH', { profile }, false);
+    cableDialog.close();
+  } catch (error) {
+    $('#cable-profile-error').textContent = error.message;
+    $('#cable-profile-error').hidden = false;
+  } finally {
+    save.disabled = clear.disabled = false;
+  }
+}
+$('#cable-profile-form').addEventListener('submit', event => { event.preventDefault(); void saveCableProfile(false); });
+$('#reset-cable-profile').addEventListener('click', () => void saveCableProfile(true));
+
+const vlanIssues = { disabled_cable: 'Отключённый кабель', missing_membership: 'VLAN отсутствует или порт неактивен',
+  tag_mismatch: 'Несовпадение тегирования', pvid_mismatch: 'Несовпадение PVID', different_bridges: 'Порты на разных мостах' };
+$('#vlan-path-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $('#check-vlan-path');
+  const status = $('#vlan-path-status');
+  button.disabled = true;
+  status.textContent = t('Проверяем…');
+  $('#vlan-path-result').replaceChildren();
+  $('#show-vlan-path').hidden = true;
+  lastVlanPath = [];
+  try {
+    const data = await api('/api/lab/vlan-path', 'POST', { source: +$('#vlan-path-source').value,
+      destination: +$('#vlan-path-destination').value, vlan: $('#vlan-path-id').valueAsNumber }, 60000);
+    const labels = { no_path: 'Путь на схеме отсутствует', unconfirmed: 'Часть пути не подтверждена наблюдениями',
+      consistent: 'Настройки выбранного пути согласованы', stale: 'Схема изменилась во время проверки' };
+    status.textContent = data.status === 'break' ? t('Разрыв пути: {0}', t(vlanIssues[data.firstIssue.reason])) : t(labels[data.status]);
+    if (data.status !== 'stale') {
+      lastVlanPath = data.hops;
+      $('#show-vlan-path').hidden = !lastVlanPath.length;
+    }
+    for (const hop of data.hops) {
+      const step = document.createElement('li');
+      for (const side of [hop.a, hop.b]) {
+        const label = document.createElement('div');
+        const mode = side.status === 'tagged' ? t('Тегированный') : side.status === 'untagged' ? t('Нетегированный')
+          : side.status === 'not_member' || side.status === 'inactive' ? t(vlanIssues.missing_membership) : t('Не подтверждено');
+        const allowed = side.allowed ? ` · 802.1Q ${side.allowed.tagged.join(', ') || '—'} / ${side.allowed.untagged.join(', ') || '—'}` : '';
+        label.textContent = `${side.device} · ether${side.port} · ${side.source === 'routeros' ? 'RouterOS' : t('Схема')} · ${mode}`
+          + (side.portSettings ? ` · PVID ${side.portSettings.pvid}` : '') + allowed;
+        step.append(label);
+      }
+      if (hop.issue) {
+        const issue = document.createElement('div');
+        issue.className = 'form-error';
+        issue.textContent = t(vlanIssues[hop.issue]);
+        step.append(issue);
+      }
+      $('#vlan-path-result').append(step);
+    }
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
 
 async function performDeviceAction(id, action, trigger) {
   const node = nodeById(id);
@@ -2695,7 +3502,7 @@ async function performDeviceAction(id, action, trigger) {
     openPcNetwork(id);
     return;
   }
-  if (['name', 'ports', 'script', 'resources'].includes(action)) {
+  if (['name', 'ports', 'script', 'resources', 'nat'].includes(action)) {
     openSettings(id, action);
     return;
   }
@@ -2765,6 +3572,9 @@ const configurationList = $('#configuration-list');
 const configurationDestination = $('#move-catalog-entry');
 const configurationDate = new Intl.DateTimeFormat(uiLanguage, { dateStyle: 'medium', timeStyle: 'short' });
 let configurationBusy = false;
+let configurationEstimateActive;
+let configurationEstimateRequest = 0;
+const pendingConfigurationSaves = new Map();
 let configurationItems = [];
 let configurationFolders = [];
 let emptyConfigurationFolders = new Set();
@@ -2779,6 +3589,10 @@ const expandedFolders = new Set(['']);
 
 function renderConfigurationControls() {
   const active = startable().some((node) => !['stopped', 'error'].includes(node.status));
+  if (configurationDialog.open && active !== configurationEstimateActive) {
+    configurationEstimateActive = active;
+    void refreshConfigurationEstimate(active);
+  }
   const blocked = active || configurationBusy;
   $('#configuration-running').hidden = !active;
   $('#download-configuration').setAttribute('aria-disabled', String(blocked));
@@ -2797,11 +3611,56 @@ function renderConfigurationControls() {
   configurationList.querySelectorAll('button').forEach((button) => { button.disabled = configurationBusy; });
 }
 
+async function refreshConfigurationEstimate(active) {
+  const request = ++configurationEstimateRequest;
+  const label = $('#configuration-estimate');
+  label.textContent = '';
+  if (active) return;
+  const estimate = await api('/api/configurations/estimate').catch(() => null);
+  if (request !== configurationEstimateRequest || !configurationDialog.open) return;
+  label.textContent = Number.isSafeInteger(estimate?.estimatedBytes)
+    ? ` (≈ ${projectFileSize(estimate.estimatedBytes)})` : ` (${t('оценка недоступна')})`;
+}
+
 function configurationStatus(message, failed = false) {
   const element = $('#configuration-message');
   element.textContent = message;
   element.classList.toggle('form-error', failed);
   element.hidden = !message;
+}
+
+async function saveConfiguration(name, folder, progress) {
+  const key = JSON.stringify([name, folder]);
+  const requestId = pendingConfigurationSaves.get(key) ?? Array.from(crypto.getRandomValues(new Uint8Array(12)),
+    (byte) => byte.toString(16).padStart(2, '0')).join('');
+  pendingConfigurationSaves.set(key, requestId);
+  let created = false;
+  let failures = 0;
+  for (;;) {
+    let job;
+    try {
+      job = created ? await api(`/api/configurations/jobs/${requestId}`)
+        : await api('/api/configurations', 'POST', { name, folder, requestId });
+      created = true;
+      failures = 0;
+    } catch (error) {
+      if (created && error.status === 404) created = false;
+      else if (!responseUncertain(error)) {
+        pendingConfigurationSaves.delete(key);
+        throw error;
+      }
+      if (++failures >= 5) throw new Error(t('Не удалось проверить результат. Повторите сохранение с тем же именем и папкой.'));
+      progress(t('Уточняем результат сохранения…'));
+    }
+    if (job?.status === 'saved' || job?.status === 'failed') {
+      pendingConfigurationSaves.delete(key);
+      if (job.status === 'failed') throw new Error(localizeDiagnostic(job.error));
+      return job.entry;
+    }
+    if (job) progress(job.disksTotal > 0 ? t('Сохраняем конфигурацию… Диски: {0} из {1}', job.disksDone, job.disksTotal)
+      : t('Сохраняем конфигурацию…'));
+    await new Promise((resolve) => setTimeout(resolve, 650));
+  }
 }
 
 const folderParent = (path) => path.split('/').slice(0, -1).join('/');
@@ -2895,6 +3754,7 @@ function renderConfigurationPreview() {
   info.textContent = entry ? configurationDate.format(new Date(entry.created)) :
     (emptyConfigurationFolders.has(configurationFolder) ? t('Папка пуста.') : t('Удалить можно только пустую папку.'));
   if (details) info.textContent += ' ' + t('· Устройств: {0} · Соединений: {1}', details.nodes.length, details.links.length);
+  if (Number.isSafeInteger(details?.bytes)) info.textContent += ' ' + t('· Размер архива: {0}', projectFileSize(details.bytes));
   const devices = $('#configuration-devices');
   devices.hidden = !details?.nodes.length;
   const description = $('#configuration-device-list');
@@ -3043,24 +3903,282 @@ async function configurationOperation(message, operation) {
   }
 }
 
-function restoreSnapshot(snapshot) {
+function restoreSnapshot({ checkpoint, ...snapshot }) {
   closeTopologyTitleEditor();
   armed = null;
   selected = null;
   groupArrangement = null;
-  roleDraft = null;
+  closeRoleWorkspace(false);
+  roleChoice = null;
   nodeSelection.clear();
   collapsedPorts.clear();
   savePortView();
   shownCredentials = null;
   autoFit = true;
+  configurationEstimateActive = undefined;
   apply(snapshot);
   render();
   viewport.scrollTo(0, 0);
-  return t('Стенд загружен.');
+  return checkpoint ? t('Стенд загружен. Точка возврата «{0}» сохранена ({1}).', checkpoint.name, projectFileSize(checkpoint.bytes))
+    : t('Стенд загружен.');
 }
 
+function chooseCheckpoint(incoming) {
+  return window.prompt(t('Точка возврата перед загрузкой «{0}». Текущий проект: {1} устройств, {2} соединений{3}. Введите имя копии или оставьте поле пустым для загрузки без копии.',
+    incoming, lab.nodes.length, lab.links.length, $('#configuration-estimate').textContent),
+  t('Перед загрузкой · {0}', lab.title).slice(0, 80));
+}
+
+const newProjectDialog = $('#new-project-dialog');
+const projectBackupDialog = $('#project-backup-dialog');
+const projectBackupOption = $('#new-project-keep-copy');
+const projectSize = new Intl.NumberFormat(uiLanguage, { maximumFractionDigits: 2 });
+let resetPreview = null;
+let resetBusy = false;
+let projectBackupBusy = false;
+
+function projectFileSize(bytes) {
+  const units = ['{0} Б', '{0} КиБ', '{0} МиБ', '{0} ГиБ', '{0} ТиБ'];
+  let unit = 0;
+  while (bytes >= 1024 && unit < units.length - 1) {
+    bytes /= 1024;
+    unit += 1;
+  }
+  return t(units[unit], projectSize.format(bytes));
+}
+
+const resourcesDialog = $('#server-resources');
+let resourcesTimer;
+let waveRequestPending = false;
+
+function renderWave(wave) {
+  const active = wave?.status === 'running';
+  $('#start-wave').disabled = !!active || waveRequestPending;
+  $('#resume-wave').hidden = wave?.status !== 'paused';
+  $('#resume-wave').disabled = waveRequestPending;
+  if (!wave) { $('#wave-status').textContent = ''; return; }
+  const current = nodeById(wave.current)?.name ?? wave.current ?? '—';
+  const message = t('Запущено: {0} · Осталось: {1}', wave.started.length, wave.remaining.length);
+  $('#wave-status').textContent = wave.status !== 'paused' ? message : (wave.reason === 'memory'
+    ? t('Очередь приостановлена: {0}. Доступно {1} МиБ, требуется {2} МиБ.', current, wave.availableMiB, wave.requiredMiB)
+    : t('Очередь приостановлена на {0}. Проверьте состояние устройства.', current)) + ' ' + message;
+}
+
+async function refreshResources() {
+  try {
+    const [resources, { wave }] = await Promise.all([api('/api/lab/resources'), api('/api/lab/wave')]);
+    if (!resourcesDialog.open) return;
+    const { availableBytes, totalBytes, cpuPercent, devices } = resources;
+    $('#linux-resource-summary').textContent = t('RAM: {0} доступно из {1} · CPU: {2}', projectFileSize(availableBytes),
+      projectFileSize(totalBytes), cpuPercent === null ? '—' : `${projectSize.format(cpuPercent)}%`);
+    $('#device-resource-list').replaceChildren(...devices.map(({ name, configuredMiB, rssBytes }) => {
+      const row = document.createElement('li');
+      row.textContent = t('{0} · выделено: {1} · RSS: {2}', name,
+        configuredMiB === null ? '—' : t('{0} МиБ', configuredMiB), rssBytes === null ? '—' : projectFileSize(rssBytes));
+      return row;
+    }));
+    if (!waveRequestPending) renderWave(wave);
+  } catch (error) {
+    $('#linux-resource-summary').textContent = error.message;
+  } finally {
+    if (resourcesDialog.open) resourcesTimer = setTimeout(refreshResources, 1800);
+  }
+}
+
+$('#open-server-resources').addEventListener('click', () => {
+  const routers = lab.nodes.filter(node => kindOf(node) === 'router');
+  $('#wave-routers').textContent = routers.map(node => node.name).join(', ');
+  $('#wave-order').value = routers.filter(canStartNode).map(node => node.name).join(', ');
+  resourcesDialog.showModal();
+  void refreshResources();
+});
+$('#close-server-resources').addEventListener('click', () => resourcesDialog.close());
+resourcesDialog.addEventListener('close', () => clearTimeout(resourcesTimer));
+
+async function sendWave(resume) {
+  if (waveRequestPending) return;
+  const names = $('#wave-order').value.split(',').map(name => name.trim().toLowerCase()).filter(Boolean);
+  const ids = names.map(name => lab.nodes.find(node => kindOf(node) === 'router' && node.name.toLowerCase() === name)?.id);
+  if (!resume && (!ids.length || ids.some(id => id === undefined))) {
+    $('#wave-status').textContent = t('Укажите имена CHR из текущей топологии');
+    return;
+  }
+  waveRequestPending = $('#start-wave').disabled = $('#resume-wave').disabled = true;
+  try {
+    const { wave } = await api('/api/lab/wave', 'POST', { ids: resume ? [] : ids, resume,
+      delaySeconds: $('#wave-delay').valueAsNumber, minimumMiB: $('#wave-minimum').valueAsNumber });
+    waveRequestPending = false;
+    renderWave(wave);
+  } catch (error) {
+    $('#wave-status').textContent = error.message;
+  } finally {
+    waveRequestPending = false;
+  }
+}
+
+$('#wave-form').addEventListener('submit', event => { event.preventDefault(); void sendWave(false); });
+$('#resume-wave').addEventListener('click', () => void sendWave(true));
+
+function renderNewProjectControls() {
+  if (!newProjectDialog.open) return;
+  const blocked = resetPreview?.blocked || startable().some((node) => !['stopped', 'error'].includes(node.status));
+  const ready = resetPreview && !blocked && !resetBusy;
+  $('#new-project-confirm').disabled = !ready;
+  projectBackupOption.disabled = !ready;
+  $('#new-project-cancel').disabled = resetBusy;
+  const status = $('#new-project-status');
+  status.textContent = t(resetBusy ? (resetPreview ? 'Очищаем текущий проект…' : 'Проверяем текущий проект…')
+    : blocked ? 'Остановите все CHR и ПК перед очисткой проекта'
+      : resetPreview ? 'Все CHR и ПК остановлены' : '');
+  status.classList.toggle('form-error', !!blocked);
+}
+
+function newProjectError(message = '') {
+  const element = $('#new-project-error');
+  element.textContent = message;
+  element.hidden = !message;
+}
+
+function clearProjectBackupOption() {
+  projectBackupOption.checked = false;
+  $('#new-project-saved').hidden = true;
+}
+
+async function loadProjectResetPreview() {
+  const data = await api('/api/lab/new-project');
+  if (resetPreview && resetPreview.version !== data.version) clearProjectBackupOption();
+  resetPreview = data;
+  $('#new-project-description').textContent = t('Текущий проект «{0}»', data.title);
+  $('#new-project-topology').textContent = [data.nodes, data.links, data.roles].join(' · ');
+  for (const [kind, info] of Object.entries({ chr: data.disks.chr, pc: data.disks.pc, captures: data.captures })) {
+    $(`#new-project-${kind}`).textContent = `${info.count} · ${projectFileSize(info.bytes)}`;
+  }
+  $('#new-project-pc-row').hidden = !data.disks.pc.count;
+  $('#new-project-backups').textContent = data.backups;
+  $('#new-project-backups-row').hidden = !data.backups;
+  $('#new-project-files').hidden = false;
+}
+
+$('#new-project').addEventListener('click', async () => {
+  resetPreview = null;
+  resetBusy = true;
+  clearProjectBackupOption();
+  newProjectError();
+  $('#new-project-files').hidden = true;
+  $('#new-project-description').textContent = '';
+  newProjectDialog.showModal();
+  renderNewProjectControls();
+  try {
+    await loadProjectResetPreview();
+  } catch (error) {
+    newProjectError(error.message);
+  } finally {
+    resetBusy = false;
+    renderNewProjectControls();
+  }
+});
+
+$('#new-project-cancel').addEventListener('click', () => newProjectDialog.close());
+newProjectDialog.addEventListener('cancel', (event) => {
+  if (resetBusy || projectBackupDialog.open) event.preventDefault();
+});
+
+$('#new-project-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if ($('#new-project-confirm').disabled) return;
+  resetBusy = true;
+  version += 1;
+  writes += 1;
+  newProjectError();
+  renderNewProjectControls();
+  try {
+    const snapshot = await api('/api/lab/new-project', 'POST', { confirmed: true, version: resetPreview.version }, 0);
+    newProjectDialog.close();
+    restoreSnapshot(snapshot);
+  } catch (error) {
+    newProjectError(error.message);
+    try {
+      await loadProjectResetPreview();
+    } catch {
+      resetPreview = null;
+      $('#new-project-files').hidden = true;
+    }
+  } finally {
+    writes -= 1;
+    resetBusy = false;
+    renderNewProjectControls();
+  }
+});
+
+function projectBackupStatus(message = '', failed = false) {
+  const element = $('#project-backup-status');
+  element.textContent = message;
+  element.classList.toggle('form-error', failed);
+  element.hidden = !message;
+}
+
+projectBackupOption.addEventListener('change', async () => {
+  $('#new-project-saved').hidden = true;
+  if (!projectBackupOption.checked) return;
+  const name = $('#project-backup-name');
+  const folder = $('#project-backup-folder');
+  const save = $('#project-backup-save');
+  name.value = resetPreview.title;
+  folder.replaceChildren(new Option(folderBreadcrumb(''), ''));
+  save.disabled = true;
+  projectBackupStatus(t('Загружаем список…'));
+  projectBackupDialog.showModal();
+  try {
+    const { folders } = await api('/api/configurations');
+    if (!projectBackupDialog.open) return;
+    folder.replaceChildren(new Option(folderBreadcrumb(''), ''),
+      ...folders.map((path) => new Option(folderBreadcrumb(path), path)));
+    if (folders.includes(configurationFolder)) folder.value = configurationFolder;
+    save.disabled = false;
+    projectBackupStatus();
+  } catch (error) {
+    projectBackupStatus(error.message, true);
+  }
+});
+
+$('#project-backup-cancel').addEventListener('click', () => projectBackupDialog.close());
+projectBackupDialog.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  event.preventDefault();
+  if (!projectBackupBusy) projectBackupDialog.close();
+});
+projectBackupDialog.addEventListener('cancel', (event) => {
+  if (projectBackupBusy) event.preventDefault();
+});
+projectBackupDialog.addEventListener('close', () => {
+  if ($('#new-project-saved').hidden) clearProjectBackupOption();
+  projectBackupOption.focus();
+});
+
+$('#project-backup-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const name = $('#project-backup-name');
+  const folder = $('#project-backup-folder');
+  const cancel = $('#project-backup-cancel');
+  const save = $('#project-backup-save');
+  if (save.disabled) return;
+  projectBackupBusy = name.disabled = folder.disabled = cancel.disabled = save.disabled = true;
+  projectBackupStatus(t('Сохраняем конфигурацию…'));
+  try {
+    const entry = await saveConfiguration(name.value, folder.value, projectBackupStatus);
+    const saved = $('#new-project-saved');
+    saved.textContent = t('Конфигурация «{0}» сохранена.', entry.name);
+    saved.hidden = false;
+    projectBackupDialog.close();
+  } catch (error) {
+    projectBackupStatus(error.message, true);
+  } finally {
+    projectBackupBusy = name.disabled = folder.disabled = cancel.disabled = save.disabled = false;
+  }
+});
+
 $('#configurations').addEventListener('click', () => {
+  configurationEstimateActive = undefined;
   configurationDialog.showModal();
   void configurationOperation(t('Загружаем список…'), async () => {
     await refreshConfigurations();
@@ -3097,14 +4215,19 @@ $('#choose-configuration').addEventListener('click', () => $('#configuration-fil
 $('#configuration-file').addEventListener('change', (event) => {
   const file = event.target.files[0];
   event.target.value = '';
-  if (!file || !window.confirm(t('Загрузить «{0}» и заменить текущий стенд?', file.name))) return;
+  if (!file) return;
+  const checkpoint = chooseCheckpoint(file.name);
+  if (checkpoint === null) return;
   void configurationOperation(t('Проверяем архив и загружаем стенд…'), async () => {
-    const response = await fetch('/api/lab/archive', {
+    const query = checkpoint.trim() ? '?' + new URLSearchParams({ checkpoint: checkpoint.trim() }) : '';
+    const response = await fetch('/api/lab/archive' + query, {
       method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: file,
     });
     const snapshot = await response.json();
     if (!response.ok) throw new Error(localizeDiagnostic(snapshot.error) || `HTTP ${response.status}`);
-    return restoreSnapshot(snapshot);
+    const message = restoreSnapshot(snapshot);
+    if (snapshot.checkpoint) await refreshConfigurations(snapshot.checkpoint);
+    return message;
   });
 });
 
@@ -3113,7 +4236,7 @@ $('#save-configuration-form').addEventListener('submit', (event) => {
   if ($('#save-configuration').disabled) return;
   const name = $('#configuration-name');
   void configurationOperation(t('Сохраняем конфигурацию…'), async () => {
-    const entry = await api('/api/configurations', 'POST', { name: name.value, folder: configurationFolder }, 0);
+    const entry = await saveConfiguration(name.value, configurationFolder, configurationStatus);
     name.value = '';
     await refreshConfigurations(entry);
     return t('Конфигурация сохранена в каталоге.');
@@ -3315,9 +4438,15 @@ $('#delete-catalog-folder').addEventListener('click', () => {
 
 $('#load-catalog-entry').addEventListener('click', () => {
   const entry = configurationSelection;
-  if (!entry || !window.confirm(t('Загрузить «{0}» и заменить текущий стенд?', entry.name))) return;
-  void configurationOperation(t('Проверяем архив и загружаем стенд…'), async () =>
-    restoreSnapshot(await api(configurationPath(entry, '/load'), 'POST', {}, 0)));
+  if (!entry) return;
+  const checkpoint = chooseCheckpoint(entry.name);
+  if (checkpoint === null) return;
+  void configurationOperation(t('Проверяем архив и загружаем стенд…'), async () => {
+    const snapshot = await api(configurationPath(entry, '/load'), 'POST', { checkpoint: checkpoint.trim() || null }, 0);
+    const message = restoreSnapshot(snapshot);
+    if (snapshot.checkpoint) await refreshConfigurations(snapshot.checkpoint);
+    return message;
+  });
 });
 
 $('#delete-catalog-entry').addEventListener('click', () => {
@@ -3527,6 +4656,7 @@ const devicePackageInstall = $('#device-packages-install');
 const deviceSelection = new Set();
 const installStatus = {
   queued: 'Пакеты ожидают установки',
+  downloading: 'Загрузка пакетов целевой версии…',
   uploading: 'Передача пакетов на CHR…',
   restarting: 'CHR перезагружается и устанавливает пакеты…',
   ready: 'Установка подтверждена RouterOS.',
@@ -3536,9 +4666,10 @@ let deviceInfo;
 let deviceError = '';
 let deviceWorking = false;
 let devicePackageTimer;
+let devicePackageRequest = 0;
 
 function packageInstallationActive(info) {
-  return ['queued', 'uploading', 'restarting'].includes(info?.operation?.status);
+  return ['queued', 'downloading', 'uploading', 'restarting'].includes(info?.operation?.status);
 }
 
 function updateDevicePackageActions() {
@@ -3574,16 +4705,22 @@ function renderDevicePackages() {
 
 function setDevicePackageInfo(info) {
   deviceInfo = { ...info, installed: info.installed ?? deviceInfo?.installed };
+  if (info.version && devicePackageTarget) {
+    devicePackageTarget.version = info.version;
+    $('#device-packages-version').textContent = `RouterOS ${info.version} · x86`;
+  }
 }
 
 async function loadDevicePackages(target, inventory = false) {
+  clearTimeout(devicePackageTimer);
+  const request = ++devicePackageRequest;
   try {
     const info = await api(`/api/nodes/${target.id}/packages${inventory || !deviceInfo?.installed ? '?inventory=1' : ''}`, 'GET', null, 15000);
-    if (devicePackageTarget !== target) return;
+    if (devicePackageTarget !== target || request !== devicePackageRequest) return;
     setDevicePackageInfo(info);
     deviceError = '';
   } catch (error) {
-    if (devicePackageTarget !== target) return;
+    if (devicePackageTarget !== target || request !== devicePackageRequest) return;
     deviceError = localizeDiagnostic(error.message);
   }
   renderDevicePackages();
@@ -3593,7 +4730,7 @@ async function loadDevicePackages(target, inventory = false) {
 }
 
 function openDevicePackages(node) {
-  const target = { id: node.id, name: node.name, version: node.routeros_version || '7.25.2' };
+  const target = { id: node.id, name: node.name, version: node.installed_routeros_version || node.routeros_version || '7.25.2' };
   devicePackageTarget = target;
   deviceInfo = null;
   deviceError = '';
@@ -3611,10 +4748,14 @@ devicePackagesDialog.addEventListener('close', () => {
   devicePackageTarget = null;
 });
 $('#device-packages-catalog').addEventListener('click', () => {
-  const version = devicePackageTarget?.version;
-  if (!version) return;
-  devicePackagesDialog.close();
-  void openChrCatalog(version, 'packages');
+  const target = devicePackageTarget;
+  if (!target || chrDialog.open) return;
+  chrDialog.addEventListener('close', () => {
+    if (devicePackagesDialog.open && devicePackageTarget === target && !deviceWorking) {
+      void loadDevicePackages(target);
+    }
+  }, { once: true });
+  void openChrCatalog(target.version, 'packages');
 });
 devicePackageList.addEventListener('change', (event) => {
   const name = event.target.dataset.packageCheck;
@@ -3630,6 +4771,7 @@ devicePackageList.addEventListener('click', async (event) => {
       || !window.confirm(t('Удалить скачанный файл {0}?', `${name}-${target.version}.npk`))) return;
   deviceWorking = true;
   clearTimeout(devicePackageTimer);
+  ++devicePackageRequest;
   updateDevicePackageActions();
   try {
     applyChrState(await api(chrPackagePath(target.version, name), 'DELETE'));
@@ -3651,9 +4793,11 @@ devicePackageInstall.addEventListener('click', async () => {
       || !window.confirm(t('Установить пакеты {0} на {1} и перезагрузить CHR?', names.join(', '), target.name))) return;
   deviceWorking = true;
   clearTimeout(devicePackageTimer);
+  ++devicePackageRequest;
   updateDevicePackageActions();
   try {
-    const info = await api(`/api/nodes/${target.id}/packages`, 'POST', { packages: names, reboot: true });
+    const info = await api(`/api/nodes/${target.id}/packages`, 'POST',
+      { packages: names, expectedVersion: target.version, reboot: true });
     if (devicePackageTarget !== target) return;
     deviceError = '';
     setDevicePackageInfo(info);
@@ -3706,7 +4850,7 @@ function renderChrCatalog() {
   if (!chrDialog.open) return;
   const releases = displayedChrReleases();
   const previousFocus = chrFocus;
-  if (!releases.some((release) => release.version === chrFocus)) {
+  if (chrState.releases.length && !releases.some((release) => release.version === chrFocus)) {
     chrFocus = releases[0]?.version ?? null;
   }
   chooseChrImage.hidden = !chrCatalogChoice;
@@ -4125,7 +5269,6 @@ function setNewKind(kind) {
   $('#new-routeros-field').hidden = kind !== 'router';
   chrSelect.disabled = kind !== 'router';
   newResources.hidden = kind !== 'router';
-  $('#new-role-field').hidden = kind !== 'router';
   $('#new-device-note').textContent = type.note;
 }
 
@@ -4175,6 +5318,8 @@ function closeEquipmentPicker() {
 }
 
 addNodeButton.addEventListener('click', () => {
+  if (roleMapAssignment?.busy) return;
+  closeRoleWorkspace(false);
   if (!equipmentPicker.hidden) {
     closeEquipmentPicker();
     return;
@@ -4257,7 +5402,8 @@ $('#new-device-form').addEventListener('submit', async (event) => {
     const snapshot = await change('/api/nodes', 'POST', {
       name, kind, ports: +$('#new-ports').value,
       ...(kind === 'router' && chrChoiceEdited ? { routeros_version: chrSelect.value } : {}),
-      ...(kind === 'router' ? { ...readResources(newResources), role: $('#new-role').value } : {}),
+      ...(kind === 'router' ? readResources(newResources) : {}),
+      role: $('#new-role').value,
       comment: $('#new-comment').value,
       x: coordinate(nodePlacement.x), y: coordinate(nodePlacement.y),
     }, false);
@@ -4306,22 +5452,29 @@ $('#fit').addEventListener('click', () => {
 new ResizeObserver(sizeWorld).observe(viewport);
 void poll();
 
-function openSettings(id, mode) {
+let settingsLoad = 0;
+let settingsScriptRevision;
+let settingsScriptSaving = false;
+
+async function openSettings(id, mode) {
   const node = nodeById(id);
   const dialog = $('#node-settings');
+  if (!node || dialog.open) return;
+  const load = ++settingsLoad;
+  settingsScriptRevision = undefined;
   dialog.dataset.id = id;
   dialog.dataset.mode = mode;
   const titles = { name: t('Редактировать устройство'), ports: t('Порты'), script: t('Скрипт запуска'),
-    resources: t('Ресурсы CHR') };
+    resources: t('Ресурсы CHR'), nat: t('Настроить NAT') };
   $('#settings-title').textContent = `${node.name} · ${titles[mode]}`;
   $('#settings-identity').hidden = mode !== 'name';
   const name = $('#settings-name-input');
   name.required = mode === 'name';
   name.value = node.name;
   $('#settings-comment-input').value = node.comment ?? '';
-  $('#settings-role-field').hidden = kindOf(node) !== 'router';
-  if (kindOf(node) === 'router') fillRoleSelect($('#settings-role'), roleOf(node)?.id);
+  fillRoleSelect($('#settings-role'), roleOf(node)?.id);
   $('#settings-ports').hidden = mode !== 'ports';
+  $('#settings-nat').hidden = mode !== 'nat';
   settingsResources.hidden = mode !== 'resources';
   if (mode === 'resources') {
     for (const select of settingsResources.querySelectorAll('select')) {
@@ -4331,7 +5484,16 @@ function openSettings(id, mode) {
   $('#settings-script').hidden = mode !== 'script';
   $('#open-rsc-from-script').hidden = mode !== 'script';
   $('#settings-error').hidden = true;
-  $('#script-content').value = node.script || '';
+  const scriptField = $('#script-content');
+  const submit = $('#settings-form [type=submit]');
+  const adapt = $('#open-rsc-from-script');
+  scriptField.value = '';
+  adapt.disabled = scriptField.disabled = mode === 'script';
+  submit.disabled = mode === 'script' || mode === 'nat';
+  if (mode === 'nat') {
+    $('#settings-nat-mode').value = node.nat?.mode ?? 'internet';
+    $('#settings-nat-interface').replaceChildren(new Option(t('Автовыбор по маршруту при подключении'), ''));
+  }
   if (mode === 'ports') {
     $('#port-choices').innerHTML = Array.from({ length: portLimits[kindOf(node)] }, (_, index) => {
       const port = index + 1;
@@ -4343,21 +5505,61 @@ function openSettings(id, mode) {
   }
   dialog.showModal();
   if (mode === 'name') name.select();
+  if (mode === 'script' || mode === 'nat') {
+    try {
+      const data = await api(mode === 'script' ? `/api/nodes/${id}/startup-script` : '/api/nat/interfaces');
+      if (settingsLoad !== load || !dialog.open) return;
+      if (mode === 'script') {
+        scriptField.value = data.script;
+        settingsScriptRevision = data.revision;
+        adapt.disabled = scriptField.disabled = false;
+      } else {
+        const select = $('#settings-nat-interface');
+        const chosen = node.nat?.interface ?? '';
+        for (const { name, addresses } of data.interfaces) {
+          select.add(new Option([name, ...addresses].join(' · '), name));
+        }
+        if (chosen && !data.interfaces.some(({ name }) => name === chosen)) {
+          const unavailable = new Option(`${chosen} · ${t('Исходящий интерфейс NAT недоступен')}`, chosen);
+          unavailable.disabled = true;
+          select.add(unavailable);
+        }
+        select.value = chosen;
+      }
+      submit.disabled = false;
+    } catch (error) {
+      if (settingsLoad !== load || !dialog.open) return;
+      const message = $('#settings-error');
+      message.textContent = error.message;
+      message.hidden = false;
+    }
+  }
 }
 
 $('#cancel-settings').addEventListener('click', () => $('#node-settings').close());
+$('#node-settings').addEventListener('cancel', (event) => {
+  if (settingsScriptSaving) event.preventDefault();
+});
+$('#node-settings').addEventListener('close', () => {
+  $('#script-content').value = '';
+});
 $('#settings-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const dialog = $('#node-settings');
   const error = $('#settings-error');
   const submit = event.currentTarget.querySelector('[type=submit]');
+  if (submit.disabled) return;
   submit.disabled = true;
   error.hidden = true;
+  const savingScript = dialog.dataset.mode === 'script';
+  const scriptField = $('#script-content');
+  const cancel = $('#cancel-settings');
+  const adapt = $('#open-rsc-from-script');
   let settings;
   switch (dialog.dataset.mode) {
     case 'name':
-      settings = { name: $('#settings-name-input').value, comment: $('#settings-comment-input').value };
-      if (!$('#settings-role-field').hidden) settings.role = $('#settings-role').value;
+      settings = { name: $('#settings-name-input').value, comment: $('#settings-comment-input').value,
+        role: $('#settings-role').value };
       break;
     case 'ports':
       settings = { ports: [...$('#port-choices').querySelectorAll('input:checked')].map((input) => Number(input.value)) };
@@ -4365,16 +5567,23 @@ $('#settings-form').addEventListener('submit', async (event) => {
     case 'resources':
       settings = readResources(settingsResources);
       break;
-    default:
-      settings = { script: $('#script-content').value };
+    case 'nat':
+      settings = { nat: { mode: $('#settings-nat-mode').value, interface: $('#settings-nat-interface').value } };
+      break;
   }
   try {
-    await change(`/api/nodes/${dialog.dataset.id}/settings`, 'PATCH', settings, false);
+    if (savingScript) {
+      settingsScriptSaving = cancel.disabled = adapt.disabled = scriptField.disabled = true;
+      await saveStartupScript(dialog.dataset.id, scriptField.value, settingsScriptRevision);
+    } else {
+      await change(`/api/nodes/${dialog.dataset.id}/settings`, 'PATCH', settings, false);
+    }
     dialog.close();
   } catch (failure) {
     error.textContent = failure.message;
     error.hidden = false;
   } finally {
+    if (savingScript) settingsScriptSaving = cancel.disabled = adapt.disabled = scriptField.disabled = false;
     submit.disabled = false;
   }
 });
@@ -4565,6 +5774,8 @@ $('#open-rsc-from-script').addEventListener('click', () => {
   openRscWizard(id);
 });
 $('#rsc-pick').addEventListener('click', () => {
+  if (roleMapAssignment?.busy) return;
+  closeRoleWorkspace(false);
   rscPicking = true;
   rscDialog.close();
   rscPickBanner.hidden = false;
@@ -4694,16 +5905,23 @@ $('#rsc-save').addEventListener('click', async () => {
   if (!draft || draft.busy || !selectedNode) return;
   const plan = await requestRscPlan(rscEdit.value);
   if (!plan || plan.importError || !plan.script.trim() || rscDraft !== draft) return;
-  if (nodeById(draft.id)?.script?.trim() && !window.confirm(t('Заменить текущий скрипт запуска {0}?', selectedNode.name))) return;
+  if (nodeById(draft.id)?.hasStartupScript && !window.confirm(t('Заменить текущий скрипт запуска {0}?', selectedNode.name))) return;
   draft.busy = true;
   renderRscWizard();
   showRscError(t('Сохраняем скрипт запуска…'));
   try {
-    await change(`/api/nodes/${draft.id}/settings`, 'PATCH', { script: plan.script }, false);
+    const id = draft.id;
+    if (draft.saveRevision?.id !== id) {
+      const { revision } = await api(`/api/nodes/${id}/startup-script`);
+      draft.saveRevision = { id, revision };
+    }
+    if (rscDraft !== draft || draft.id !== id) return;
+    await saveStartupScript(id, plan.script, draft.saveRevision.revision);
+    if (rscDraft !== draft) return;
     rscDialog.close();
     notify(t('Скрипт сохранён. Он выполнится при следующем запуске {0}.', selectedNode.name));
   } catch (error) {
-    showRscError(error.message);
+    if (rscDraft === draft) showRscError(error.message);
   } finally {
     draft.busy = false;
     if (rscDraft === draft) renderRscWizard();
@@ -4948,29 +6166,51 @@ consoleDialog.addEventListener('close', () => {
 
 const servicesDialog = $('#services-dialog');
 const openServices = $('#open-services');
-const mcpToolGroups = ['Все инструменты', 'Стенд', 'Диагностика CHR', 'Настройки RouterOS', 'Транзакции', 'Архивы', 'Журналы'];
+const mcpToolGroups = ['Все инструменты', 'Стенд', 'Диагностика CHR', 'Настройки RouterOS', 'Транзакции', 'Архивы', 'Журналы', 'Обслуживание RouterOS'];
 const mcpToolText = {
+  chr_package_catalog: [7, 'Показывает официальные пакеты x86 для версии и состояние их загрузки.', 'Rāda versijas oficiālās x86 pakotnes un to lejupielādes stāvokli.'],
+  chr_package_status: [7, 'Показывает фактическую версию RouterOS, установленные пакеты и итог обслуживания CHR.', 'Rāda faktisko RouterOS versiju, instalētās pakotnes un CHR uzturēšanas rezultātu.'],
+  chr_download_packages: [7, 'Ставит выбранные пакеты в очередь загрузки на сервер стенда.', 'Ievieto atlasītās pakotnes laboratorijas servera lejupielādes rindā.'],
+  chr_install_packages: [7, 'После подтверждения устанавливает скачанные пакеты и перезагружает CHR.', 'Pēc apstiprinājuma instalē lejupielādētās pakotnes un pārstartē CHR.'],
+  chr_upgrade_routeros: [7, 'Обновляет RouterOS 7 на существующем диске CHR с сохранением дополнительных пакетов.', 'Atjaunina RouterOS 7 esošajā CHR diskā, saglabājot papildu pakotnes.'],
+  chr_plan_maintenance: [7, 'Показывает порядок обновлений и перезапусков, версии, пакеты и контрольные проверки.', 'Parāda atjaunināšanas un pārstartēšanas secību, versijas, pakotnes un pārbaudes.'],
+  chr_apply_maintenance: [7, 'Выполняет подтверждённое обслуживание по одному CHR, проверяя каждый этап.', 'Veic apstiprināto uzturēšanu pa vienai CHR ierīcei un pārbauda katru posmu.'],
+  chr_maintenance_status: [7, 'Показывает результаты обновлений, перезапусков и проверок для каждого CHR.', 'Parāda katras CHR ierīces atjauninājumu, pārstartēšanas un pārbaužu rezultātus.'],
   lab_topology: [1, 'Читает топологию, устройства и состояние кабелей.', 'Nolasa topoloģiju, ierīces un kabeļu stāvokli.'],
   lab_interfaces: [1, 'Показывает порты устройства и их подключения.', 'Rāda ierīces portus un to savienojumus.'],
   lab_power: [1, 'Запускает или останавливает выбранные устройства.', 'Palaiž vai aptur atlasītās ierīces.'],
   lab_link_state: [1, 'Включает или отключает существующий кабель.', 'Iespējo vai atspējo esošu kabeli.'],
+  lab_create_node: [1, 'Добавляет устройство на схему и возвращает его ID.', 'Pievieno ierīci shēmai un atgriež tās ID.'],
+  lab_delete_nodes: [1, 'Удаляет выбранные устройства и их кабели со схемы. Для удаления CHR и ПК их нужно остановить.', 'Dzēš atlasītās ierīces un to kabeļus no shēmas. Pirms dzēšanas apturiet CHR un datorus.'],
+  lab_create_link: [1, 'Соединяет два свободных порта и возвращает ID кабеля.', 'Savieno divus brīvus portus un atgriež kabeļa ID.'],
+  lab_delete_link: [1, 'После подтверждения удаляет кабель по ID.', 'Pēc apstiprinājuma dzēš kabeli pēc ID.'],
   lab_capture_status: [1, 'Показывает состояние захвата и число кадров на кабеле.', 'Rāda tveršanas stāvokli un kadru skaitu kabelī.'],
   lab_capture_control: [1, 'Начинает или останавливает захват на кабеле стенда.', 'Sāk vai aptur tveršanu laboratorijas kabelī.'],
+  lab_capture_filter: [1, 'Считает кадры на выбранном кабеле по протоколу, VLAN, IP-адресам и портам.', 'Saskaita kadrus izvēlētajā kabelī pēc protokola, VLAN, IP adresēm un portiem.'],
+  lab_capture_export: [1, 'Готовит отфильтрованный PCAP и возвращает путь для скачивания.', 'Sagatavo filtrētu PCAP un atgriež lejupielādes ceļu.'],
   chr_read: [2, 'Читает выбранный раздел RouterOS на одном CHR. Например, интерфейсы, маршруты или активные сессии IPsec.', 'Nolasa atlasīto RouterOS sadaļu vienā CHR, piemēram, saskarnes, maršrutus vai aktīvās IPsec sesijas.'],
   chr_read_fleet: [2, 'Читает один раздел RouterOS сразу на нескольких CHR, до четырёх за запрос.', 'Nolasa vienu RouterOS sadaļu līdz četrām CHR ierīcēm.'],
   chr_inventory: [2, 'Перечисляет CHR, их версии RouterOS и готовность SSH и HTTP.', 'Uzskaita CHR ierīces, RouterOS versijas un SSH un HTTP gatavību.'],
   chr_inspect: [2, 'Выполняет выбранную SSH-диагностику RouterOS.', 'Veic atlasīto RouterOS diagnostiku, izmantojot SSH.'],
   chr_catalog: [2, 'Перечисляет разделы RouterOS, поля записей и типы операций с откатом.', 'Uzskaita RouterOS sadaļas, ierakstu laukus un atsaucamo darbību veidus.'],
+  chr_policy_table: [3, 'Показывает записи Firewall, NAT, QoS и маршрутизации с ID и порядком.', 'Rāda ugunsmūra, NAT, QoS un maršrutēšanas ierakstus, to ID un secību.'],
   lab_routes: [2, 'Читает IPv4-адреса или маршруты CHR через SSH.', 'Nolasa CHR IPv4 adreses vai maršrutus, izmantojot SSH.'],
   chr_ping: [2, 'Посылает с CHR три запроса ICMP к одному IP-адресу.', 'Nosūta trīs ICMP pieprasījumus no CHR uz vienu IP adresi.'],
+  chr_dns_probe: [2, 'Запрашивает A или AAAA у указанного DNS-сервера с CHR.', 'Pieprasa A vai AAAA ierakstu no norādītā DNS servera, izmantojot CHR.'],
+  chr_bridge_port_vlan: [2, 'Показывает мост порта, PVID и фактическое членство в VLAN.', 'Parāda porta tiltu, PVID un faktisko dalību VLAN.'],
   chr_traceroute: [2, 'Проверяет путь от CHR до указанного IP-адреса, до 12 переходов.', 'Pārbauda ceļu no CHR līdz IP adresei, ne vairāk kā 12 posmus.'],
   chr_route_lookup: [2, 'Находит самые точные активные маршруты до адреса в выбранной таблице.', 'Atrod precīzākos aktīvos maršrutus līdz adresei atlasītajā tabulā.'],
   chr_port_traffic: [2, 'Измеряет скорость приёма и передачи на порту данных CHR.', 'Mēra saņemšanas un nosūtīšanas ātrumu CHR datu portā.'],
+  chr_torch: [2, 'Измеряет потоки на порту CHR через Torch. Во время замера FastPath и FastTrack временно отключаются.', 'Mēra plūsmas CHR portā ar Torch. Mērījuma laikā FastPath un FastTrack tiek īslaicīgi atspējoti.'],
+  chr_p2_inventory: [2, 'Показывает параметры VPN, доступа, файлов, телеметрии и приложений CHR.', 'Rāda CHR VPN, piekļuves, failu, telemetrijas un lietotņu parametrus.'],
+  chr_metrics: [2, 'Показывает ресурсы CHR, счётчики интерфейсов и статус Netwatch.', 'Rāda CHR resursus, saskarņu skaitītājus un Netwatch stāvokli.'],
   chr_check_connection: [2, 'Проверяет SSH и REST запущенного CHR отдельными запросами.', 'Ar atsevišķiem pieprasījumiem pārbauda darbojošās CHR ierīces SSH un REST.'],
   chr_fleet_versions: [2, 'Сопоставляет версии образов CHR с последними стабильными версиями из локального каталога.', 'Salīdzina CHR attēlu versijas ar jaunākajām stabilajām versijām lokālajā katalogā.'],
   chr_version_changelog: [2, 'Читает официальный журнал изменений выбранной версии RouterOS.', 'Nolasa atlasītās RouterOS versijas oficiālo izmaiņu žurnālu.'],
   chr_static_ipv4: [3, 'Показывает, добавляет или удаляет статический IPv4-адрес порта.', 'Priekšskata, pievieno vai noņem statisku porta IPv4 adresi.'],
   chr_change_record: [3, 'Показывает, добавляет или удаляет запись поддерживаемого типа в RouterOS.', 'Priekšskata, pievieno vai noņem atbalstīta veida RouterOS ierakstu.'],
+  chr_preview_startup_script: [3, 'Показывает адаптированный скрипт запуска CHR перед сохранением.', 'Pirms saglabāšanas rāda pielāgoto CHR palaišanas skriptu.'],
+  chr_save_startup_script: [3, 'После подтверждения сохраняет просмотренный скрипт для последующих запусков CHR.', 'Pēc apstiprinājuma saglabā priekšskatīto skriptu turpmākām CHR palaišanas reizēm.'],
   chr_ppp_account_state: [3, 'Включает или отключает существующую учётную запись PPP.', 'Iespējo vai atspējo esošu PPP kontu.'],
   chr_wireguard_state: [3, 'Включает или отключает интерфейс либо пир WireGuard.', 'Iespējo vai atspējo WireGuard saskarni vai partneri.'],
   chr_read_port_comment: [3, 'Читает текущий комментарий порта данных.', 'Nolasa datu porta pašreizējo komentāru.'],
@@ -4983,6 +6223,10 @@ const mcpToolText = {
   chr_apply_changes: [4, 'Применяет подтверждённый план и откатывает подтверждённые шаги при сбое.', 'Piemēro apstiprināto plānu un kļūdas gadījumā atsauc apstiprinātos soļus.'],
   chr_apply_fleet: [4, 'Применяет планы на нескольких CHR и откатывает уже выполненные изменения при сбое.', 'Piemēro plānus vairākām CHR ierīcēm un kļūdas gadījumā atsauc veiktās izmaiņas.'],
   chr_rollback_fleet: [4, 'Откатывает планы нескольких CHR в обратном порядке.', 'Atsauc vairāku CHR ierīču plānus pretējā secībā.'],
+  chr_plan_rollout: [4, 'Показывает порядок изменений и контрольные проверки для нескольких CHR.', 'Parāda izmaiņu secību un pārbaudes vairākām CHR ierīcēm.'],
+  chr_apply_rollout: [4, 'Запускает поэтапное применение в фоне. При сбое запускает откат.', 'Sāk pakāpenisku piemērošanu fonā. Kļūdas gadījumā sāk atsaukšanu.'],
+  chr_rollout_status: [4, 'Показывает текущий этап, результаты проверок и отката.', 'Rāda pašreizējo posmu, pārbaužu un atsaukšanas rezultātus.'],
+  chr_rollback_rollout: [4, 'Откатывает применённые этапы в обратном порядке.', 'Atsauc piemērotos posmus pretējā secībā.'],
   chr_rollback_changes: [4, 'Откатывает изменения, подтверждённые RouterOS.', 'Atsauc RouterOS apstiprinātās izmaiņas.'],
   chr_finalize_changes: [4, 'Завершает применённую транзакцию и фиксирует результат.', 'Pabeidz piemēroto transakciju un apstiprina rezultātu.'],
   chr_transaction_status: [4, 'Показывает состояние плана, применения и отката.', 'Rāda plāna, piemērošanas un atsaukšanas stāvokli.'],
@@ -4998,6 +6242,20 @@ const mcpToolText = {
   lab_audit_log: [6, 'Показывает изменения через MCP и их результаты.', 'Rāda ar MCP veiktās izmaiņas un to rezultātus.'],
   chr_log_summary: [6, 'Подсчитывает недавние записи журнала RouterOS по темам.', 'Saskaita jaunākos RouterOS žurnāla ierakstus pa tēmām.'],
   chr_log_entries: [6, 'Показывает недавние события RouterOS с фильтром по теме.', 'Rāda jaunākos RouterOS notikumus ar tēmu filtru.'],
+  chr_log_watch: [6, 'Показывает новые события RouterOS за заданный интервал с фильтром по теме.', 'Rāda jaunus RouterOS notikumus norādītajā intervālā ar tēmu filtru.'],
+  chr_vpn_client: [3, 'Управляет клиентами PPPoE и OpenVPN на CHR.', 'Pārvalda PPPoE un OpenVPN klientus CHR ierīcē.'],
+  chr_vpn_credential: [3, 'Управляет записями PPP, идентификацией IPsec и ключом пира WireGuard.', 'Pārvalda PPP ierakstus, IPsec identitātes un WireGuard partnera atslēgu.'],
+  chr_vpn_tunnel: [3, 'Создаёт и переключает туннели GRE, IPIP и EoIP.', 'Izveido un pārslēdz GRE, IPIP un EoIP tuneļus.'],
+  chr_pki: [6, 'Создаёт CSR, импортирует публичную цепочку и настраивает доверие.', 'Izveido CSR, importē publisko ķēdi un iestata uzticamību.'],
+  chr_service_account: [6, 'Управляет служебными учётными записями и группами чтения.', 'Pārvalda servisa kontus un lasīšanas grupas.'],
+  chr_service_settings: [6, 'Настраивает разрешённые службы и назначает сертификат TLS.', 'Iestata atļautos servisus un piešķir TLS sertifikātu.'],
+  chr_export_rsc: [6, 'Формирует RSC из разрешённых полей конфигурации.', 'Veido RSC no atļautajiem konfigurācijas laukiem.'],
+  chr_read_managed_file: [6, 'Читает управляемый текстовый файл и его SHA-256.', 'Nolasa pārvaldītu teksta failu un tā SHA-256.'],
+  chr_manage_file: [6, 'Создаёт управляемый файл или удаляет его после сверки хеша.', 'Izveido pārvaldītu failu vai dzēš to pēc kontrolsummas pārbaudes.'],
+  chr_telemetry: [6, 'Настраивает SNMPv3, IPFIX, Syslog и Netwatch.', 'Iestata SNMPv3, IPFIX, Syslog un Netwatch.'],
+  chr_passive_audit: [6, 'Проверяет доступность открытых служб и правила SNMP.', 'Pārbauda atvērtos servisus un SNMP noteikumus.'],
+  chr_review_audit: [6, 'Записывает решение оператора по актуальному выводу аудита.', 'Saglabā operatora lēmumu par aktuālu audita rezultātu.'],
+  chr_app_control: [6, 'Управляет жизненным циклом контейнеров и приложений CHR.', 'Pārvalda CHR konteineru un lietotņu dzīves ciklu.'],
   chr_flow_summary: [2, 'Группирует IPv4-соединения по протоколу и состоянию TCP.', 'Grupē IPv4 savienojumus pēc protokola un TCP stāvokļa.'],
   chr_certificate: [3, 'Выпускает локальный сертификат УЦ или меняет доверие для IPsec и RADIUS.', 'Izsniedz lokālu CA sertifikātu vai maina uzticamību IPsec un RADIUS vajadzībām.'],
   chr_radius_client: [3, 'Добавляет, включает, отключает или удаляет клиент RADIUS для входа или PPP.', 'Pievieno, iespējo, atspējo vai noņem RADIUS klientu pieteikšanās vai PPP vajadzībām.'],
@@ -5005,7 +6263,6 @@ const mcpToolText = {
   lab_security_events: [6, 'Показывает недавние события CrowdSec и Suricata.', 'Rāda jaunākos CrowdSec un Suricata notikumus.'],
   lab_security_summary: [6, 'Группирует события по сценариям CrowdSec и сигнатурам Suricata.', 'Grupē notikumus pēc CrowdSec scenārijiem un Suricata signatūrām.'],
 };
-const mcpPanelButtons = [...servicesDialog.querySelectorAll('[data-mcp-panel]')];
 let refreshMcpStatus;
 
 function openServicesDialog() {
@@ -5017,16 +6274,7 @@ function openServicesDialog() {
 }
 
 openServices.addEventListener('click', openServicesDialog);
-for (const button of mcpPanelButtons) {
-  button.addEventListener('click', () => {
-    for (const item of mcpPanelButtons) {
-      const current = item === button;
-      if (current) item.setAttribute('aria-current', 'page');
-      else item.removeAttribute('aria-current');
-      document.getElementById(item.dataset.mcpPanel).hidden = !current;
-    }
-  });
-}
+initSectionNavigation(servicesDialog);
 servicesDialog.addEventListener('close', () => {
   if (location.pathname === '/services') {
     const url = new URL(location.href);
@@ -5043,7 +6291,7 @@ function renderMcpFleet() {
     const row = document.createElement('tr');
     const ready = node.ready ?? [];
     for (const value of [
-      `${node.name} · ${node.id}`, node.routeros_version ?? '—', labels[node.status] ?? '—',
+      `${node.name} · ${node.id}`, node.installed_routeros_version ?? node.routeros_version ?? '—', labels[node.status] ?? '—',
       ready.includes('ssh') ? t('Доступен') : '—', ready.includes('http') ? t('Доступен') : '—',
     ]) row.insertCell().textContent = value;
     return row;
@@ -5056,7 +6304,8 @@ function renderMcpFleet() {
 function initMcpDialog() {
   const controls = {
     enabled: $('#mcp-enabled'), legacy: $('#mcp-legacy'), power: $('#mcp-power'), links: $('#mcp-links'),
-    chrWrite: $('#mcp-chr-write'), archives: $('#mcp-archives'),
+    chrWrite: $('#mcp-chr-write'), archives: $('#mcp-archives'), maintenance: $('#mcp-maintenance'),
+    topologyWrite: $('#mcp-topology-write'), scriptWrite: $('#mcp-script-write'),
   };
   const newToken = $('#mcp-new-token');
   const rotate = $('#mcp-rotate');
@@ -5160,7 +6409,7 @@ function initMcpDialog() {
     const pageSize = innerWidth <= 620 || innerHeight < 700 ? 4 : 8;
     const pages = Math.ceil(rows.length / pageSize);
     journalPage = Math.min(journalPage, Math.max(0, pages - 1));
-    $('#mcp-journal-table').hidden = !rows.length;
+    $('#mcp-journal-scroll').hidden = !rows.length;
     $('#mcp-journal-rows').replaceChildren(...rows.slice(journalPage * pageSize, (journalPage + 1) * pageSize));
     journalPager.hidden = pages < 2;
     journalPager.firstElementChild.disabled = journalPage === 0;

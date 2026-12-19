@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import ssl
 import stat
 import subprocess
 import sys
@@ -94,17 +95,22 @@ def validate_assets(assets):
 
 def wait_for_panel(address):
     deadline = time.monotonic() + 20
+    # This readiness request contains no credentials and targets the local service, including self-issued TLS.
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
     while time.monotonic() < deadline:
-        connection = http.client.HTTPConnection(address, 8088, timeout=2)
-        try:
-            connection.request('GET', '/api/lab')
-            response = connection.getresponse()
-            if response.status == 200 and {'nodes', 'links'} <= json.loads(response.read(4 * 1024**2)).keys():
-                return
-        except (OSError, ValueError, AttributeError, http.client.HTTPException):
-            pass
-        finally:
-            connection.close()
+        for connection in (http.client.HTTPConnection(address, 8088, timeout=2),
+                           http.client.HTTPSConnection(address, 8088, timeout=2, context=context)):
+            try:
+                connection.request('GET', '/healthz')
+                response = connection.getresponse()
+                if response.status == 200 and json.loads(response.read(4096)) == {'status': 'ok'}:
+                    return
+            except (OSError, ValueError, http.client.HTTPException):
+                pass
+            finally:
+                connection.close()
         time.sleep(0.5)
     raise RuntimeError('The panel did not become ready.')
 
