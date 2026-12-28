@@ -1,0 +1,10 @@
+[Unit]
+Description=MikroTik Lab dedicated SNMP management network
+After=network.target
+Before=mikrotik-lab-monitor.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 -I /opt/mikrotik-lab-web/physical_monitor.py prepare
+ExecStop=/usr/sbin/ip netns delete mikrotik-monitor

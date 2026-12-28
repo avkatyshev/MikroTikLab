@@ -560,6 +560,65 @@ class NatRun:
             return False
 
 
+UPLINK_NAME = re.compile(r'labup[a-zA-Z0-9_-]{1,10}')
+
+
+def uplink_interfaces():
+    interfaces = {}
+    for tap in Path('/sys/class/net').glob('labup*'):
+        if not UPLINK_NAME.fullmatch(tap.name):
+            continue
+        try:
+            owner = int((tap / 'owner').read_text())
+            mode = int((tap / 'tun_flags').read_text(), 0)
+            bridge = (tap / 'master').resolve(strict=True)
+            if owner == os.getuid() and mode & 0x000f == 2 and (bridge / 'bridge').is_dir():
+                interfaces[tap.name] = bridge.name
+        except (OSError, ValueError):
+            continue
+    return interfaces
+
+
+class Uplink:
+    def __init__(self, fabric, endpoint, name):
+        self.fabric, self.endpoint, self.name = fabric, endpoint, name
+        self.fd = os.open('/dev/net/tun', os.O_NONBLOCK | os.O_RDWR | os.O_CLOEXEC)
+        try:
+            fcntl.ioctl(self.fd, 0x400454ca, struct.pack('16sH', name.encode(), 0x1002))
+            fabric.loop.add_reader(self.fd, self.receive)
+        except OSError:
+            os.close(self.fd)
+            raise
+
+    def receive(self):
+        try:
+            frame = os.read(self.fd, 65536)
+            if len(frame) >= 14:
+                self.fabric.forward(self.endpoint, struct.pack('!I', len(frame)), frame)
+        except BlockingIOError:
+            return
+        except OSError:
+            self.close()
+
+    def writelines(self, parts):
+        try:
+            os.write(self.fd, parts[-1])
+        except BlockingIOError:
+            return
+        except OSError:
+            self.close()
+
+    def is_closing(self):
+        return self.fd is None
+
+    def close(self):
+        if self.fd is not None:
+            self.fabric.loop.remove_reader(self.fd)
+            self.fabric.streams.pop(self.endpoint, None)
+            os.close(self.fd)
+            self.fd = None
+
+
 class Fabric:
     def __init__(self):
         self.loop = asyncio.new_event_loop()
@@ -567,6 +626,8 @@ class Fabric:
         self.thread.start()
         self.listeners = {}
         self.streams = {}
+        self.uplinks = {}
+        self.uplink_status = {}
         self.domains = {}
         self.captures = {}
         self.capture_size = 0
@@ -590,7 +651,7 @@ class Fabric:
     def call(self, operation):
         return asyncio.run_coroutine_threadsafe(operation, self.loop).result(timeout=10)
 
-    async def patch(self, links, switches, clouds, retain_captures=False):
+    async def patch(self, links, switches, clouds, retain_captures=False, uplinks=None):
         # A chain of software switches is one Ethernet domain. Collapsing it
         # also prevents a redundant virtual cable from circulating frames.
         components = {}
@@ -620,6 +681,41 @@ class Fabric:
                 edges[link['id']] = (first, second)
                 if link.get('profile') and any(link['profile'].values()):
                     profiles[frozenset((first, second))] = link['profile']
+        uplinks = uplinks or {}
+        available = uplink_interfaces() if uplinks else {}
+        domain_counts, bridge_counts = {}, {}
+        for slot, name in uplinks.items():
+            domain = frozenset(components.get((slot, 0), {(slot, 0)}))
+            domain_counts[domain] = domain_counts.get(domain, 0) + 1
+            bridge = available.get(name)
+            bridge_counts[bridge] = bridge_counts.get(bridge, 0) + 1
+        valid = {}
+        self.uplink_status = {}
+        for slot, name in uplinks.items():
+            domain = frozenset(components.get((slot, 0), {(slot, 0)}))
+            bridge = available.get(name)
+            if bridge is None:
+                self.uplink_status[slot] = 'unavailable'
+            elif domain_counts[domain] > 1 or bridge_counts[bridge] > 1:
+                self.uplink_status[slot] = 'conflict'
+            else:
+                valid[slot] = name
+        for slot, uplink in list(self.uplinks.items()):
+            if valid.get(slot) != uplink.name or uplink.is_closing():
+                uplink.close()
+                del self.uplinks[slot]
+        for slot, name in valid.items():
+            endpoint = (-slot, 1)
+            if slot not in self.uplinks:
+                try:
+                    self.uplinks[slot] = self.streams[endpoint] = Uplink(self, endpoint, name)
+                except OSError:
+                    self.uplink_status[slot] = 'unavailable'
+                    continue
+            join((slot, 0), endpoint)
+            tree.setdefault((slot, 0), set()).add(endpoint)
+            tree[endpoint] = {(slot, 0)}
+            self.uplink_status[slot] = 'connected'
         self.domains = {}
         for endpoint, members in components.items():
             if endpoint not in self.domains and endpoint[0] not in switches:
@@ -893,7 +989,7 @@ class Fabric:
             if nat and (nat.interface not in self.nat_available or not nat.interface_present()
                         or nat.config['mode'] == 'internet' and not nat_frame_allowed(frame, destination[0], self.nat_blocked)):
                 return
-            if peer.transport.get_write_buffer_size() < 262144:
+            if isinstance(peer, Uplink) or peer.transport.get_write_buffer_size() < 262144:
                 peer.writelines((header, frame))
                 routes = self.capture_routes.get(self.domains.get(source))
                 if routes:
@@ -934,7 +1030,7 @@ class Fabric:
                 if nat.config['mode'] == 'internet' and not nat_frame_allowed(frame, endpoint[0], self.nat_blocked):
                     continue
             peer = self.streams.get(endpoint)
-            if peer and peer.transport.get_write_buffer_size() < 262144:
+            if peer and (isinstance(peer, Uplink) or peer.transport.get_write_buffer_size() < 262144):
                 if self.wire_profiles:
                     profiles = self.path_profiles(local, endpoint)
                     if any(random.random() * 100 < profile['lossPercent'] for profile in profiles):
@@ -1043,6 +1139,7 @@ class Fabric:
             await server.wait_closed()
 
     def close(self):
+        self.call(self.close_uplinks())
         self.call(self.clear_captures())
         for slot in list(self.nat):
             self.call(self.close_nat(slot))
@@ -1052,6 +1149,11 @@ class Fabric:
         self.loop.call_soon_threadsafe(self.loop.stop)
         self.thread.join()
         self.loop.close()
+
+    async def close_uplinks(self):
+        for uplink in self.uplinks.values():
+            uplink.close()
+        self.uplinks.clear()
 
     async def close_nat_routes(self):
         if self.nat_route_socket is not None:

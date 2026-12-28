@@ -2,6 +2,172 @@
 
 // Russian source strings are the keys for labels shared by the markup and the app.
 const messages = new Map([
+  ['Состояние системы', ['System status', 'Sistēmas stāvoklis']],
+  ['Проверяем компоненты стенда…', ['Checking lab components…', 'Pārbauda laboratorijas komponentus…']],
+  ['Проверить снова', ['Check again', 'Pārbaudīt vēlreiz']],
+  ['Скачать отчёт', ['Download report', 'Lejupielādēt pārskatu']],
+  ['Компонент', ['Component', 'Komponents']],
+  ['Состояние', ['Status', 'Stāvoklis']],
+  ['Подробности', ['Details', 'Informācija']],
+  ['Доступно', ['Available', 'Pieejams']],
+  ['Требует внимания', ['Needs attention', 'Jāpārbauda']],
+  ['Ошибка', ['Error', 'Kļūda']],
+  ['Не настроено или выключено', ['Not configured or disabled', 'Nav konfigurēts vai ir izslēgts']],
+  ['Нет локального образа', ['No local image', 'Nav lokālā attēla']],
+  ['Диск', ['Disk', 'Disks']],
+  ['Свободная память', ['Available memory', 'Pieejamā atmiņa']],
+  ['Виртуальная сеть', ['Virtual network', 'Virtuālais tīkls']],
+  ['Мониторинг устройств', ['Device monitoring', 'Ierīču uzraudzība']],
+  ['Каталог MikroTik', ['MikroTik catalog', 'MikroTik katalogs']],
+  ['Расхождение портов или соседей', ['Ports or neighbors disagree', 'Porti vai kaimiņi nesakrīt']],
+  ['Имя соседа неоднозначно', ['Ambiguous neighbor name', 'Neviennozīmīgs kaimiņa nosaukums']],
+  ['Подтверждено с двух сторон', ['Both ends agree', 'Apstiprināts abos galos']],
+  ['Нет встречного подтверждения', ['Not confirmed by the other end', 'Otrā galā nav apstiprinājuma']],
+  ['Предпросмотр', ['Preview', 'Priekšskatījums']],
+  ['В работе', ['Running', 'Izpildē']],
+  ['Завершено', ['Completed', 'Pabeigts']],
+  ['Истёк срок', ['Expired', 'Termiņš beidzies']],
+  ['Требует проверки', ['Needs review', 'Nepieciešama pārbaude']],
+  ['Проверено', ['Verified', 'Pārbaudīts']],
+  ['Применение', ['Applying', 'Lieto']],
+  ['Применено', ['Applied', 'Lietots']],
+  ['Откат', ['Rollback', 'Atsaukšana']],
+  ['Отменено', ['Rolled back', 'Atsaukts']],
+  ['План устарел', ['Plan is stale', 'Plāns ir novecojis']],
+  ['Перезагрузка', ['Reboot', 'Pārstartēšana']],
+  ['Обновление', ['Upgrade', 'Atjaunināšana']],
+  ['Настройка', ['Configuration', 'Konfigurācija']],
+  ['Подтверждено', ['Confirmed', 'Apstiprināts']],
+  ['Остановка', ['Stopped', 'Apturēts']],
+  ['Обслуживание', ['Maintenance', 'Apkope']],
+  ['Физические устройства', ['Physical devices', 'Fiziskās ierīces']],
+  ['IPv4 управления', ['Management IPv4', 'Pārvaldības IPv4']],
+  ['Добавить в список', ['Add to list', 'Pievienot sarakstam']],
+  ['Добавьте устройство из разрешённого списка.', ['Add a device from the allowed list.', 'Pievienojiet ierīci no atļauto ierīču saraksta.']],
+  ['Коллектор SNMP недоступен', ['SNMP collector unavailable', 'SNMP kolektors nav pieejams']],
+  ['Канал управления недоступен', ['Management link unavailable', 'Pārvaldības savienojums nav pieejams']],
+  ['SNMPv3 не ответил', ['SNMPv3 did not respond', 'SNMPv3 neatbildēja']],
+  ['Опрос SNMPv3: {0} · {1}', ['SNMPv3 polling: {0} · {1}', 'SNMPv3 aptauja: {0} · {1}']],
+  ['Адрес не разрешён для коллектора SNMP', ['Address is not allowed for the SNMP collector', 'Adrese nav atļauta SNMP kolektoram']],
+  ['Устройство отвечает по SNMPv3', ['Device responds over SNMPv3', 'Ierīce atbild, izmantojot SNMPv3']],
+  ['Опрос ещё не выполнялся', ['Device has not been polled yet', 'Ierīce vēl nav aptaujāta']],
+  ['Проверить SNMP', ['Check SNMP', 'Pārbaudīt SNMP']],
+  ['Соседи LLDP', ['LLDP neighbors', 'LLDP kaimiņi']],
+  ['Соседи MNDP', ['MNDP neighbors', 'MNDP kaimiņi']],
+  ['Соседи MNDP не обнаружены.', ['No MNDP neighbors found.', 'MNDP kaimiņi nav atrasti.']],
+  ['Для MNDP нужен профиль RouterOS HTTPS в политике коллектора.', ['MNDP requires a RouterOS HTTPS profile in the collector policy.', 'MNDP ir nepieciešams RouterOS HTTPS profils kolektora politikā.']],
+  ['Сертификат RouterOS не совпадает с сохранённым отпечатком.', ['The RouterOS certificate does not match the saved fingerprint.', 'RouterOS sertifikāts neatbilst saglabātajam nospiedumam.']],
+  ['RouterOS отклонил доступ к таблице MNDP.', ['RouterOS denied access to the MNDP table.', 'RouterOS liedza piekļuvi MNDP tabulai.']],
+  ['Таблица MNDP через RouterOS HTTPS недоступна.', ['The MNDP table is unavailable over RouterOS HTTPS.', 'MNDP tabula nav pieejama, izmantojot RouterOS HTTPS.']],
+  ['Соседи Ethernet', ['Ethernet neighbors', 'Ethernet kaimiņi']],
+  ['Туннельные связи', ['Tunnel links', 'Tuneļu savienojumi']],
+  ['Другие интерфейсы', ['Other interfaces', 'Citas saskarnes']],
+  ['Адрес соседа', ['Neighbor address', 'Kaimiņa adrese']],
+  ['Агент не предоставляет таблицы LLDP.', ['The agent does not expose LLDP tables.', 'Aģents nenodrošina LLDP tabulas.']],
+  ['Соседи LLDP не обнаружены.', ['No LLDP neighbors found.', 'LLDP kaimiņi nav atrasti.']],
+  ['Локальный порт', ['Local port', 'Lokālais ports']],
+  ['Сосед', ['Neighbor', 'Kaimiņš']],
+  ['Порт соседа', ['Neighbor port', 'Kaimiņa ports']],
+  ['Порты не сопоставлены', ['Ports could not be matched', 'Porti nav sasaistīti']],
+  ['Список соседей ограничен размером черновика.', ['The neighbor list is limited by the draft size.', 'Kaimiņu sarakstu ierobežo melnraksta apjoms.']],
+  ['Предпросмотр черновика', ['Preview draft', 'Melnraksta priekšskatījums']],
+  ['Предполагаемые связи требуют подтверждения. Отметьте нужные перед добавлением в топологию.', ['Suggested links require confirmation. Select the links to add to the topology.', 'Iespējamie savienojumi jāapstiprina. Atzīmējiet topoloģijai pievienojamos savienojumus.']],
+  ['Опрос выполняется…', ['Polling…', 'Notiek aptauja…']],
+  ['Удалить из списка', ['Remove from list', 'Noņemt no saraksta']],
+  ['Последний ответ: {0}', ['Last response: {0}', 'Pēdējā atbilde: {0}']],
+  ['Последняя проверка: {0}', ['Last check: {0}', 'Pēdējā pārbaude: {0}']],
+  ['Административно', ['Administrative', 'Administratīvais']],
+  ['Состояние линка', ['Link state', 'Saites stāvoklis']],
+  ['Скорость, Мбит/с', ['Speed, Mbit/s', 'Ātrums, Mbit/s']],
+  ['Линк поднят', ['Link up', 'Saite aktīva']],
+  ['Линк опущен', ['Link down', 'Saite neaktīva']],
+  ['Тестирование', ['Testing', 'Testēšana']],
+  ['Ожидание', ['Dormant', 'Gaidstāve']],
+  ['Порт отсутствует', ['Port not present', 'Ports nav pieejams']],
+  ['Нижний уровень недоступен', ['Lower layer down', 'Zemākais slānis neaktīvs']],
+  ['Агент не вернул Ethernet-порты.', ['The agent returned no Ethernet ports.', 'Aģents neatgrieza Ethernet portus.']],
+  ['Дождитесь завершения текущего опроса SNMP', ['Wait for the current SNMP poll to finish', 'Sagaidiet pašreizējās SNMP aptaujas beigas']],
+  ['Импорт черновика', ['Import draft', 'Importēt melnrakstu']],
+  ['Импорт черновика топологии', ['Import a topology draft', 'Importēt topoloģijas melnrakstu']],
+  ['Черновик топологии (.json)', ['Topology draft (.json)', 'Topoloģijas melnraksts (.json)']],
+  ['Экспорты RouterOS (.rsc)', ['RouterOS exports (.rsc)', 'RouterOS eksporti (.rsc)']],
+  ['Скачать пример JSON', ['Download JSON example', 'Lejupielādēt JSON piemēru']],
+  ['JSON задаёт устройства, порты и связи. Для CHR поле rsc задаёт имя файла экспорта, например R1.rsc.', ['The JSON defines devices, ports and links. Use the rsc field on a CHR to name its export file, such as R1.rsc.', 'JSON norāda ierīces, portus un savienojumus. CHR laukā rsc norādiet eksporta faila nosaukumu, piemēram, R1.rsc.']],
+  ['Добавить выбранное', ['Add selected', 'Pievienot atlasīto']],
+  ['Проверить файлы', ['Check files', 'Pārbaudīt failus']],
+  ['Обновить предпросмотр', ['Refresh preview', 'Atjaunot priekšskatījumu']],
+  ['Адаптированный скрипт запуска', ['Adapted startup script', 'Pielāgots palaišanas skripts']],
+  ['Исключённые строки', ['Excluded lines', 'Izlaistās rindas']],
+  ['Строка {0} · аппаратная настройка', ['Line {0} · hardware setting', '{0}. rinda · aparatūras iestatījums']],
+  ['Строка {0} · неподдерживаемая команда или параметр', ['Line {0} · unsupported command or option', '{0}. rinda · neatbalstīta komanda vai parametrs']],
+  ['Нет переносимых команд', ['No supported commands', 'Nav atbalstītu komandu']],
+  ['Неопределённая связь', ['Uncertain link', 'Nenoteikts savienojums']],
+  ['Конфликт портов', ['Port conflict', 'Portu konflikts']],
+  ['Недоступный порт или связь с тем же устройством', ['Unavailable port or link to the same device', 'Nepieejams ports vai savienojums ar to pašu ierīci']],
+  ['Выбрано устройств: {0}, связей: {1}', ['Selected devices: {0}, links: {1}', 'Atlasītās ierīces: {0}, savienojumi: {1}']],
+  ['Черновик добавлен в топологию.', ['Draft added to the topology.', 'Melnraksts pievienots topoloģijai.']],
+  ['Превышен допустимый размер файлов черновика (2 МиБ на запрос, 128 КиБ на .rsc).', ['Draft files exceed the size limit (2 MiB per request, 128 KiB per .rsc).', 'Pārsniegts melnraksta failu lieluma limits (2 MiB pieprasījumam, 128 KiB .rsc failam).']],
+  ['Некорректный JSON черновика', ['Invalid draft JSON', 'Nederīgs melnraksta JSON']],
+  ['Выбраны файлы .rsc с одинаковыми именами', ['Selected .rsc files have duplicate names', 'Atlasīti .rsc faili ar vienādiem nosaukumiem']],
+  ['Добавьте указанный файл .rsc', ['Add the specified .rsc file', 'Pievienojiet norādīto .rsc failu']],
+  ['Сопоставьте все интерфейсы экспорта', ['Map all interfaces from the export', 'Kartējiet visas eksporta saskarnes']],
+  ['Несколько интерфейсов экспорта сопоставлены с одним портом CHR', ['Several exported interfaces map to the same CHR port', 'Vairākas eksportētās saskarnes kartētas uz vienu CHR portu']],
+  ['Связей в черновике нет', ['The draft has no links', 'Melnrakstā nav savienojumu']],
+  ['Связи', ['Links', 'Savienojumi']],
+  ['Устройство CHR', ['CHR device', 'CHR ierīce']],
+  ['Правила', ['Rules', 'Kārtulas']],
+  ['Скрыть', ['Hide', 'Paslēpt']],
+  ['Откатить изменения', ['Roll back changes', 'Atsaukt izmaiņas']],
+  ['Применить изменения', ['Apply changes', 'Piemērot izmaiņas']],
+  ['Выберите CHR', ['Select a CHR', 'Atlasiet CHR']],
+  ['Запустите CHR с RouterOS 7 и дождитесь доступности HTTP.', ['Start the RouterOS 7 CHR and wait for HTTP access.', 'Palaidiet RouterOS 7 CHR un sagaidiet HTTP piekļuvi.']],
+  ['Читаю настройки RouterOS…', ['Reading RouterOS settings…', 'Notiek RouterOS iestatījumu nolasīšana…']],
+  ['Назначение', ['Assignment', 'Piešķīrums']],
+  ['Включить Manager', ['Enable Manager', 'Ieslēgt Manager']],
+  ['Включить CAP Client', ['Enable CAP Client', 'Ieslēgt CAP Client']],
+  ['Порты прослушивания', ['Listening ports', 'Klausīšanās porti']],
+  ['IP-адреса менеджеров', ['Manager IP addresses', 'Pārvaldnieku IP adreses']],
+  ['Порты обнаружения', ['Discovery ports', 'Atklāšanas porti']],
+  ['Datapath для дополнительных SSID', ['Datapath for additional SSIDs', 'Datapath papildu SSID']],
+  ['Типы аутентификации', ['Authentication types', 'Autentifikācijas tipi']],
+  ['Защита кадров управления', ['Management frame protection', 'Pārvaldības kadru aizsardzība']],
+  ['Диапазон', ['Band', 'Diapazons']],
+  ['Частота, МГц', ['Frequency, MHz', 'Frekvence, MHz']],
+  ['Ширина канала', ['Channel width', 'Kanāla platums']],
+  ['Изоляция клиентов', ['Client isolation', 'Klientu izolācija']],
+  ['Обработка трафика', ['Traffic processing', 'Datplūsmas apstrāde']],
+  ['Основная конфигурация', ['Main configuration', 'Galvenā konfigurācija']],
+  ['Дополнительные конфигурации', ['Additional configurations', 'Papildu konfigurācijas']],
+  ['MAC радио', ['Radio MAC', 'Radio MAC']],
+  ['Правило выключено', ['Rule disabled', 'Kārtula izslēgta']],
+  ['Новый профиль', ['New profile', 'Jauns profils']],
+  ['Новое правило', ['New rule', 'Jauna kārtula']],
+  ['Добавить в план', ['Add to plan', 'Pievienot plānam']],
+  ['План изменений', ['Change plan', 'Izmaiņu plāns']],
+  ['Правки в плане: {0}', ['Planned changes: {0}', 'Izmaiņas plānā: {0}']],
+  ['Уберите неприменённые правки из плана или примените их перед сменой CHR.', ['Clear or apply the pending changes before switching CHRs.', 'Pirms CHR maiņas izņemiet vai piemērojiet gaidošās izmaiņas.']],
+  ['Закрыть окно и сбросить неприменённые правки?', ['Close the window and discard pending changes?', 'Aizvērt logu un atmest gaidošās izmaiņas?']],
+  ['Откатить последнюю транзакцию на выбранном CHR?', ['Roll back the last transaction on this CHR?', 'Atsaukt pēdējo transakciju atlasītajā CHR?']],
+  ['Для плана доступно не более восьми изменений.', ['A plan can contain up to eight changes.', 'Plānā var būt līdz astoņām izmaiņām.']],
+  ['Запись уже есть в плане. Уберите её из плана перед другим действием.', ['This entry is already planned. Remove it from the plan before selecting another action.', 'Ieraksts jau ir plānā. Pirms citas darbības izņemiet to no plāna.']],
+  ['Для указанного поля выберите значение.', ['Choose a value for this field.', 'Atlasiet šī lauka vērtību.']],
+  ['Изменения применены.', ['Changes applied.', 'Izmaiņas piemērotas.']],
+  ['Исходные значения восстановлены.', ['Original values restored.', 'Sākotnējās vērtības atjaunotas.']],
+  ['Транзакция требует проверки.', ['The transaction needs review.', 'Transakcija jāpārbauda.']],
+  ['План устарел. Повторите предпросмотр.', ['The plan is stale. Preview it again.', 'Plāns ir novecojis. Atkārtojiet priekšskatījumu.']],
+  ['Подключённые точки', ['Connected access points', 'Pievienotie piekļuves punkti']],
+  ['Открыть список', ['Open list', 'Atvērt sarakstu']],
+  ['Регистрации Wi-Fi-клиентов', ['Wi-Fi client registrations', 'Wi-Fi klientu reģistrācijas']],
+  ['В этом разделе пока нет записей.', ['There are no entries in this section.', 'Šajā sadaļā vēl nav ierakstu.']],
+  ['Пароли Wi-Fi задаются в RouterOS.', ['Set Wi-Fi passphrases in RouterOS.', 'Iestatiet Wi-Fi paroles RouterOS.']],
+  ['Встроенные записи и параметры вне поддерживаемых полей доступны для просмотра.', ['Built-in entries and settings outside supported fields are available to view.', 'Iebūvētie ieraksti un iestatījumi ārpus atbalstītajiem laukiem ir apskatāmi.']],
+  ['Выше', ['Move up', 'Pārvietot augšup']],
+  ['Ниже', ['Move down', 'Pārvietot lejup']],
+  ['Убрать из плана', ['Remove from plan', 'Izņemt no plāna']],
+  ['Позиция', ['Position', 'Pozīcija']],
+  ['Точка', ['Access point', 'Piekļuves punkts']],
+  ['Сигнал', ['Signal', 'Signāls']],
+  ['Время подключения', ['Connected for', 'Savienojuma ilgums']],
   ["Вход в MikroTik Lab", ["Sign in to MikroTik Lab", "Pieteikties MikroTik Lab"]],
   ["Параметры", ["Settings", "Iestatījumi"]],
   ["Системные", ["System", "Sistēma"]],
@@ -45,6 +211,8 @@ const messages = new Map([
   ["Без ограничений", ["Unrestricted", "Bez ierobežojumiem"]],
   ["Исходящий интерфейс Debian", ["Debian outbound interface", "Debian izejošā saskarne"]],
   ["Автовыбор по маршруту при подключении", ["Select by route on connection", "Atlasīt pēc maršruta savienojuma brīdī"]],
+  ["Загрузка исходящих интерфейсов…", ["Loading outbound interfaces…", "Notiek izejošo saskarņu ielāde…"]],
+  ["Список интерфейсов недоступен. Можно использовать автовыбор.", ["Unable to load the interface list. You can use automatic selection.", "Saskarņu saraksts nav pieejams. Var izmantot automātisko atlasi."]],
   ["Сохранение переподключает это облако NAT.", ["Saving reconnects this NAT cloud.", "Saglabāšana atkārtoti pievieno šo NAT mākoni."]],
   ["Исходящий интерфейс NAT недоступен", ["The NAT outbound interface is unavailable", "NAT izejošā saskarne nav pieejama"]],
   ["Не удалось получить список интерфейсов NAT", ["Could not list NAT interfaces", "Neizdevās iegūt NAT saskarņu sarakstu"]],
@@ -92,6 +260,61 @@ const messages = new Map([
   ["Потери, %", ["Loss, %", "Zudumi, %"]],
   ["Сбросить параметры кабеля", ["Reset cable settings", "Atiestatīt kabeļa parametrus"]],
   ["Проверка пути VLAN", ["VLAN path check", "VLAN ceļa pārbaude"]],
+  ["Списки топологии", ["Topology lists", "Topoloģijas saraksti"]],
+  ["Площадки", ["Sites", "Vietas"]],
+  ["Площадка", ["Site", "Vieta"]],
+  ["Общая схема", ["Overview", "Kopskats"]],
+  ["Добавить площадку", ["Add site", "Pievienot vietu"]],
+  ["Создать площадку из выделения…", ["Create a site from selection…", "Izveidot vietu no atlases…"]],
+  ["Новая площадка", ["New site", "Jauna vieta"]],
+  ["Название площадки", ["Site name", "Vietas nosaukums"]],
+  ["Родительская площадка", ["Parent site", "Vecākvieta"]],
+  ["Добавить вложенную площадку", ["Add a nested site", "Pievienot apakšvietu"]],
+  ["Выберите существующую родительскую площадку без циклов", ["Choose an existing parent outside this site's subtree", "Izvēlieties esošu vecākvietu ārpus šīs vietas apakškoka"]],
+  ["Площадка с таким названием уже есть на этом уровне", ["A site with that name already exists at this level", "Šajā līmenī jau ir vieta ar šādu nosaukumu"]],
+  ["Внешний переход больше не связан с площадкой", ["The external endpoint is no longer connected to this site", "Ārējais galapunkts vairs nav savienots ar šo vietu"]],
+  ["Площадка «{0}» будет удалена. Устройства и вложенные площадки перейдут в «{1}». Кабели сохранятся.", ["Site “{0}” will be deleted. Devices and nested sites will move to “{1}”. Links will be kept.", "Vieta “{0}” tiks dzēsta. Ierīces un apakšvietas pāries uz “{1}”. Savienojumi tiks saglabāti."]],
+  ["Устройства площадки", ["Site devices", "Vietas ierīces"]],
+  ["Нет площадок", ["No sites", "Nav vietu"]],
+  ["Вне площадок", ["Outside sites", "Ārpus vietām"]],
+  ["Внешние связи", ["External links", "Ārējie savienojumi"]],
+  ["Внешний переход", ["External endpoint", "Ārējais galapunkts"]],
+  ["Открыть подкарту", ["Open submap", "Atvērt apakškarti"]],
+  ["Свернуть площадку", ["Collapse site", "Sakļaut vietu"]],
+  ["Развернуть площадку", ["Expand site", "Izvērst vietu"]],
+  ["Редактировать площадку", ["Edit site", "Rediģēt vietu"]],
+  ["Удалить площадку", ["Delete site", "Dzēst vietu"]],
+  ["Удалить площадку?", ["Delete site?", "Dzēst vietu?"]],
+  ["Площадка «{0}» будет удалена. Устройства и кабели сохранены на общей схеме.", ["The site “{0}” will be deleted. Its devices and links will remain on the overview.", "Vieta “{0}” tiks dzēsta. Tās ierīces un savienojumi paliks kopskatā."]],
+  ["Экспорт SVG", ["Export SVG", "Eksportēt SVG"]],
+  ["Экспорт текущей схемы в SVG", ["Export the current map as SVG", "Eksportēt pašreizējo karti SVG formātā"]],
+  ["Сначала снимите назначение устройства с другой площадки", ["Remove the device from its current site first", "Vispirms noņemiet ierīci no pašreizējās vietas"]],
+  ["Легенда", ["Legend", "Apzīmējumi"]],
+  ["Сверка с CHR", ["Compare with CHR", "Salīdzināt ar CHR"]],
+  ["Сверка схемы с CHR", ["Compare topology with CHR", "Salīdzināt topoloģiju ar CHR"]],
+  ["Устройства CHR (до 4)", ["CHR devices (up to 4)", "CHR ierīces (līdz 4)"]],
+  ["Сверяются VLAN и статические IPv4/IPv6 на портах данных. Результат импорта сохраняется в описании схемы.", ["Compares VLANs and static IPv4/IPv6 addresses on data ports. Imported values are saved in the topology.", "Salīdzina VLAN un statiskās IPv4/IPv6 adreses datu portos. Importētās vērtības saglabā topoloģijā."]],
+  ["В проекте", ["In project", "Projektā"]],
+  ["На CHR", ["On CHR", "CHR ierīcē"]],
+  ["Устройство и порт", ["Device and port", "Ierīce un ports"]],
+  ["Результат сверки", ["Comparison result", "Salīdzinājuma rezultāts"]],
+  ["Данные", ["Data", "Dati"]],
+  ["Импорт", ["Import", "Imports"]],
+  ["Не задано", ["Not specified", "Nav norādīts"]],
+  ["Данные недоступны", ["Data unavailable", "Dati nav pieejami"]],
+  ["Совпадает", ["Matches", "Sakrīt"]],
+  ["Отличается", ["Differs", "Atšķiras"]],
+  ["Выберите от одного до четырёх CHR", ["Select one to four CHR devices", "Izvēlieties no vienas līdz četrām CHR ierīcēm"]],
+  ["Предпросмотр импорта", ["Preview import", "Importa priekšskatījums"]],
+  ["Импортировать в схему", ["Import into topology", "Importēt topoloģijā"]],
+  ["Будут сохранены только показанные строки.", ["Only the displayed rows will be saved.", "Tiks saglabātas tikai parādītās rindas."]],
+  ["Нет VLAN или статических адресов для сверки.", ["No VLANs or static addresses to compare.", "Nav salīdzināmu VLAN vai statisko adrešu."]],
+  ["Записей в схеме обновлено: {0}", ["Topology entries updated: {0}", "Atjauninātie topoloģijas ieraksti: {0}"]],
+  ["Порты не найдены по MAC: {0}", ["Ports not found by MAC: {0}", "Pēc MAC neatrastie porti: {0}"]],
+  ["Фильтрация VLAN выключена на мосту портов: {0}", ["VLAN filtering is disabled on the bridge for ports: {0}", "VLAN filtrēšana tiltā ir izslēgta portiem: {0}"]],
+  ["Схема или состояние CHR изменились. Повторите сверку.", ["The topology or CHR state changed. Run the comparison again.", "Topoloģija vai CHR stāvoklis ir mainījies. Atkārtojiet salīdzināšanu."]],
+  ["Данные изменились после предпросмотра. Повторите сверку.", ["The data changed after the preview. Run the comparison again.", "Dati ir mainījušies pēc priekšskatījuma. Atkārtojiet salīdzināšanu."]],
+  ["Выберите изменения для импорта в схему", ["Select changes to import into the topology", "Atlasiet topoloģijā importējamās izmaiņas"]],
   ["Показать путь на схеме", ["Show path on topology", "Rādīt ceļu topoloģijā"]],
   ["Убрать подсветку пути", ["Clear path highlight", "Noņemt ceļa izcēlumu"]],
   ["Начало пути", ["Path source", "Ceļa sākums"]],
@@ -331,7 +554,13 @@ const messages = new Map([
   ["Интерфейсы", ["Interfaces","Saskarnes"]],
   ["Подключённые порты можно удалить после отключения кабеля.", ["Disconnect a cable before removing its port.","Pirms porta noņemšanas atvienojiet kabeli."]],
   ["Команды RouterOS (.rsc)", ["RouterOS commands (.rsc)","RouterOS komandas (.rsc)"]],
-  ["Выполняется при каждом запуске после подготовки роутера.", ["Runs each time after the router starts and is initialized.","Tiek izpildīts katrā palaišanas reizē pēc maršrutētāja sagatavošanas."]],
+  ["Режим применения", ["Run mode","Izpildes režīms"]],
+  ["Выберите режим запуска скрипта", ["Select a startup script mode","Izvēlieties palaišanas skripta režīmu"]],
+  ["Режим запуска уже изменён. Откройте редактор заново.", ["The startup mode has changed. Reopen the editor.","Palaišanas režīms jau ir mainīts. Atveriet redaktoru no jauna."]],
+  ["При каждом запуске", ["On every start","Katrā palaišanas reizē"]],
+  ["Однократно для текущего скрипта и диска", ["Once for the current script and disk","Vienreiz pašreizējam skriptam un diskam"]],
+  ["В однократном режиме скрипт повторится после ошибки, изменения скрипта или замены диска.", ["In once mode, the script runs again after an error, a script change, or disk replacement.","Vienreizējā režīmā skripts tiek palaists atkārtoti pēc kļūdas, skripta izmaiņām vai diska nomaiņas."]],
+  ["Скрипт выполнен, но результат не удалось сохранить. При следующем запуске он повторится.", ["The script ran, but its result could not be saved. It will run again on the next start.","Skripts tika izpildīts, bet rezultātu neizdevās saglabāt. Nākamajā palaišanas reizē skripts tiks izpildīts atkārtoti."]],
   ["Сеть тестового ПК", ["Test PC network","Testa datora tīkls"]],
   ["Настройка IPv4", ["IPv4 configuration","IPv4 konfigurācija"]],
   ["Получать по DHCP", ["Use DHCP","Izmantot DHCP"]],
@@ -408,6 +637,7 @@ const messages = new Map([
   ["Пакеты ожидают установки", ["Packages are waiting to be installed","Pakotnes gaida instalēšanu"]],
   ["Загрузка пакетов целевой версии…", ["Downloading packages for the target version…","Lejupielādē mērķa versijas pakotnes…"]],
   ["Установленная RouterOS", ["Installed RouterOS","Instalētā RouterOS"]],
+  ["Не определена", ["Unknown", "Nav noteikta"]],
   ["Передача пакетов на CHR…", ["Transferring packages to CHR…","Pārsūta pakotnes uz CHR…"]],
   ["CHR перезагружается и устанавливает пакеты…", ["CHR is restarting and installing packages…","CHR pārstartējas un instalē pakotnes…"]],
   ["Установка подтверждена RouterOS.", ["RouterOS confirmed the installation.","RouterOS apstiprināja instalēšanu."]],
@@ -551,6 +781,23 @@ const messages = new Map([
   ["Загрузить «{0}» и заменить текущий стенд?", ["Load “{0}” and replace the current lab?","Vai ielādēt “{0}” un aizstāt pašreizējo laboratoriju?"]],
   ["Проверяем архив и загружаем стенд…", ["Checking the archive and loading the lab…","Pārbauda arhīvu un ielādē laboratoriju…"]],
   ["Сохраняем конфигурацию…", ["Saving configuration…","Saglabā konfigurāciju…"]],
+  ["Для скачивания или загрузки из архива остановите CHR и ПК. При сохранении в каталог панель предложит временно остановить работающие устройства.", ["Stop CHRs and PCs before downloading or restoring an archive. Saving to the catalog offers to stop running devices temporarily.","Pirms arhīva lejupielādes vai atjaunošanas apturiet CHR un datorus. Saglabājot katalogā, varēsiet īslaicīgi apturēt palaistās ierīces."]],
+  ["Сохранение с остановкой устройств", ["Save with device shutdown","Saglabāšana ar ierīču apturēšanu"]],
+  ["Панель остановит перечисленные устройства для записи архива, затем запустит их снова.", ["The panel will stop the listed devices to write the archive, then start them again.","Panelis apturēs sarakstā norādītās ierīces, lai ierakstītu arhīvu, un pēc tam tās atkal palaidīs."]],
+  ["Остановить и сохранить", ["Stop and save","Apturēt un saglabāt"]],
+  ["Проверяем работающие устройства…", ["Checking running devices…","Pārbauda palaistās ierīces…"]],
+  ["Останавливаем устройства…", ["Stopping devices…","Aptur ierīces…"]],
+  ["Возвращаем устройства в работу…", ["Restarting devices…","Atkal palaiž ierīces…"]],
+  ["Состав или состояние стенда изменились. Проверьте список устройств заново.", ["The lab topology or device state changed. Review the device list again.","Laboratorijas shēma vai ierīču stāvoklis ir mainījies. Pārskatiet ierīču sarakstu."]],
+  ["Дождитесь окончания запуска, остановки или обслуживания устройств.", ["Wait for devices to finish starting, stopping, or undergoing maintenance.","Uzgaidiet, līdz ierīču palaišana, apturēšana vai apkope ir pabeigta."]],
+  ["Архив не записан: не удалось остановить все устройства из списка.", ["The archive was not written because some listed devices could not be stopped.","Arhīvs netika ierakstīts, jo dažas sarakstā norādītās ierīces neizdevās apturēt."]],
+  ["Устройство не остановилось вовремя.", ["The device did not stop in time.","Ierīce netika apturēta laikā."]],
+  ["Устройство не запустилось вовремя.", ["The device did not start in time.","Ierīce netika palaista laikā."]],
+  ["Снова работает", ["Running again","Atkal darbojas"]],
+  ["Запуск с предупреждением", ["Started with a warning","Palaista ar brīdinājumu"]],
+  ["Не запустилось", ["Failed to start","Neizdevās palaist"]],
+  ["Не остановилось", ["Failed to stop","Neizdevās apturēt"]],
+  ["Пуск пропущен", ["Restart skipped","Palaišana izlaista"]],
   ["Сохраняем конфигурацию… Диски: {0} из {1}", ["Saving configuration… Disks: {0} of {1}", "Saglabā konfigurāciju… Diski: {0} no {1}"]],
   ["Уточняем результат сохранения…", ["Checking the save result…", "Pārbauda saglabāšanas rezultātu…"]],
   ["Не удалось проверить результат. Повторите сохранение с тем же именем и папкой.", ["Could not check the result. Retry with the same name and folder.", "Neizdevās pārbaudīt rezultātu. Mēģiniet vēlreiz ar to pašu nosaukumu un mapi."]],
@@ -866,6 +1113,22 @@ const messages = new Map([
   ["Подключения клиентов к лабораторному стенду", ["Client connections to the lab", "Klientu savienojumi ar laboratoriju"]],
   ["Встроенный MCP включён", ["Enable built-in MCP", "Iespējot iebūvēto MCP"]],
   ["Встроенный сервер", ["Built-in server", "Iebūvētais serveris"]],
+  ["Самопроверка", ["Self-check", "Pašpārbaude"]],
+  ["Клиент MCP", ["MCP client", "MCP klients"]],
+  ["Запрошена {0}, согласована {1}", ["Requested {0}, negotiated {1}", "Pieprasīta {0}, saskaņota {1}"]],
+  ["Заголовок MCP {0}", ["MCP header {0}", "MCP galvene {0}"]],
+  ["Заголовок MCP не совпадает с версией сеанса SSE.", ["The MCP header does not match the SSE session version.", "MCP galvene neatbilst SSE sesijas versijai."]],
+  ["Документация REST API", ["REST API documentation", "REST API dokumentācija"]],
+  ["Профиль оборудования", ["Equipment profile", "Iekārtas profils"]],
+  ["Универсальный CHR", ["Generic CHR", "Universāls CHR"]],
+  ["Маршрутизатор", ["Router", "Maršrutētājs"]],
+  ["Точка доступа", ["Access point", "Piekļuves punkts"]],
+  ["В CHR используются виртуальные Ethernet-порты. Число портов, RAM и vCPU можно изменить.", ["CHR uses virtual Ethernet ports. You can change the port count, RAM and vCPUs.", "CHR izmanto virtuālos Ethernet portus. Var mainīt portu skaitu, RAM un vCPU."]],
+  ["Физическая модель · {0}", ["Physical model · {0}", "Fiziskais modelis · {0}"]],
+  ["{0} для управления", ["{0} for management", "{0} pārvaldībai"]],
+  ["Маршрутизаторы", ["Routers", "Maršrutētāji"]],
+  ["Точки доступа", ["Access points", "Piekļuves punkti"]],
+  ["Выберите профиль оборудования MikroTik для CHR", ["Select a MikroTik equipment profile for CHR", "Atlasiet MikroTik iekārtas profilu CHR ierīcei"]],
   ["MCP-клиент", ["MCP client", "MCP klients"]],
   ["HTTP + SSE для старых клиентов", ["HTTP + SSE for legacy clients", "HTTP + SSE vecākiem klientiem"]],
   ["Адрес HTTP + SSE", ["HTTP + SSE URL", "HTTP + SSE adrese"]],
@@ -901,6 +1164,34 @@ const messages = new Map([
   ["Все инструменты", ["All tools", "Visi rīki"]],
   ["Стенд", ["Lab", "Laboratorija"]],
   ["Диагностика CHR", ["CHR diagnostics", "CHR diagnostika"]],
+  ["Диагностика клиента", ["Client diagnostics", "Klienta diagnostika"]],
+  ["Проверить с этого компьютера", ["Check from this computer", "Pārbaudīt no šī datora"]],
+  ["Измерить", ["Measure", "Mērīt"]],
+  ["Прервать", ["Cancel measurement", "Pārtraukt mērījumu"]],
+  ["История замеров", ["Measurement history", "Mērījumu vēsture"]],
+  ["В этом браузере хранятся 30 последних замеров. Выберите два для сравнения.", ["This browser keeps the latest 30 measurements. Select two to compare.", "Šī pārlūkprogramma saglabā pēdējos 30 mērījumus. Atlasiet divus salīdzināšanai."]],
+  ["Замеров пока нет.", ["No measurements yet.", "Mērījumu vēl nav."]],
+  ["Ответы", ["Responses", "Atbildes"]],
+  ["Цель", ["Target", "Mērķis"]],
+  ["Сравнить", ["Compare", "Salīdzināt"]],
+  ["Медиана", ["Median", "Mediāna"]],
+  ["Мин. – макс.", ["Min. – max.", "Min. – maks."]],
+  ["{0} мс", ["{0} ms", "{0} ms"]],
+  ["Сравнение замеров", ["Compare measurements", "Mērījumu salīdzināšana"]],
+  ["Веб-панель", ["Web panel", "Tīmekļa panelis"]],
+  ["Замер из браузера, до {0} секунд на каждый из {1} запросов.", ["Measured from the browser, up to {0} seconds for each of {1} requests.", "Mērījums pārlūkā, līdz {0} sekundēm katram no {1} pieprasījumiem."]],
+  ["Для WebFig считается получение HTTP-ответа. HTTPS требует доверенного сертификата.", ["The WebFig check measures receipt of an HTTP response. HTTPS requires a trusted certificate.", "WebFig pārbaude mēra HTTP atbildes saņemšanu. HTTPS vajadzīgs uzticams sertifikāts."]],
+  ["Запрос {0} из {1}…", ["Request {0} of {1}…", "Pieprasījums {0} no {1}…"]],
+  ["Замер прерван.", ["Measurement canceled.", "Mērījums pārtraukts."]],
+  ["Браузер не получил ответ", ["The browser did not receive a response", "Pārlūks nesaņēma atbildi"]],
+  ["Истёк тайм-аут", ["Timed out", "Iestājās noildze"]],
+  ["Ошибка ответа панели", ["Invalid panel response", "Nederīga paneļa atbilde"]],
+  ["Сравнить замер {0}", ["Compare measurement {0}", "Salīdzināt mērījumu {0}"]],
+  ["Ответы {0} из {1} · медиана {2}", ["Responses {0} of {1} · median {2}", "Atbildes {0} no {1} · mediāna {2}"]],
+  ["Изменение медианы {0} мс · изменение доли ответов {1} п. п.", ["Median change {0} ms · response rate change {1} pp", "Mediānas izmaiņas {0} ms · atbilžu īpatsvara izmaiņas {1} pp"]],
+  ["Изменение доли ответов {0} п. п. · для разницы задержек нужны ответы в обоих замерах.", ["Response rate change {0} pp · latency comparison requires responses in both measurements.", "Atbilžu īpatsvara izmaiņas {0} pp · aiztures salīdzināšanai vajadzīgas atbildes abos mērījumos."]],
+  ["Выбраны разные цели. Для расчёта разницы выберите замеры одной цели.", ["Different targets selected. Select measurements of the same target to calculate a difference.", "Atlasīti dažādi mērķi. Lai aprēķinātu starpību, atlasiet viena mērķa mērījumus."]],
+  ["История доступна до закрытия страницы.", ["History is available until the page closes.", "Vēsture ir pieejama līdz lapas aizvēršanai."]],
   ["Настройки RouterOS", ["RouterOS settings", "RouterOS iestatījumi"]],
   ["Транзакции", ["Transactions", "Transakcijas"]],
   ["Архивы", ["Archives", "Arhīvi"]],
@@ -1057,9 +1348,23 @@ const kinds = {
   nat: { label: t('Облако NAT'), group: t('Облака NAT'), prefix: 'NAT', ports: 1, note: t('Подключите один интерфейс или коммутатор. Адрес выдаётся по DHCP.') },
   pc: { label: t('Тестовый ПК'), group: t('Тестовые ПК'), prefix: 'PC', ports: 1, note: t('Один Ethernet-порт. Поддерживаются DHCP и статический IPv4.') },
   linux: { label: t('Linux-ПК'), group: t('Linux-ПК'), prefix: 'Linux', ports: 1, note: t('Debian 13 с одним Ethernet-портом и постоянным диском. При первом запуске скачивается образ.') },
+  physical: { label: t('Физическое устройство'), group: t('Физические устройства'), prefix: 'EXT', ports: 1,
+    note: t('Подключите устройство к виртуальному коммутатору. IP управления и реквизиты задаются в его свойствах.') },
 };
-const portLimits = { router: 54, switch: 8, nat: 1, pc: 1, linux: 1 };
+const portLimits = { router: 54, switch: 8, nat: 1, pc: 1, linux: 1, physical: 1 };
 const kindOf = (node) => node.kind || 'router';
+const chrProfileOf = (node) => lab.chrProfiles?.[node.chr_profile];
+const chrProfileLabel = (profile) => {
+  const categories = { generic: 'Универсальный CHR', router: 'Маршрутизатор', switch: 'Коммутатор', ap: 'Точка доступа' };
+  return [t(categories[profile.category]), profile.model].filter(Boolean).join(' · ');
+};
+function chrProfileHardware(profile) {
+  const parts = (profile.physical_ports ?? []).map(([count, label]) => `${count} × ${label}`);
+  if (profile.physical_management) parts.push(t('{0} для управления', profile.physical_management));
+  if (profile.wifi) parts.push(profile.wifi);
+  if (profile.cellular) parts.push(profile.cellular);
+  return parts.length ? t('Физическая модель · {0}', parts.join(' · ')) : '';
+}
 const legacyRoleIds = new Map([['PE', 'pe'], ['Ядро', 'core'], ['P', 'core'], ['Клиент', 'ce'], ['CE', 'ce']]);
 const standardRoleNames = { pe: 'PE · граница сети', core: 'Ядро', ce: 'CE · клиент' };
 const roleLabel = (role) => standardRoleNames[role.id] === role.name ? t(role.name) : role.name;
@@ -1124,7 +1429,23 @@ const topologyTitleForm = $('#topology-title-form');
 const topologyTitleInput = $('#topology-title-input');
 const topologyTitleError = $('#topology-title-error');
 
-let lab = { nodes: [], links: [], roles: [] };
+let lab = { nodes: [], links: [], roles: [], sites: [] };
+let siteTab = false;
+let activeSiteId = null;
+let mapProjection;
+const sites = () => lab.sites ?? [];
+const siteById = (id) => sites().find(site => site.id === id);
+function siteLineage(id) {
+  const ancestry = [];
+  const seen = new Set();
+  for (let site = siteById(id); site && !seen.has(site.id); site = siteById(site.parent)) {
+    seen.add(site.id);
+    ancestry.push(site);
+  }
+  return ancestry;
+}
+const withinSite = (id, parent) => !parent || siteLineage(id).some(site => site.id === parent);
+const siteLabel = (id) => siteLineage(id).reverse().map(site => site.name).join(' › ');
 let nodesById = new Map();
 let linksByPort = new Map();
 let groupArrangement = null;
@@ -1321,10 +1642,287 @@ function clearSystemToken() {
   $('#system-rest-secret').hidden = true;
 }
 
+const physicalApi = '/api/system/physical-monitor';
+const physicalForm = $('#physical-add');
+const physicalDetails = $('#physical-details');
+const physicalDeviceList = $('#physical-devices');
+const physicalStatus = $('#physical-feedback');
+let physicalData = null;
+let physicalSelection = '';
+let physicalBusy = false;
+let physicalRequest = 0;
+const physicalNeighborReports = { lldp: new Map(), mndp: new Map() };
+let physicalNeighborMode = 'lldp';
+
+const physicalResultText = {
+  ok: 'Устройство отвечает по SNMPv3', 'no-response': 'SNMPv3 не ответил',
+  'channel-unavailable': 'Канал управления недоступен', 'collector-unavailable': 'Коллектор SNMP недоступен',
+  'target-denied': 'Адрес не разрешён для коллектора SNMP',
+  'lldp-unavailable': 'Агент не предоставляет таблицы LLDP.',
+  'mndp-not-configured': 'Для MNDP нужен профиль RouterOS HTTPS в политике коллектора.',
+  'mndp-certificate': 'Сертификат RouterOS не совпадает с сохранённым отпечатком.',
+  'mndp-access-denied': 'RouterOS отклонил доступ к таблице MNDP.',
+  'mndp-unavailable': 'Таблица MNDP через RouterOS HTTPS недоступна.',
+};
+const snmpLinkStates = {
+  1: 'Линк поднят', 2: 'Линк опущен', 3: 'Тестирование', 5: 'Ожидание',
+  6: 'Порт отсутствует', 7: 'Нижний уровень недоступен',
+};
+const snmpAdminStates = { 1: 'Включено', 2: 'Выключено', 3: 'Тестирование' };
+
+let readinessRequest = 0;
+let readinessReport;
+const readinessSave = $('#readiness-save');
+
+async function checkReadiness() {
+  const request = ++readinessRequest;
+  const message = $('#readiness-status');
+  const rows = $('#readiness-rows');
+  const labels = { ok: 'Доступно', warning: 'Требует внимания', error: 'Ошибка',
+    disabled: 'Не настроено или выключено', missing: 'Нет локального образа' };
+  readinessSave.disabled = true;
+  rows.replaceChildren();
+  message.textContent = t('Проверяем компоненты стенда…');
+  try {
+    const report = await api('/api/system/readiness');
+    if (request !== readinessRequest) return;
+    readinessReport = report;
+    for (const check of report.checks) {
+      const row = rows.insertRow();
+      row.insertCell().textContent = t(check.component);
+      row.insertCell().textContent = t(labels[check.status]);
+      row.insertCell().textContent = check.detail || '—';
+    }
+    message.textContent = new Date(report.checkedAt).toLocaleString(uiLanguage);
+    readinessSave.disabled = false;
+  } catch (error) {
+    if (request === readinessRequest) message.textContent = error.message;
+  }
+}
+
+$('#readiness-check').addEventListener('click', checkReadiness);
+readinessSave.addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(readinessReport, null, 2)], { type: 'application/json' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'mikrotik-lab-readiness.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+});
+
+function showPhysicalSection(id) {
+  readinessRequest++;
+  for (const tab of systemSettings.querySelectorAll('.section-nav-button')) {
+    const active = tab.getAttribute('aria-controls') === id;
+    if (active) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+  }
+}
+
+function physicalPorts(result) {
+  if (!result?.ports) return '';
+  if (!result.ports.length) return '<p class="form-note">' + t('Агент не вернул Ethernet-порты.') + '</p>';
+  const rows = result.ports.map(port => '<tr><td>' + escapeText(port.name) + '</td><td>'
+    + t(snmpAdminStates[port.admin] || 'Неизвестно') + '</td><td>'
+    + t(snmpLinkStates[port.oper] || 'Неизвестно') + '</td><td>' + (port.speed || '—') + '</td></tr>');
+  const headers = ['Порт', 'Административно', 'Состояние линка', 'Скорость, Мбит/с'];
+  return '<div class="physical-ports"><table><thead><tr>'
+    + headers.map(label => '<th scope="col">' + t(label) + '</th>').join('')
+    + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+}
+
+function physicalNeighborTable(neighbors, { addresses = false, candidates = false } = {}) {
+  const headers = ['Локальный порт', 'Сосед', 'Порт соседа'];
+  if (addresses) headers.push('Адрес соседа');
+  const rows = neighbors.map(({localPort, name, remotePort, address, candidate}) =>
+    '<tr><td>' + escapeText(localPort || '—') + '</td><td>' + escapeText(name || '—') + '</td><td>'
+    + escapeText(remotePort || '—') + (candidates && !candidate ? '<small>' + t('Порты не сопоставлены') + '</small>' : '')
+    + '</td>' + (addresses ? '<td>' + escapeText(address || '—') + '</td>' : '') + '</tr>');
+  return '<div class="physical-ports"><table><thead><tr>'
+    + headers.map(label => '<th scope="col">' + t(label) + '</th>').join('')
+    + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+}
+
+function compareNeighborReports(source, protocol, address) {
+  const reports = [];
+  for (const [kind, observations] of Object.entries(physicalNeighborReports)) {
+    for (const [ip, report] of observations) {
+      if (report.status === 'ok' && physicalData.devices.some(device => device.address === ip)) {
+        reports.push({ kind, ip, report });
+      }
+    }
+  }
+  const stamp = (kind, report) => kind.toUpperCase() + ' · ' + new Date(report.checkedAt).toLocaleString(uiLanguage);
+  const notes = new Map();
+  for (const row of source.neighbors.filter(item => item.candidate)) {
+    const matches = reports.filter(item => item.ip !== address && item.report.sourceName === row.name);
+    const peers = new Set(matches.map(item => item.ip));
+    const observations = [stamp(protocol, source)];
+    let reverse = false;
+    let conflict = false;
+    for (const { kind, ip, report } of reports) {
+      const same = ip === address;
+      if (same && kind === protocol) continue;
+      if (!same && (peers.size !== 1 || !peers.has(ip))) continue;
+      for (const other of report.neighbors) {
+        const local = same ? row.localPort : row.remotePort;
+        const remote = same ? row.remotePort : row.localPort;
+        const expected = same ? row.name : source.sourceName;
+        if (other.localPort !== local && !(other.name === expected && other.remotePort === remote)) continue;
+        const agrees = other.name === expected && other.localPort === local && other.remotePort === remote;
+        if (!agrees) conflict = true;
+        if (!same && agrees) reverse = true;
+        observations.push(stamp(kind, report) + ' · ' + report.sourceName + ' ' + other.localPort
+          + ' → ' + other.name + ' ' + other.remotePort);
+      }
+    }
+    const status = conflict ? 'Расхождение портов или соседей' : peers.size > 1 ? 'Имя соседа неоднозначно'
+      : reverse ? 'Подтверждено с двух сторон' : 'Нет встречного подтверждения';
+    notes.set([row.localPort, row.draftPeer, row.remotePort].join('/'), [t(status), ...observations].join(' · '));
+  }
+  return notes;
+}
+
+function physicalNeighbors(result, protocol) {
+  if (!result) return '';
+  const mndp = protocol === 'mndp';
+  const heading = '<h5>' + t(mndp ? 'Соседи MNDP' : 'Соседи LLDP') + '</h5>';
+  if (result.status !== 'ok') return '<section class="physical-lldp">' + heading + '<p class="form-note">' + t(
+    physicalResultText[result.status] || 'Коллектор SNMP недоступен') + '</p></section>';
+  const groups = mndp ? [
+    ['ethernet', 'Соседи Ethernet', result.neighbors], ['tunnels', 'Туннельные связи', result.tunnels],
+    ['other', 'Другие интерфейсы', result.other],
+  ] : [['ethernet', '', result.neighbors]];
+  const tables = groups.filter(([, , rows]) => rows.length).map(([kind, label, rows]) =>
+    '<section class="physical-neighbor-group" data-neighbor-group="' + kind + '">'
+    + (label ? '<h6>' + t(label) + '</h6>' : '')
+    + physicalNeighborTable(rows, { addresses: mndp, candidates: kind === 'ethernet' }) + '</section>').join('');
+  const empty = '<p class="form-note">' + t(mndp ? 'Соседи MNDP не обнаружены.' : 'Соседи LLDP не обнаружены.') + '</p>';
+  const limit = result.truncated ? '<p class="form-note">' + t('Список соседей ограничен размером черновика.') + '</p>' : '';
+  return '<section class="physical-lldp">' + heading + (tables || empty) + limit
+    + '<button class="button light" type="button" data-physical-action="draft"'
+    + (physicalBusy ? ' disabled' : '') + '>' + t('Предпросмотр черновика') + '</button></section>';
+}
+
+function renderPhysicalDevices() {
+  const collector = physicalData?.collector;
+  const configured = collector?.status === 'ok';
+  $('#physical-channel').textContent = configured ? t('Опрос SNMPv3: {0} · {1}', collector.interface, collector.source)
+    : t('Коллектор SNMP недоступен');
+  const addresses = physicalForm.elements.address;
+  const previous = addresses.value;
+  addresses.replaceChildren(...(collector?.allowed ?? []).map(address => new Option(address, address)));
+  if (collector?.allowed?.includes(previous)) addresses.value = previous;
+  for (const control of physicalForm.elements) control.disabled = !configured || physicalBusy;
+  const devices = physicalData?.devices ?? [];
+  if (!devices.some(device => device.address === physicalSelection)) physicalSelection = devices[0]?.address ?? '';
+  physicalDeviceList.replaceChildren(...devices.map(device => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'section-nav-button physical-device';
+    if (device.address === physicalSelection) button.setAttribute('aria-current', 'true');
+    const address = document.createElement('small');
+    address.textContent = device.address;
+    button.append(device.name, address);
+    button.disabled = physicalBusy;
+    button.addEventListener('click', () => {
+      physicalSelection = device.address;
+      renderPhysicalDevices();
+    });
+    return button;
+  }));
+  const device = devices.find(item => item.address === physicalSelection);
+  if (!device) {
+    physicalDetails.textContent = t('Добавьте устройство из разрешённого списка.');
+    return;
+  }
+  const result = device.result;
+  const resultLabel = result ? (physicalResultText[result.status] || 'Коллектор SNMP недоступен') : 'Опрос ещё не выполнялся';
+  const stamp = value => new Date(value).toLocaleString(uiLanguage);
+  const checked = result?.checkedAt ? t('Последняя проверка: {0}', stamp(result.checkedAt)) : '';
+  const last = result?.lastSuccess && result.status !== 'ok' ? t('Последний ответ: {0}', stamp(result.lastSuccess)) : '';
+  const canPoll = !physicalBusy && configured && collector.allowed.includes(device.address);
+  physicalDetails.innerHTML = '<header class="physical-detail-head"><div><h4>' + escapeText(device.name) + '</h4><small>'
+    + escapeText(device.address) + '</small></div><div class="physical-detail-actions">'
+    + '<button class="button light" type="button" data-physical-action="poll"' + (canPoll ? '' : ' disabled') + '>'
+    + t('Проверить SNMP') + '</button>'
+    + '<button class="button light" type="button" data-physical-action="lldp"' + (canPoll ? '' : ' disabled') + '>'
+    + t('Соседи LLDP') + '</button>'
+    + '<button class="button light" type="button" data-physical-action="mndp"' + (canPoll ? '' : ' disabled') + '>'
+    + t('Соседи MNDP') + '</button>'
+    + '<button class="button light" type="button" data-physical-action="delete"' + (physicalBusy ? ' disabled' : '') + '>'
+    + t('Удалить из списка') + '</button></div></header><p>' + t(resultLabel) + '</p><p class="form-note">'
+    + escapeText([checked, last].filter(Boolean).join(' · ')) + '</p>'
+    + (physicalBusy ? '<p class="form-note" role="status">' + t('Опрос выполняется…') + '</p>' : '')
+    + physicalPorts(result) + physicalNeighbors(physicalNeighborReports[physicalNeighborMode].get(device.address), physicalNeighborMode);
+}
+
+async function physicalOperation(method, data) {
+  if (physicalBusy) return;
+  const request = ++physicalRequest;
+  physicalBusy = true;
+  physicalStatus.hidden = true;
+  renderPhysicalDevices();
+  try {
+    if (method) {
+      const result = await api(physicalApi, method, data, 28000);
+      if (request !== physicalRequest) return;
+      if (data.action === 'lldp' || data.action === 'mndp') {
+        physicalNeighborMode = data.action;
+        physicalNeighborReports[data.action].set(data.address, result);
+      }
+      if (method === 'DELETE') {
+        for (const reports of Object.values(physicalNeighborReports)) reports.delete(data.address);
+      }
+      if (data.action === 'save') {
+        physicalSelection = data.address;
+        physicalForm.elements.name.value = '';
+      }
+    }
+    const inventory = await api(physicalApi);
+    if (request === physicalRequest) physicalData = inventory;
+  } catch (error) {
+    if (request !== physicalRequest) return;
+    physicalStatus.textContent = error.message;
+    physicalStatus.hidden = false;
+  } finally {
+    if (request === physicalRequest) {
+      physicalBusy = false;
+      renderPhysicalDevices();
+    }
+  }
+}
+
+systemSettings.querySelector('.section-navigation').addEventListener('click', ({ target }) => {
+  const button = target.closest('.section-nav-button');
+  if (!button) return;
+  const section = button.getAttribute('aria-controls');
+  showPhysicalSection(section);
+  if (section === 'settings-readiness') void checkReadiness();
+  if (section === 'settings-physical') void physicalOperation();
+});
+physicalForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const { address, name } = physicalForm.elements;
+  void physicalOperation('POST', { action: 'save', address: address.value, name: name.value });
+});
+physicalDetails.addEventListener('click', ({ target }) => {
+  const action = target.closest('[data-physical-action]')?.dataset.physicalAction;
+  if (action === 'draft') {
+    const result = physicalNeighborReports[physicalNeighborMode].get(physicalSelection);
+    if (result?.manifest) openTopologyImport(result.manifest,
+      compareNeighborReports(result, physicalNeighborMode, physicalSelection));
+    return;
+  }
+  if (action) void physicalOperation(action === 'delete' ? 'DELETE' : 'POST', { action, address: physicalSelection });
+});
+
 $('#open-system-settings').addEventListener('click', async () => {
   const load = ++systemLoad;
   systemAccess = null;
   systemAccount.reset();
+  showPhysicalSection('settings-system');
   showSystemStatus();
   renderSystemSettings();
   systemSettings.showModal();
@@ -1340,6 +1938,9 @@ $('#open-system-settings').addEventListener('click', async () => {
   }
 });
 systemSettings.addEventListener('close', () => {
+  readinessRequest++;
+  physicalRequest++;
+  physicalBusy = false;
   systemAccount.reset();
   clearSystemToken();
 });
@@ -1418,7 +2019,22 @@ function apply(snapshot) {
   const { captures: previousCaptures, ...previousTopology } = lab;
   const changed = !hasLoaded || JSON.stringify(topology) !== JSON.stringify(previousTopology);
   if (vlanHighlight.size && JSON.stringify(lab.links) !== JSON.stringify(snapshot.links)) clearVlanHighlight();
+  const switched = hasLoaded && lab.projectInstance !== snapshot.projectInstance;
   lab = snapshot;
+  if (switched) {
+    version++;
+    physicalRequest++;
+    physicalBusy = false;
+    physicalData = null;
+    if (topologyImport.open) topologyImport.close();
+    for (const reports of Object.values(physicalNeighborReports)) reports.clear();
+    if (systemSettings.open) {
+      renderPhysicalDevices();
+      if (!$('#settings-physical').hidden) void physicalOperation();
+      if (!$('#settings-readiness').hidden) void checkReadiness();
+    }
+    if (servicesDialog.open && refreshMcpStatus) void refreshMcpStatus();
+  }
   if (changed) {
     nodesById = new Map(lab.nodes.map((node) => [node.id, node]));
     linksByPort = new Map(lab.links.flatMap((link) => [[portKey(link.a), link], [portKey(link.b), link]]));
@@ -1474,15 +2090,19 @@ function responseUncertain(error) {
   return error instanceof TypeError || error instanceof SyntaxError || ['AbortError', 'TimeoutError'].includes(error.name);
 }
 
-async function saveStartupScript(id, script, revision) {
+async function saveStartupScript(id, script, revision, mode, expectedMode) {
+  const settings = { script, scriptRevision: revision };
+  if (mode !== undefined) Object.assign(settings, { scriptMode: mode, expectedScriptMode: expectedMode });
   try {
-    await change(`/api/nodes/${id}/settings`, 'PATCH', { script, scriptRevision: revision }, false);
+    await change(`/api/nodes/${id}/settings`, 'PATCH', settings, false);
   } catch (error) {
     if (!responseUncertain(error)) throw error;
     const saved = await api(`/api/nodes/${id}/startup-script`).catch(() => null);
     const normalized = script.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-    if (saved?.script === normalized) return;
-    if (saved && saved.revision !== revision) throw new Error(t('Скрипт запуска уже изменён. Откройте редактор заново.'));
+    if (saved?.script === normalized && (mode === undefined || saved.mode === mode)) return;
+    if (saved && (saved.revision !== revision || (mode !== undefined && saved.mode !== expectedMode))) {
+      throw new Error(t('Скрипт запуска уже изменён. Откройте редактор заново.'));
+    }
     throw new Error(t('Не удалось подтвердить сохранение скрипта. Повторите сохранение в этом окне.'));
   }
 }
@@ -1570,6 +2190,8 @@ function render() {
   for (const id of nodeSelection) {
     if (!nodeById(id)) nodeSelection.delete(id);
   }
+  if (activeSiteId && !siteById(activeSiteId)) activeSiteId = null;
+  if (selected?.type === 'site' && !siteById(selected.id)) selected = null;
   if (groupArrangement && arrangementSignature() !== groupArrangement.signature) {
     groupArrangement = null;
     notify(t('Схема изменилась. Откройте предпросмотр заново.'));
@@ -1590,6 +2212,7 @@ function render() {
   $('#configurations').disabled = false;
   $('#new-project').disabled = false;
   addNodeButton.disabled = !hasLoaded;
+  $('#chr-comparison').disabled = !lab.nodes.some(node => kindOf(node) === 'router');
   roleWorkspaceButton.disabled = !hasLoaded;
   renderConfigurationControls();
   renderNewProjectControls();
@@ -1603,6 +2226,7 @@ function render() {
 }
 
 function renderInventory() {
+  renderSiteInventory();
   const active = document.activeElement;
   const focus = inventoryList.contains(active) ? active.dataset : {};
   const powerable = startable();
@@ -1649,13 +2273,171 @@ function renderInventory() {
   if (focus.powerKind) inventoryList.querySelector(`[data-power-kind="${focus.powerKind}"][data-power-action="${focus.powerAction}"]:enabled`)?.focus({ preventScroll: true });
 }
 
+function renderSiteInventory() {
+  const list = $('#site-inventory-list');
+  const focused = document.activeElement;
+  const focusSelector = ['openSite', 'foldSite', 'siteNode'].find(key => list.contains(focused) && focused.dataset[key]);
+  const memberList = (members) => `<ul class="site-members-list">${members.map(node =>
+    `<li><button type="button" data-site-node="${node.id}" aria-pressed="${nodeSelection.has(node.id)}"><i class="status-dot ${node.status}"></i>${escapeText(node.name)}</button></li>`).join('')}</ul>`;
+  const activePath = new Set(siteLineage(activeSiteId).map(site => site.id));
+  function branches(parent) {
+    return sites().filter(site => (site.parent ?? null) === parent).map(site => {
+      const members = lab.nodes.filter(node => node.site === site.id);
+      const count = lab.nodes.filter(node => withinSite(node.site, site.id)).length;
+      const expanded = !site.collapsed || activePath.has(site.id);
+      const toggle = t(site.collapsed ? 'Развернуть площадку' : 'Свернуть площадку');
+      return `<li><div class="site-inventory-row" data-active="${activeSiteId === site.id}">
+        <button type="button" class="site-list-fold" data-fold-site="${site.id}" aria-expanded="${expanded}"
+          aria-label="${escapeAttribute(`${toggle} ${site.name}`)}" title="${escapeAttribute(toggle)}">${icon('chevron')}</button>
+        <button type="button" class="site-list-name" data-open-site="${site.id}" title="${escapeAttribute(siteLabel(site.id))}"
+          aria-label="${escapeAttribute(`${t('Открыть подкарту')} ${site.name}`)}">${escapeText(site.name)}</button>
+        <small class="count">${count}</small></div>${expanded ? `<ul class="site-branches">${branches(site.id)}</ul>${memberList(members)}` : ''}</li>`;
+    }).join('');
+  }
+  const markup = branches(null);
+  const unassigned = lab.nodes.filter(node => !node.site);
+  const next = `${markup || `<li class="inspect-empty">${t('Нет площадок')}</li>`}
+    ${unassigned.length ? `<li class="site-inventory-unassigned"><strong>${t('Вне площадок')}</strong>${memberList(unassigned)}</li>` : ''}`;
+  if (list.dataset.markup !== next) {
+    list.dataset.markup = next;
+    list.innerHTML = next;
+    if (focusSelector) [...list.querySelectorAll('button')].find(button => button.dataset[focusSelector] === focused.dataset[focusSelector])?.focus({ preventScroll: true });
+  }
+  inventoryList.hidden = siteTab;
+  $('#site-inventory').hidden = !siteTab;
+  $('#inventory-devices-tab').setAttribute('aria-pressed', String(!siteTab));
+  $('#inventory-sites-tab').setAttribute('aria-pressed', String(siteTab));
+  $('#site-add').disabled = !hasLoaded;
+  $('#site-overview').setAttribute('aria-pressed', String(!activeSiteId));
+  const active = siteById(activeSiteId);
+  $('#site-breadcrumb').hidden = !active;
+  $('#site-breadcrumb-name').textContent = active?.name ?? '';
+  $('#site-breadcrumb-path').innerHTML = siteLineage(activeSiteId).slice(1).reverse().map(site =>
+    `<button type="button" class="button light" data-site-breadcrumb="${site.id}">${escapeText(site.name)}</button><span aria-hidden="true">›</span>`).join('');
+  $('#export-site-map').disabled = !hasLoaded;
+}
+
+function openSiteMap(identifier, nodeId) {
+  activeSiteId = siteById(identifier)?.id ?? null;
+  groupArrangement = null;
+  armed = null;
+  autoFit = true;
+  viewport.scrollTo(0, 0);
+  if (nodeId) select('node', nodeId);
+  else if (activeSiteId) select('site', activeSiteId);
+  else selectNodes([]);
+}
+
+function revealNodeOnMap(id) {
+  const node = nodeById(id);
+  if (!node) return;
+  if (!mapProjection.nodes.some(entry => entry.id === id)) openSiteMap(node.site, id);
+  else select('node', id);
+  devices.querySelector(`[data-card="${id}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+function foldSite(id) {
+  const site = siteById(id);
+  if (!site) return;
+  if (withinSite(activeSiteId, id)) openSiteMap(site.parent);
+  select('site', id);
+  void change(`/api/lab/sites/${id}`, 'PATCH', { collapsed: !site.collapsed }).catch(() => {});
+}
+
+const siteDialog = $('#site-dialog');
+const siteDeleteDialog = $('#site-delete-dialog');
+
+function renderSiteMemberOptions(selectedIds) {
+  const parent = $('#site-parent').value;
+  const id = siteDialog.dataset.site;
+  $('#site-members').innerHTML = lab.nodes.map(node => {
+    const other = node.site && node.site !== id && node.site !== parent;
+    const checked = selectedIds.includes(node.id) && !other;
+    return `<label><input type="checkbox" value="${node.id}" ${checked ? 'checked' : ''} ${other ? 'disabled' : ''}>${escapeText(node.name)}
+      ${node.site && node.site !== id ? `<small>${escapeText(siteLabel(node.site))}</small>` : ''}</label>`;
+  }).join('');
+}
+
+const checkedSiteMembers = () => [...$('#site-members').querySelectorAll('input:checked')].map(input => Number(input.value));
+
+function editSite(id, selectedIds = [], parentId = activeSiteId) {
+  const site = siteById(id);
+  siteDialog.dataset.site = site?.id ?? '';
+  $('#site-dialog-title').textContent = t(site ? 'Редактировать площадку' : 'Новая площадка');
+  $('#site-name').value = site?.name ?? '';
+  $('#site-error').hidden = true;
+  const parent = $('#site-parent');
+  parent.innerHTML = `<option value="">${t('Общая схема')}</option>${sites().filter(candidate => !id || !withinSite(candidate.id, id)).map(candidate =>
+    `<option value="${candidate.id}">${escapeText(siteLabel(candidate.id))}</option>`).join('')}`;
+  parent.value = (site ? site.parent : parentId) ?? '';
+  renderSiteMemberOptions(site ? lab.nodes.filter(node => node.site === id).map(node => node.id) : selectedIds);
+  siteDialog.showModal();
+  $('#site-name').focus();
+}
+
+$('#inventory-devices-tab').addEventListener('click', () => { siteTab = false; renderSiteInventory(); });
+$('#inventory-sites-tab').addEventListener('click', () => { siteTab = true; renderSiteInventory(); });
+$('#site-overview').addEventListener('click', () => openSiteMap(null));
+$('#site-breadcrumb-back').addEventListener('click', () => openSiteMap(null));
+$('#site-breadcrumb-path').addEventListener('click', event => {
+  const button = event.target.closest('[data-site-breadcrumb]');
+  if (button) openSiteMap(button.dataset.siteBreadcrumb);
+});
+$('#site-add').addEventListener('click', () => editSite(null, [...nodeSelection]));
+$('#site-inventory-list').addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.dataset.openSite) openSiteMap(button.dataset.openSite);
+  if (button.dataset.foldSite) foldSite(button.dataset.foldSite);
+  if (button.dataset.siteNode) revealNodeOnMap(Number(button.dataset.siteNode));
+});
+
+$('#site-cancel').addEventListener('click', () => siteDialog.close());
+$('#site-parent').addEventListener('change', () => renderSiteMemberOptions(checkedSiteMembers()));
+$('#site-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const id = siteDialog.dataset.site;
+  const name = $('#site-name').value.trim();
+  const ids = checkedSiteMembers();
+  const parent = $('#site-parent').value || null;
+  const save = $('#site-save');
+  save.disabled = true;
+  try {
+    const known = new Set(sites().map(site => site.id));
+    const snapshot = await change(id ? `/api/lab/sites/${id}` : '/api/lab/sites', id ? 'PATCH' : 'POST', { name, parent, ids }, false);
+    const site = id ? siteById(id) : snapshot.sites.find(entry => !known.has(entry.id));
+    siteDialog.close();
+    siteTab = true;
+    if (site) select('site', site.id);
+  } catch (error) {
+    $('#site-error').textContent = error.message;
+    $('#site-error').hidden = false;
+  } finally {
+    save.disabled = false;
+  }
+});
+
+$('#site-delete-cancel').addEventListener('click', () => siteDeleteDialog.close());
+$('#site-delete-confirm').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    await change(`/api/lab/sites/${siteDeleteDialog.dataset.site}`, 'DELETE');
+    siteDeleteDialog.close();
+  } catch {
+    // The change handler displays the server message.
+  } finally {
+    button.disabled = false;
+  }
+});
+
 function dimensions() {
-  const locations = lab.nodes.map((node) => displayPosition(node));
+  const locations = (mapProjection?.nodes ?? lab.nodes).map((node) => cardBounds(node, mapPosition(node).x, mapPosition(node).y));
+  const groups = [...(mapProjection?.proxies ?? []), ...(mapProjection?.frames ?? [])];
   const frame = groupArrangement?.framed ? groupArrangement.frame : null;
   return {
-    width: Math.max(1126, frame?.right ?? 0, ...lab.nodes.map((node, i) => Math.max(node.x, locations[i].x) + 168)),
-    height: Math.max(755, frame?.bottom ?? 0,
-      ...lab.nodes.map((node, i) => Math.max(node.y, locations[i].y) + 82 + 23 * visiblePorts(node).length)),
+    width: Math.max(activeSiteId ? 690 : 1126, (frame?.right ?? 0) + (mapProjection?.offset.x ?? 0), ...locations.map(box => box.right + 36), ...groups.map(box => box.x + box.width + 32)),
+    height: Math.max(activeSiteId ? 495 : 755, (frame?.bottom ?? 0) + (mapProjection?.offset.y ?? 0), ...locations.map(box => box.bottom + 29), ...groups.map(box => box.y + box.height + 32)),
   };
 }
 
@@ -1674,21 +2456,203 @@ function displayPosition(node) {
   return groupArrangement?.preview.get(node.id) || node;
 }
 
+function mapPosition(node) {
+  const position = displayPosition(node);
+  const { x, y } = mapProjection?.offset ?? { x: 0, y: 0 };
+  return { x: position.x + x, y: position.y + y };
+}
+
 function visiblePorts(node) {
   if (showFreePorts && !collapsedPorts.has(node.id)) return node.ports;
   return node.ports.filter((port) => linkAt([node.id, port]) || samePort(armed, [node.id, port]));
 }
 
+function projectTopology() {
+  const active = siteById(activeSiteId);
+  const endpoints = new Map();
+  const proxies = [];
+  const scope = lab.nodes.filter(node => withinSite(node.site, activeSiteId));
+  const inside = new Set(scope.map(node => node.id));
+  const localSites = sites().filter(site => site !== active && withinSite(site.id, activeSiteId));
+  const offset = active ? { x: 42 - active.viewOrigin.x, y: 58 - active.viewOrigin.y } : { x: 0, y: 0 };
+  const folded = new Map();
+  const dragging = gesture?.kind === 'map-proxy' && gesture.siteView === activeSiteId ? gesture : null;
+
+  function proxy(entry, ids) {
+    const card = { ...entry, key: entry.remote ? `remote:${entry.remote}` : `site:${entry.site}`, width: 204, height: 66, ports: [] };
+    proxies.push(card);
+    ids.forEach(id => endpoints.set(id, card));
+    return card;
+  }
+
+  function collectFolded(parent) {
+    for (const site of localSites.filter(entry => (entry.parent ?? null) === parent)) {
+      if (!site.collapsed) {
+        collectFolded(site.id);
+        continue;
+      }
+      const members = scope.filter(node => withinSite(node.site, site.id));
+      const card = proxy({ x: site.position.x + offset.x, y: site.position.y + offset.y,
+        name: site.name, site: site.id, count: members.length }, members.map(node => node.id));
+      folded.set(site.id, card);
+    }
+  }
+  collectFolded(activeSiteId);
+  const nodes = scope.filter(node => !endpoints.has(node.id));
+  function attach(end, peer, link) {
+    let card = endpoints.get(end[0]);
+    if (active && !inside.has(end[0]) && !card) {
+      const node = nodeById(end[0]);
+      card = proxy({ x: active.portalColumn, y: 0, name: node.name,
+        remote: node.id, site: node.site }, [node.id]);
+    }
+    if (card) card.ports.push({ endpoint: end, peer, link });
+  }
+  const links = lab.links.filter(link => {
+    if (active && !inside.has(link.a[0]) && !inside.has(link.b[0])) return false;
+    const first = endpoints.get(link.a[0]);
+    if (first && first === endpoints.get(link.b[0])) return false;
+    attach(link.a, link.b, link);
+    attach(link.b, link.a, link);
+    return true;
+  });
+  let remoteY = 58;
+  for (const card of proxies) {
+    card.height = 63 + 23 * card.ports.length;
+    if (card.remote) {
+      const position = active.portals?.[card.remote];
+      card.x = position?.x ?? card.x;
+      card.y = position?.y ?? Math.min(maxCoordinate, remoteY);
+      remoteY += card.height + 21;
+    }
+    if (dragging?.key === card.key && dragging.position) Object.assign(card, dragging.position);
+  }
+  const frameBounds = (card) => ({ left: card.x, top: card.y, right: card.x + card.width, bottom: card.y + card.height });
+  function renderBranch(parent) {
+    const frames = [], boxes = [];
+    for (const site of localSites.filter(entry => (entry.parent ?? null) === parent)) {
+      const card = folded.get(site.id);
+      if (card) {
+        boxes.push(frameBounds(card));
+        continue;
+      }
+      const child = renderBranch(site.id);
+      const direct = nodes.filter(node => node.site === site.id).map(node => {
+        const point = displayPosition(node);
+        return cardBounds(node, point.x + offset.x, point.y + offset.y);
+      });
+      const content = [...direct, ...child.boxes];
+      const anchor = { x: site.position.x + offset.x, y: site.position.y + offset.y };
+      const bounds = content.length ? groupBounds(content) : frameBounds({ ...anchor, width: 151, height: 32 });
+      const x = Math.max(0, bounds.left - 13), y = Math.max(0, bounds.top - 36);
+      const frame = { x, y, width: bounds.right - x + 13, height: bounds.bottom - y + 13, site };
+      frames.push(frame, ...child.frames);
+      boxes.push(frameBounds(frame));
+    }
+    return { frames, boxes };
+  }
+  const { frames } = renderBranch(activeSiteId);
+  return { nodes, links, proxies, frames, endpoints, offset };
+}
+
+function renderMapSites() {
+  $('#map-site-frames').innerHTML = mapProjection.frames.map(({ x, y, width, height, site }) =>
+    `<section class="map-site-frame" style="left:${x}px;top:${y}px;width:${width}px;height:${height}px">
+      <button type="button" class="site-frame-title" data-map-site="${site.id}">${escapeText(site.name)}</button>
+      <button type="button" class="site-frame-fold" data-fold-site="${site.id}" aria-label="${t('Свернуть площадку')}" title="${t('Свернуть площадку')}">${icon('chevron')}</button>
+    </section>`).join('');
+  $('#map-site-cards').innerHTML = mapProjection.proxies.map(card => {
+    const label = card.remote ? `${t('Внешний переход')} · ${siteLabel(card.site) || t('Общая схема')}` : t('Устройств: {0}', card.count);
+    return `<article data-map-proxy="${card.key}" class="map-site-card${selected?.type === 'site' && selected.id === card.site ? ' active' : ''}" style="left:${card.x}px;top:${card.y}px;width:${card.width}px;height:${card.height}px">
+      <header><button type="button" class="map-site-name" ${card.remote ? `data-map-remote="${card.remote}"` : `data-map-site="${card.site}"`} title="${escapeAttribute(card.name)}">${escapeText(card.name)}</button>
+      ${card.remote ? '' : `<button type="button" class="site-frame-fold" data-fold-site="${card.site}" aria-label="${t('Развернуть площадку')}" title="${t('Развернуть площадку')}">${icon('chevron')}</button>`}
+      <small title="${escapeAttribute(label)}">${escapeText(label)}</small></header>
+      ${card.ports.map(({ endpoint, peer, link }) => `<button type="button" class="map-site-port ${link.enabled === false ? 'disabled-link' : ''}" data-side="${portSide(endpoint, peer)}"
+        data-link="${link.id}" title="${escapeAttribute(`${portLabel(endpoint)} ↔ ${portLabel(peer)} · ${linkStatus(link)}`)}">${escapeText(portLabel(endpoint))}</button>`).join('')}
+    </article>`;
+  }).join('');
+}
+
+$('#export-site-map').addEventListener('click', () => {
+  if (!mapProjection) return;
+  const { nodes, links, proxies, frames } = mapProjection;
+  const boxes = [...nodes.map(node => cardBounds(node, mapPosition(node).x, mapPosition(node).y)),
+    ...[...proxies, ...frames].map(({ x, y, width, height }) => ({ left: x, top: y, right: x + width, bottom: y + height }))];
+  const bounds = boxes.length ? groupBounds(boxes) : { left: 0, top: 0, right: 480, bottom: 60 };
+  const left = bounds.left - 112, top = bounds.top - 112;
+  const title = [topologyTitle.textContent, siteLabel(activeSiteId)].filter(Boolean).join(' · ');
+  const measure = document.createElement('canvas').getContext('2d');
+  measure.font = 'bold 22px system-ui, sans-serif';
+  const width = Math.max(810, bounds.right - left + 112, Math.ceil(measure.measureText(title).width) + 70);
+  const height = bounds.bottom - top + 90;
+  const text = (x, y, value, style = '') => `<text x="${x}" y="${y}" ${style}>${escapeText(String(value))}</text>`;
+  const rect = (x, y, w, h, style) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" ${style}/>`;
+  const short = (label, max) => Array.from(label).length > max ? Array.from(label).slice(0, max - 1).join('') + '…' : label;
+  const edge = (link) => link.enabled === false ? '#b65736' : linkUp(link) ? '#197e73' : '#728c9d';
+  const frameSvg = frames.map(({ x, y, width, height, site }) => `${rect(x, y, width, height, 'fill="#eef7f5" stroke="#80aba6" stroke-dasharray="6 4"')}${text(x + 10, y + 22, short(site.name, 32), 'font-weight="bold"')}`).join('');
+  const linkSvg = links.map(link => `<path d="${curve(anchor(link.a, link.b), anchor(link.b, link.a))}" fill="none"
+    stroke="${edge(link)}" stroke-width="2.5" ${link.enabled === false ? 'stroke-dasharray="8 5"' : ''}><title>${escapeText(`${portLabel(link.a)} ↔ ${portLabel(link.b)} · ${linkStatus(link)}`)}</title></path>`).join('');
+  const nodeSvg = nodes.map(node => {
+    const { x, y } = mapPosition(node);
+    const { bottom } = cardBounds(node, x, y);
+    return `<g><title>${escapeText(node.name)}</title>${rect(x, y, 132, bottom - y, 'fill="#fff" stroke="#9ab0be"')}
+      ${rect(x + 6, y + 6, 6, 25, `fill="${roleOf(node)?.color ?? '#9ab0be'}"`)}${text(x + 20, y + 24, short(node.name, 16), 'font-weight="bold"')}
+      ${visiblePorts(node).map(port => {
+        const end = [node.id, port], link = linkAt(end);
+        const point = anchor(end, link ? farPort(link, end) : null);
+        return `<circle cx="${point.x}" cy="${point.y}" r="3" fill="${link ? edge(link) : '#a9bdcb'}"/>
+          ${text(point.x - point.direction * 8, point.y + 3, `ether${port}`, `font-size="10" text-anchor="${point.direction === 1 ? 'end' : 'start'}"`)}`;
+      }).join('')}</g>`;
+  }).join('');
+  const proxySvg = proxies.map(card => `<g><title>${escapeText(card.name)}</title>
+    ${rect(card.x, card.y, card.width, card.height, 'fill="#fff" stroke="#39847a" stroke-width="2"')}
+    ${text(card.x + 12, card.y + 22, short(card.name, 24), 'font-weight="bold"')}
+    ${text(card.x + 12, card.y + 41, card.remote ? t('Внешний переход') : t('Устройств: {0}', card.count), 'font-size="11" fill="#536b7d"')}
+    ${card.ports.map(({ endpoint, peer, link }) => {
+      const { x, y, direction } = anchor(endpoint, peer);
+      return `<circle cx="${x}" cy="${y}" r="4" fill="${edge(link)}"/>${text(x - direction * 10, y + 4, portLabel(endpoint), `font-size="11" text-anchor="${direction === 1 ? 'end' : 'start'}"`)}`;
+    }).join('')}</g>`).join('');
+  const roleIds = new Set(nodes.map(node => roleOf(node)?.id).filter(Boolean));
+  const roles = lab.roles.filter(role => roleIds.has(role.id));
+  const legendTop = height - 31;
+  const columns = Math.max(1, Math.floor((width - 72) / 170));
+  const roleLegend = roles.map((role, index) => {
+    const x = 26 + (index % columns) * 170;
+    const y = legendTop + 29 + Math.floor(index / columns) * 21;
+    return `<g><title>${escapeText(roleLabel(role))}</title>${rect(x, y - 10, 10, 10, `fill="${role.color}"`)}${text(x + 16, y, short(roleLabel(role), 20), 'font-size="11"')}</g>`;
+  }).join('');
+  const totalHeight = height + Math.ceil(roles.length / columns) * 21 + 10;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${totalHeight}" viewBox="0 0 ${width} ${totalHeight}" role="img">
+    <title>${escapeText(title)}</title><rect width="100%" height="100%" fill="#fff"/>
+    <g font-family="system-ui, sans-serif" font-size="13" fill="#142a3d">${text(26, 34, title, 'font-size="22" font-weight="bold"')}
+    <g transform="translate(${-left} ${-top})">${frameSvg}${linkSvg}${nodeSvg}${proxySvg}</g>
+    ${text(26, legendTop, t('Легенда'), 'font-weight="bold"')}
+    <path d="M 120 ${legendTop - 4} h 24" stroke="#197e73" stroke-width="3"/>${text(150, legendTop, t('Кабель включён'))}
+    <path d="M 325 ${legendTop - 4} h 24" stroke="#728c9d" stroke-width="3"/>${text(355, legendTop, t('Кабель включён, линк не поднят'))}
+    <path d="M 590 ${legendTop - 4} h 24" stroke="#b65736" stroke-width="3" stroke-dasharray="7 4"/>${text(620, legendTop, t('Кабель отключён'))}${roleLegend}</g></svg>`;
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+  const download = document.createElement('a');
+  download.href = url;
+  download.download = `${title.replace(/[\\/:*?"<>|]/g, '-').slice(0, 100) || 'mikrotik-lab'}.svg`;
+  download.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
 function portSide(endpoint, peer) {
   if (!peer) return 'right';
-  const a = displayPosition(nodeById(endpoint[0]));
-  const b = displayPosition(nodeById(peer[0]));
+  const a = mapProjection?.endpoints.get(endpoint[0]) ?? mapPosition(nodeById(endpoint[0]));
+  const b = mapProjection?.endpoints.get(peer[0]) ?? mapPosition(nodeById(peer[0]));
   return b.x < a.x - 26 ? 'left' : 'right';
 }
 
 function anchor(endpoint, peer) {
-  const location = displayPosition(nodeById(endpoint[0]));
+  const proxy = mapProjection?.endpoints.get(endpoint[0]);
   const side = portSide(endpoint, peer);
+  if (proxy) {
+    return { x: proxy.x + (side === 'right' ? proxy.width : 0), y: proxy.y + 69 + proxy.ports.findIndex(entry => samePort(entry.endpoint, endpoint)) * 23,
+      direction: side === 'right' ? 1 : -1 };
+  }
+  const location = mapPosition(nodeById(endpoint[0]));
   return { x: location.x + (side === 'right' ? 132 : 0), y: location.y + 60 + visiblePorts(nodeById(endpoint[0])).indexOf(endpoint[1]) * 23,
     direction: side === 'right' ? 1 : -1 };
 }
@@ -1701,19 +2665,20 @@ function curve(a, b) {
 function renderCables() {
   const isRelated = (link) => nodeSelection.has(link.a[0]) || nodeSelection.has(link.b[0]);
   const highlight = lab.links.some(isRelated);
-  cables.innerHTML = lab.links.map((link) => {
+  cables.innerHTML = (mapProjection?.links ?? lab.links).map((link) => {
     const path = curve(anchor(link.a, link.b), anchor(link.b, link.a));
     const emphasis = highlight ? (isRelated(link) ? 'related' : 'unfocused') : '';
     return `<path class="cable" data-link="${link.id}" d="${path}" tabindex="0" role="button"
              aria-label="${portLabel(link.a)} — ${portLabel(link.b)}, ${linkStatus(link)}"></path>
-      <path class="cable-visible ${emphasis} ${selectionIs('link', link.id) ? 'selected' : ''} ${linkUp(link) ? 'running' : ''} ${link.enabled === false ? 'disabled-link' : ''} ${vlanHighlight.get(link.id) ?? ''}"
+      <path class="cable-visible ${emphasis} ${selectionIs('link', link.id) ? 'selected' : ''} ${linkUp(link) ? 'running' : ''} ${link.enabled === false ? 'disabled-link' : ''} ${[link.a, link.b].some(([id]) => nodeById(id)?.kind === 'physical') ? 'physical-link' : ''} ${vlanHighlight.get(link.id) ?? ''}"
             d="${path}" aria-hidden="true"></path>`;
   }).join('');
 }
 
 function renderCanvas() {
+  mapProjection = projectTopology();
   sizeWorld();
-  const assignedRoles = new Set(lab.nodes.map((node) => roleOf(node)?.id));
+  const assignedRoles = new Set(mapProjection.nodes.map((node) => roleOf(node)?.id));
   const roles = lab.roles.filter(({ id }) => assignedRoles.has(id));
   const legend = $('#role-legend');
   legend.hidden = !roles.length;
@@ -1723,8 +2688,8 @@ function renderCanvas() {
     legend.dataset.markup = legendMarkup;
     legend.innerHTML = legendMarkup;
   }
-  devices.innerHTML = lab.nodes.map((node) => {
-    const position = displayPosition(node);
+  devices.innerHTML = mapProjection.nodes.map((node) => {
+    const position = mapPosition(node);
     const draft = groupArrangement?.preview.has(node.id);
     const pinned = draft && groupArrangement.mode === 'node' && groupArrangement.anchor === node.id;
     const pendingRole = roleMapAssignment?.ids.has(node.id);
@@ -1751,6 +2716,7 @@ function renderCanvas() {
       <div class="card-ports"><div id="card-ports-${node.id}">${ports}</div>${toggle}</div>
     </article>`;
   }).join('');
+  renderMapSites();
   renderCables();
   renderArrangementBox();
   hint();
@@ -1972,7 +2938,7 @@ function renderArrangementBox() {
   arrangementGuides.hidden = !draft?.bands.length;
   arrangementGuides.replaceChildren();
   const place = (element, { left, top, right, bottom }) => Object.assign(element.style, {
-    left: `${left}px`, top: `${top}px`, width: `${right - left}px`, height: `${bottom - top}px`,
+    left: `${left + mapProjection.offset.x}px`, top: `${top + mapProjection.offset.y}px`, width: `${right - left}px`, height: `${bottom - top}px`,
   });
   if (draft?.framed) {
     place(arrangementBox, draft.frame);
@@ -2212,6 +3178,23 @@ function renderDetails() {
     renderGroupArrangement(root);
     return;
   }
+  const site = selected?.type === 'site' && siteById(selected.id);
+  if (site) {
+    const members = lab.nodes.filter(node => withinSite(node.site, site.id));
+    const ids = new Set(members.map(node => node.id));
+    const external = lab.links.filter(link => ids.has(link.a[0]) !== ids.has(link.b[0]));
+    root.innerHTML = `<div class="details-banner"><span class="detail-icon">${icon('network')}</span><div><h3>${escapeText(site.name)}</h3>
+      <p>${t('Площадка')} · ${t('Устройств: {0}', members.length)}</p></div></div>
+      <div class="site-detail-actions">${activeSiteId !== site.id ? `<button type="button" class="button primary" data-action="open-site">${t('Открыть подкарту')}</button>` : ''}
+      <button type="button" class="button light" data-action="edit-site">${t('Редактировать площадку')}</button>
+      <button type="button" class="button light" data-action="add-child-site">${t('Добавить вложенную площадку')}</button>
+      <button type="button" class="button light" data-action="fold-site">${t(site.collapsed ? 'Развернуть площадку' : 'Свернуть площадку')}</button></div>
+      ${external.length ? `<div class="detail-section"><h4>${t('Внешние связи')}</h4><ul class="site-links-list">${external.map(link =>
+        `<li><button type="button" class="button light" data-inspect-link="${link.id}">${escapeText(portLabel(ids.has(link.a[0]) ? link.a : link.b))}
+          <span>↔ ${escapeText(portLabel(ids.has(link.a[0]) ? link.b : link.a))}</span><small>${escapeText(linkStatus(link))}</small></button></li>`).join('')}</ul></div>` : ''}
+      <div class="detail-section"><button type="button" class="button destructive" data-action="delete-site">${t('Удалить площадку')}</button></div>`;
+    return;
+  }
   if (!node && !link) {
     root.innerHTML = `<p class="inspect-empty">${t('Выберите устройство или кабель на схеме.')}</p>`;
     return;
@@ -2274,7 +3257,7 @@ function renderDetails() {
   if (kind !== 'router') {
     root.innerHTML = `<div class="details-banner"><span class="detail-icon ${kind}" ${roleAccent(roleOf(node))}>${icon(kind)}</span>
       <div><h3>${node.name}</h3><p class="device-comment">${escapeText(subtitleOf(node))}</p></div></div>
-      <div class="details-status"><i class="status-dot ${node.status}"></i>${running ? t('Доступен') : labels[node.status]}</div>
+      <div class="details-status"><i class="status-dot ${node.status}"></i>${kind === 'physical' ? t('Внешнее устройство') : running ? t('Доступен') : labels[node.status]}</div>
       ${kind === 'nat' ? `<div class="detail-section"><h4>${t('Доступ через NAT')}</h4>
         <p>${t(node.nat?.mode === 'unrestricted' ? 'Без ограничений' : 'Только интернет')}</p>
         <ul class="port-list"><li>${t('Исходящий интерфейс Debian')} <code>${escapeText(node.natInterface || node.nat?.interface || '—')}</code></li>
@@ -2282,6 +3265,10 @@ function renderDetails() {
         <button class="button light details-action" data-action="nat">${t('Настроить NAT')}</button></div>` : ''}
       <div class="detail-section"><h4>${t('Интерфейсы')}</h4><ul class="port-list">${ports.join('')}</ul>
       ${kind === 'switch' ? `<button class="button light details-action" data-action="ports">${t('Настроить порты')}</button>` : ''}</div>
+      ${['switch', 'physical'].includes(kind) ? `<div class="detail-section">
+        <h4>${t(kind === 'switch' ? 'Аплинк к физической сети' : 'IP управления')}</h4>
+        <p><code>${escapeText((kind === 'switch' ? node.uplink : node.address) || '—')}</code></p>
+        <button class="button light details-action" data-action="external">${t('Параметры')}</button></div>` : ''}
       <div class="detail-section"><button class="button delete-action" data-action="delete">${icon('trash')}${t('Удалить устройство')}</button></div>`;
     if (node.error) {
       const error = document.createElement('p');
@@ -2302,6 +3289,7 @@ function renderDetails() {
     return `<a class="button light" href="${url.origin}/" target="_blank" rel="noopener noreferrer">${protocol.toUpperCase()}${icon('external')}</a>`;
   }).join('') : '';
   const accelerator = ['KVM', 'TCG'].includes(node.acceleration) ? ` · ${node.acceleration}` : '';
+  const profile = chrProfileOf(node);
   const credentials = shownCredentials?.id === node.id ? shownCredentials : null;
   const remoteAccess = node.remoteManagement ? Object.entries(routerAccessLabels).map(([protocol, label]) =>
     copyableAccessField(protocol, t(label))).join('') + `<button class="button light details-action" data-action="diagnostics"
@@ -2311,11 +3299,13 @@ function renderDetails() {
     <span class="detail-icon" ${roleAccent(roleOf(node))}>${icon('router')}</span>
     <div><h3>${node.name}</h3><p class="device-comment">${escapeText(subtitleOf(node))}</p></div>
     </div>
+    ${profile ? `<p class="form-note" data-chr-profile>${escapeText(chrProfileLabel(profile))}
+      ${profile.physical_ports ? `<br>${escapeText(chrProfileHardware(profile))}` : ''}</p>` : ''}
     <div class="details-status"><i class="status-dot ${node.status}"></i>${labels[node.status]}</div>
-    ${node.routeros_version ? `<p class="form-note">${t('Образ RouterOS')} <code>${escapeText(node.routeros_version)}</code>
+    ${node.routeros_version ? `<p class="form-note" data-chr-version="image">${t('Образ RouterOS')} <code>${escapeText(node.routeros_version)}</code>
       <button class="button light" data-action="image" ${canStart ? '' : 'disabled'}>${t('Заменить образ…')}</button></p>` : ''}
-    ${node.installed_routeros_version && node.installed_routeros_version !== node.routeros_version
-      ? `<p class="form-note">${t('Установленная RouterOS')} <code>${escapeText(node.installed_routeros_version)}</code></p>` : ''}
+    <p class="form-note" data-chr-version="installed">${t('Установленная RouterOS')} ${node.installed_routeros_version
+      ? `<code>${escapeText(node.installed_routeros_version)}</code>` : `<span>${t('Не определена')}</span>`}</p>
     ${node.phase ? '<p class="startup-phase"></p>' : ''}
     <button class="button details-action ${canStart ? 'confirm' : 'light'}" data-action="${canStart ? 'start' : 'stop'}"
             ${node.status === 'stopping' ? 'disabled' : ''}>${icon(canStart ? 'play' : 'stop')}${canStart ? t('Запустить') : t('Остановить')}</button>
@@ -2898,13 +3888,29 @@ function connect(port) {
 
 viewport.addEventListener('pointerdown', (event) => {
   if (rscPicking || roleMapAssignment) return;
-  if (event.target.closest('[data-free-ports]')) return;
+  if (event.target.closest('[data-free-ports], #map-site-frames button, .map-site-card [data-fold-site], .map-site-port')) return;
   if (event.button !== 0 || gesture || canvasMovePending) return;
   if (groupArrangement) return;
   const port = endpointOf(event.target);
   const card = event.target.closest('.card');
   const pointer = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false };
-  if (port) {
+  const proxyHeader = event.target.closest('.map-site-card header');
+  if (proxyHeader) {
+    const key = proxyHeader.closest('[data-map-proxy]').dataset.mapProxy;
+    const proxy = mapProjection.proxies.find(entry => entry.key === key);
+    if (!proxy) return;
+    const points = proxy.remote ? [proxy] : [...lab.nodes.filter(node => withinSite(node.site, proxy.site)),
+      ...sites().filter(site => withinSite(site.id, proxy.site)).map(site => site.position)];
+    const limits = Object.fromEntries(['x', 'y'].map(axis => {
+      const positions = points.map(point => point[axis]);
+      const minimum = Math.min(...positions);
+      return [axis, [Math.max(-proxy[axis], -minimum, proxy.remote ? -minimum : -minimum - mapProjection.offset[axis]),
+        maxCoordinate - Math.max(...positions)]];
+    }));
+    gesture = { ...pointer, kind: 'map-proxy', key, site: proxy.site, remote: proxy.remote, siteView: activeSiteId,
+      origin: { x: proxy.x, y: proxy.y }, start: canvasPoint(event.clientX, event.clientY),
+      bounds: limits };
+  } else if (port) {
     gesture = { ...pointer, kind: 'cable', port, hasCable: Boolean(linkAt(port)) };
   } else if (card) {
     const id = Number(card.dataset.card);
@@ -2915,7 +3921,7 @@ viewport.addEventListener('pointerdown', (event) => {
     }
     if (!nodeSelection.has(id)) select('node', id);
     else if (!selectionIs('node', id)) selectNodes(nodeSelection, id);
-    const origins = [...nodeSelection].map((nodeId) => nodeById(nodeId));
+    const origins = mapProjection.nodes.filter(node => nodeSelection.has(node.id));
     gesture = { ...pointer, kind: 'move', id, origins, positions: new Map(),
       start: canvasPoint(event.clientX, event.clientY) };
   } else if (!event.target.closest('[data-link]') && event.pointerType !== 'touch') {
@@ -2931,20 +3937,27 @@ viewport.addEventListener('pointerdown', (event) => {
 function previewNodeMove(drag, point) {
   const xs = drag.origins.map((node) => node.x);
   const ys = drag.origins.map((node) => node.y);
-  const dx = clamp(Math.round(point.x - drag.start.x), -Math.min(...xs), maxCoordinate - Math.max(...xs));
-  const dy = clamp(Math.round(point.y - drag.start.y), -Math.min(...ys), maxCoordinate - Math.max(...ys));
+  const dx = clamp(Math.round(point.x - drag.start.x), Math.max(0, -mapProjection.offset.x) - Math.min(...xs), maxCoordinate - Math.max(...xs));
+  const dy = clamp(Math.round(point.y - drag.start.y), Math.max(0, -mapProjection.offset.y) - Math.min(...ys), maxCoordinate - Math.max(...ys));
   for (const node of drag.origins) {
     const position = { id: node.id, x: node.x + dx, y: node.y + dy };
     drag.positions.set(node.id, position);
     const card = devices.querySelector(`[data-card="${node.id}"]`);
-    card.style.left = `${position.x}px`;
-    card.style.top = `${position.y}px`;
+    if (!card) continue;
+    card.style.left = `${position.x + mapProjection.offset.x}px`;
+    card.style.top = `${position.y + mapProjection.offset.y}px`;
     card.classList.add('moving');
   }
+  refreshMapConnections();
+}
+
+function refreshMapConnections() {
+  mapProjection = projectTopology();
   for (const button of devices.querySelectorAll('.port.wired')) {
     const end = endpointOf(button);
     button.dataset.side = portSide(end, farPort(linkAt(end), end));
   }
+  renderMapSites();
   renderCables();
 }
 
@@ -2962,8 +3975,9 @@ function previewMarquee(drag, point) {
   const selection = new Set(drag.initial);
   for (const card of devices.children) {
     const node = nodeById(Number(card.dataset.card));
-    if (node.x < right && node.x + card.offsetWidth > left &&
-        node.y < bottom && node.y + card.offsetHeight > top) {
+    const position = mapPosition(node);
+    if (position.x < right && position.x + card.offsetWidth > left &&
+        position.y < bottom && position.y + card.offsetHeight > top) {
       selection.add(node.id);
     }
     card.classList.toggle('selected', selection.has(node.id));
@@ -2978,7 +3992,11 @@ viewport.addEventListener('pointermove', (event) => {
   if (!gesture.moved && Math.abs(dx) + Math.abs(dy) < 5) return;
   gesture.moved = true;
   const point = canvasPoint(event.clientX, event.clientY);
-  if (gesture.kind === 'move') {
+  if (gesture.kind === 'map-proxy') {
+    gesture.position = Object.fromEntries(['x', 'y'].map(axis => [axis, gesture.origin[axis] +
+      clamp(Math.round(point[axis] - gesture.start[axis]), ...gesture.bounds[axis])]));
+    refreshMapConnections();
+  } else if (gesture.kind === 'move') {
     previewNodeMove(gesture, point);
   } else if (gesture.kind === 'marquee') {
     previewMarquee(gesture, point);
@@ -2996,6 +4014,22 @@ viewport.addEventListener('pointerup', (event) => {
   gesture = null;
   selectionBox.hidden = true;
   draft.setAttribute('hidden', '');
+  if (complete.kind === 'map-proxy') {
+    if (!complete.moved) {
+      if (complete.remote) revealNodeOnMap(complete.remote);
+      else openSiteMap(complete.site);
+      return;
+    }
+    canvasMovePending = true;
+    const path = complete.remote ? `/api/lab/sites/${complete.siteView}/portals/${complete.remote}` : `/api/lab/sites/${complete.site}/position`;
+    const data = complete.remote ? complete.position
+      : { x: complete.position.x - complete.origin.x, y: complete.position.y - complete.origin.y };
+    void change(path, 'PATCH', data).catch(() => {}).finally(() => {
+      canvasMovePending = false;
+      renderCanvas();
+    });
+    return;
+  }
   if (complete.kind === 'marquee') {
     lastCardClick = null;
     armed = null;
@@ -3068,6 +4102,12 @@ viewport.addEventListener('click', (event) => {
     return;
   }
   if (groupArrangement) return;
+  const site = event.target.closest('[data-map-site]');
+  if (site) { openSiteMap(site.dataset.mapSite); return; }
+  const fold = event.target.closest('[data-fold-site]');
+  if (fold) { foldSite(fold.dataset.foldSite); return; }
+  const remote = event.target.closest('[data-map-remote]');
+  if (remote) { revealNodeOnMap(Number(remote.dataset.mapRemote)); return; }
   const portToggle = event.target.closest('[data-free-ports]');
   if (portToggle) {
     const id = Number(portToggle.dataset.freePorts);
@@ -3148,6 +4188,7 @@ function groupNodeActions(nodes) {
     ['stop-selected', t('Остановить выделенные ({0})', runningCount), 'stop', runningCount > 0],
     ['assign-role', t('Назначить роль'), 'edit', true],
     ['arrange-selected', t('Расстановка выделенных…'), 'layout', !canvasMovePending],
+    ['new-site', t('Создать площадку из выделения…'), 'network', nodes.some(node => !node.site || node.site === activeSiteId)],
     ['delete-selected', t('Удалить выделенные ({0})', nodes.length), 'trash', nodes.every(canDeleteNode)],
   ];
 }
@@ -3170,6 +4211,7 @@ function singleNodeActions(node) {
       ['script', t('Скрипт запуска'), 'edit', true],
     ] : []),
     ...(kind === 'switch' ? [['ports', t('Настроить порты'), 'network', true]] : []),
+    ...(['switch', 'physical'].includes(kind) ? [['external', t('Параметры'), 'network', true]] : []),
     ...(kind === 'nat' ? [['nat', t('Настройки NAT'), 'network', true]] : []),
     ...(kind === 'pc' ? [
       ['pc-terminal', t('Терминал'), 'terminal', running],
@@ -3215,6 +4257,7 @@ nodeMenu.addEventListener('click', (event) => {
     openGroupArrangement();
     return;
   }
+  if (action === 'new-site') { editSite(null, [...nodeSelection]); return; }
   if (action === 'assign-role') {
     openRoleAssignment();
     return;
@@ -3308,8 +4351,7 @@ inventoryList.addEventListener('click', async (event) => {
     const id = Number(button.dataset.node);
     if (event.ctrlKey || event.metaKey) toggleSelectedNode(id);
     else {
-      select('node', id);
-      devices.querySelector(`[data-card="${id}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      revealNodeOnMap(id);
     }
   }
 });
@@ -3330,6 +4372,21 @@ $('#details').addEventListener('click', (event) => {
   }
   if (selected.type === 'link') {
     void performLinkAction(selected.id, button.dataset.action, button);
+    return;
+  }
+  if (selected.type === 'site') {
+    const id = selected.id;
+    if (button.dataset.action === 'open-site') openSiteMap(id);
+    if (button.dataset.action === 'edit-site') editSite(id);
+    if (button.dataset.action === 'add-child-site') editSite(null, [], id);
+    if (button.dataset.action === 'fold-site') foldSite(id);
+    if (button.dataset.action === 'delete-site') {
+      siteDeleteDialog.dataset.site = id;
+      const site = siteById(id);
+      $('#site-delete-summary').textContent = t('Площадка «{0}» будет удалена. Устройства и вложенные площадки перейдут в «{1}». Кабели сохранятся.',
+        site.name, siteLabel(site.parent) || t('Общая схема'));
+      siteDeleteDialog.showModal();
+    }
     return;
   }
   void performDeviceAction(selected.id, button.dataset.action, button);
@@ -3380,6 +4437,147 @@ async function performLinkAction(id, action, trigger) {
 }
 
 const cableDialog = $('#cable-settings');
+const chrComparisonDialog = $('#chr-comparison-dialog');
+const chrComparisonDevices = $('#chr-comparison-device-list');
+const chrComparisonStatus = $('#chr-comparison-status');
+const chrComparisonRun = $('#chr-comparison-run');
+const chrComparisonPreview = $('#chr-comparison-preview');
+const chrComparisonApply = $('#chr-comparison-apply');
+const chrComparisonPath = '/api/lab/chr-comparison';
+let chrComparison = null;
+let chrComparisonBusy = false;
+let chrComparisonSelected = new Set();
+let chrComparisonReview = false;
+
+const chrComparisonStates = { unspecified: 'Не задано', unavailable: 'Данные недоступны', match: 'Совпадает', different: 'Отличается' };
+const checkedChrIds = () => [...chrComparisonDevices.querySelectorAll('input:checked')].map(input => Number(input.value));
+
+function renderChrComparison() {
+  const rows = chrComparison?.rows.filter(row => !chrComparisonReview || chrComparisonSelected.has(row.key)) ?? [];
+  const result = $('#chr-comparison-result');
+  result.hidden = !rows.length;
+  $('#chr-comparison-devices').disabled = chrComparisonBusy || chrComparisonReview;
+  $('#chr-comparison-devices').hidden = chrComparisonReview;
+  chrComparisonRun.hidden = chrComparisonPreview.hidden = chrComparisonReview;
+  chrComparisonApply.hidden = $('#chr-comparison-back').hidden = !chrComparisonReview;
+  chrComparisonRun.disabled = chrComparisonBusy || checkedChrIds().length === 0;
+  chrComparisonApply.disabled = $('#chr-comparison-back').disabled = $('#chr-comparison-close').disabled = chrComparisonBusy;
+  chrComparisonPreview.disabled = chrComparisonBusy || !chrComparisonSelected.size;
+  $('#chr-comparison-select-column').hidden = chrComparisonReview;
+
+  const markup = (row, value, isBefore) => {
+    if (value === null) return t(isBefore ? 'Не задано' : 'Данные недоступны');
+    if (row.category === 'addresses') return value.map(({ address, vlan }) =>
+      `<div>${escapeText(address)}${vlan ? ` · VLAN ${vlan}` : ''}</div>`).join('') || '—';
+    return ['tagged', 'untagged'].filter(mode => value[mode]).map(mode =>
+      `<div>${t(mode === 'tagged' ? 'Тегированный' : 'Нетегированный')} ${escapeText(value[mode])}</div>`).join('') || '—';
+  };
+  $('#chr-comparison-rows').innerHTML = rows.map(row => {
+    const port = `${row.name} · ether${row.port}`;
+    const category = t(row.category === 'vlans' ? 'VLAN' : 'IP-адреса');
+    const canImport = row.status === 'different' || row.status === 'unspecified';
+    return `<tr data-status="${row.status}">${chrComparisonReview ? '' : `<td>${canImport ?
+      `<input type="checkbox" value="${escapeAttribute(row.key)}" aria-label="${escapeAttribute(`${port} · ${category}`)}" ${chrComparisonSelected.has(row.key) ? 'checked' : ''}>` : ''}</td>`}
+      <td>${escapeText(port)}${row.interface && row.interface !== `ether${row.port}` ? `<div class="form-note">${escapeText(row.interface)}</div>` : ''}</td>
+      <td>${category}</td><td>${markup(row, row.before, true)}</td><td>${markup(row, row.after, false)}</td>
+      <td>${t(chrComparisonStates[row.status])}</td></tr>`;
+  }).join('');
+}
+
+function showChrComparisonStatus() {
+  const issues = chrComparison.devices.flatMap(device => {
+    if (!device.available) return [`${device.name} — ${t('Данные недоступны')}`];
+    return [device.unmappedPorts.length && t('Порты не найдены по MAC: {0}', device.unmappedPorts.join(', ')),
+      device.unfilteredPorts?.length && t('Фильтрация VLAN выключена на мосту портов: {0}', device.unfilteredPorts.join(', '))]
+      .filter(Boolean).map(message => `${device.name} — ${message}`);
+  });
+  chrComparisonStatus.textContent = issues.join(' · ') || (chrComparison.rows.length ? '' : t('Нет VLAN или статических адресов для сверки.'));
+}
+
+$('#chr-comparison').addEventListener('click', () => {
+  const routers = lab.nodes.filter(node => kindOf(node) === 'router');
+  const selectedIds = routers.filter(node => nodeSelection.has(node.id)).slice(0, 4).map(node => node.id);
+  chrComparisonDevices.innerHTML = routers.map(node => `<label><input type="checkbox" value="${node.id}"
+    ${selectedIds.includes(node.id) ? 'checked' : ''}>${escapeText(node.name)}</label>`).join('');
+  chrComparison = null;
+  chrComparisonSelected.clear();
+  chrComparisonReview = false;
+  chrComparisonStatus.textContent = '';
+  renderChrComparison();
+  chrComparisonDialog.showModal();
+});
+
+chrComparisonDevices.addEventListener('change', event => {
+  if (checkedChrIds().length > 4) {
+    event.target.checked = false;
+    chrComparisonStatus.textContent = t('Выберите от одного до четырёх CHR');
+    return;
+  }
+  chrComparisonStatus.textContent = '';
+  chrComparison = null;
+  chrComparisonSelected.clear();
+  renderChrComparison();
+});
+
+$('#chr-comparison-rows').addEventListener('change', event => {
+  if (event.target.checked) chrComparisonSelected.add(event.target.value);
+  else chrComparisonSelected.delete(event.target.value);
+  chrComparisonPreview.disabled = !chrComparisonSelected.size;
+});
+
+async function checkChrComparison(message) {
+  chrComparison = null;
+  chrComparisonSelected.clear();
+  chrComparisonBusy = true;
+  chrComparisonStatus.textContent = t('Проверяем…');
+  renderChrComparison();
+  try {
+    chrComparison = await api(chrComparisonPath, 'POST', { ids: checkedChrIds() }, 60000);
+    showChrComparisonStatus();
+    if (message) chrComparisonStatus.textContent = [message, chrComparisonStatus.textContent].filter(Boolean).join(' · ');
+  } catch (error) {
+    chrComparisonStatus.textContent = [message, error.message].filter(Boolean).join(' · ');
+  } finally {
+    chrComparisonBusy = false;
+    renderChrComparison();
+  }
+}
+
+chrComparisonRun.addEventListener('click', () => void checkChrComparison());
+chrComparisonPreview.addEventListener('click', () => {
+  chrComparisonReview = true;
+  chrComparisonStatus.textContent = t('Будут сохранены только показанные строки.');
+  renderChrComparison();
+});
+$('#chr-comparison-back').addEventListener('click', () => {
+  chrComparisonReview = false;
+  showChrComparisonStatus();
+  renderChrComparison();
+});
+$('#chr-comparison-close').addEventListener('click', () => chrComparisonDialog.close());
+chrComparisonDialog.addEventListener('cancel', event => { if (chrComparisonBusy) event.preventDefault(); });
+chrComparisonApply.addEventListener('click', async () => {
+  chrComparisonBusy = true;
+  renderChrComparison();
+  try {
+    const response = await api(chrComparisonPath, 'PATCH', { ids: checkedChrIds(), revision: chrComparison.revision,
+      changes: [...chrComparisonSelected] }, 60000);
+    chrComparisonReview = false;
+    void poll();
+    await checkChrComparison(t('Записей в схеме обновлено: {0}', response.imported));
+  } catch (error) {
+    chrComparisonStatus.textContent = error.message;
+    if (error.status === 409) {
+      chrComparisonReview = false;
+      chrComparison = null;
+      chrComparisonSelected.clear();
+    }
+  } finally {
+    chrComparisonBusy = false;
+    renderChrComparison();
+  }
+});
+
 const vlanPathDialog = $('#vlan-path-dialog');
 let lastVlanPath = [];
 const vlanHighlight = new Map();
@@ -3502,6 +4700,10 @@ async function performDeviceAction(id, action, trigger) {
     openPcNetwork(id);
     return;
   }
+  if (action === 'external') {
+    void openExternalSettings(node);
+    return;
+  }
   if (['name', 'ports', 'script', 'resources', 'nat'].includes(action)) {
     openSettings(id, action);
     return;
@@ -3539,6 +4741,191 @@ async function performDeviceAction(id, action, trigger) {
   }
 }
 
+const externalDialog = $('#external-node');
+const externalForm = $('#external-node-form');
+const externalNav = $('#external-node-nav');
+const externalSections = $('#external-node-sections');
+const externalMessage = $('#external-node-feedback');
+const externalSave = $('#external-node-save');
+const uplinkLabels = {off: 'Аплинк выключен', connected: 'Аплинк подключён',
+  unavailable: 'Интерфейс аплинка недоступен', conflict: 'В сегменте уже есть аплинк'};
+let externalEditor;
+
+function externalSection(id) {
+  for (const button of externalNav.querySelectorAll('button')) {
+    const active = button.dataset.section === id;
+    button.toggleAttribute('data-current', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+    document.getElementById(button.getAttribute('aria-controls')).hidden = !active;
+  }
+}
+
+function externalProtocolSection(protocol, info) {
+  const snmp = protocol === 'snmp';
+  const user = info?.[snmp ? 'user' : 'username'] || '';
+  const password = (key, label) => `<label>${t(label)}<input name="${key}" type="password"
+    autocomplete="new-password" maxlength="255" placeholder="${info ? t('Оставьте пустым, чтобы сохранить пароль') : ''}"></label>`;
+  return `<fieldset class="external-profile">
+    <legend><label class="inline-check"><input type="checkbox" name="${protocol}Enabled" ${info ? 'checked' : ''}>
+      ${t(snmp ? 'Использовать SNMPv3' : 'Использовать MNDP через HTTPS')}</label></legend>
+    <label>${t('Имя пользователя')}<input name="${protocol}User" maxlength="32" value="${escapeAttribute(user)}" autocomplete="off"></label>
+    ${snmp ? password('auth', 'Пароль аутентификации') + password('priv', 'Пароль шифрования')
+      : password('mndpPassword', 'Пароль') + `<label>${t('Отпечаток сертификата SHA-256')}
+        <input name="fingerprint" maxlength="64" spellcheck="false" value="${escapeAttribute(info?.certificate_sha256 || '')}"></label>`}
+    <p class="form-note">${t(snmp ? 'authPriv · SHA-256 / AES · только чтение'
+      : 'Таблица соседей RouterOS читается через HTTPS с проверкой отпечатка сертификата.')}</p>
+    </fieldset>
+    <button class="button light" type="button" data-external-probe="${snmp ? 'poll' : 'mndp'}">
+      ${t(snmp ? 'Проверить SNMPv3' : 'Проверить MNDP')}</button>
+    <div data-external-result="${protocol}" class="external-probe-result" role="status"></div>`;
+}
+
+async function openExternalSettings(node) {
+  const physical = kindOf(node) === 'physical';
+  const editor = { path: `/api/nodes/${node.id}/external`, physical, busy: false, info: null };
+  externalEditor = editor;
+  $('#external-node-title').textContent = node.name + ' · ' + t('Параметры');
+  $('#external-node-subtitle').textContent = kinds[kindOf(node)].label;
+  externalNav.replaceChildren();
+  externalSections.replaceChildren();
+  externalMessage.textContent = t('Загрузка…');
+  externalSave.disabled = true;
+  if (!externalDialog.open) externalDialog.showModal();
+  try {
+    const info = await api(editor.path);
+    if (externalEditor !== editor || !externalDialog.open) return;
+    editor.info = info;
+    let sections;
+    if (physical) {
+      const peerChoices = lab.nodes.filter(item => kindOf(item) === 'switch').flatMap(item =>
+        item.ports.map(port => {
+          const current = info.peer?.[0] === item.id && info.peer?.[1] === port;
+          if (!current && linkAt([item.id, port])) return '';
+          return `<option value="${item.id}:${port}" ${current ? 'selected' : ''}>
+            ${escapeText(item.name)} · ether${port}</option>`;
+        })).join('');
+      sections = [
+        ['connection', 'Подключение', `<label>${t('IPv4 управления')}
+          <input name="address" maxlength="15" spellcheck="false" value="${escapeAttribute(info.address)}"></label>
+          <label>${t('Виртуальный коммутатор и порт')}<select name="peer">
+          <option value="">${t('Без подключения')}</option>${peerChoices}</select></label>
+          <p class="form-note">${t('Пунктир на схеме обозначает подключение к внешнему сегменту через аплинк коммутатора.')}</p>`],
+        ['snmp', 'SNMPv3', externalProtocolSection('snmp', info.snmp)],
+        ['mndp', 'MNDP', externalProtocolSection('mndp', info.mndp)],
+      ];
+    } else {
+      const options = Object.entries(info.interfaces).map(([name, bridge]) =>
+        `<option value="${escapeAttribute(name)}" ${name === info.uplink ? 'selected' : ''}>${escapeText(name)} · ${escapeText(bridge)}</option>`).join('');
+      const unavailable = info.uplink && !(info.uplink in info.interfaces) ?
+        `<option selected disabled>${escapeText(info.uplink)} · ${t('Недоступен')}</option>` : '';
+      sections = [
+        ['switch', 'Коммутатор', `<ul class="port-list">${node.ports.map(port => {
+          const cable = linkAt([node.id, port]);
+          return `<li><code>ether${port}</code><span>${cable ? portLabel(farPort(cable, [node.id, port])) : t('Свободен')}</span></li>`;
+        }).join('')}</ul><button class="button light" type="button" id="external-switch-ports">${t('Настроить порты')}</button>`],
+        ['uplink', 'Аплинк', `<label>${t('Интерфейс Debian')}<select name="uplink">
+          <option value="">${t('Без аплинка')}</option>${options}${unavailable}</select></label>
+          <p class="form-note">${t('Доступны выделенные интерфейсы labup, подготовленные для внешних сегментов.')}</p>
+          <p class="form-note" data-uplink-report>${t(uplinkLabels[info.status])}</p>
+          ${options ? '' : `<p class="form-note">${t('На сервере пока нет подготовленных аплинков.')}</p>`}`],
+      ];
+    }
+    externalNav.innerHTML = sections.map(([id, label]) => `<button class="section-nav-button" type="button"
+      data-section="${id}" aria-controls="external-section-${id}">${t(label)}</button>`).join('');
+    externalSections.innerHTML = sections.map(([id, label, content]) => `<section class="external-node-section"
+      id="external-section-${id}" hidden><h3>${t(label)}</h3>${content}</section>`).join('');
+    externalSection(physical ? 'connection' : 'uplink');
+    externalMessage.textContent = '';
+    externalSave.disabled = false;
+    $('#external-switch-ports')?.addEventListener('click', () => {
+      externalDialog.close();
+      openSettings(node.id, 'ports');
+    });
+  } catch (error) {
+    if (externalEditor === editor) externalMessage.textContent = error.message;
+  }
+}
+
+externalDialog.addEventListener('close', () => {
+  if (externalDialog.open) return;
+  externalEditor = undefined;
+  externalSections.replaceChildren();
+});
+
+externalNav.addEventListener('click', event => {
+  const button = event.target.closest('[data-section]');
+  if (button) externalSection(button.dataset.section);
+});
+
+function externalPayload(editor) {
+  const fields = externalForm.elements;
+  if (!editor.physical) return {uplink: fields.uplink.value};
+  const credentials = {};
+  const value = key => fields[key].value;
+  if (fields.snmpEnabled.checked) {
+    credentials.snmp = {user: value('snmpUser').trim()};
+    if (value('auth')) credentials.snmp.auth = value('auth');
+    if (value('priv')) credentials.snmp.priv = value('priv');
+  } else if (editor.info.snmp) credentials.snmp = null;
+  if (fields.mndpEnabled.checked) {
+    credentials.mndp = {username: value('mndpUser').trim(), certificate_sha256: value('fingerprint').trim()};
+    if (value('mndpPassword')) credentials.mndp.password = value('mndpPassword');
+  } else if (editor.info.mndp) credentials.mndp = null;
+  return {address: value('address').trim(), peer: value('peer') ? value('peer').split(':').map(Number) : null, credentials};
+}
+
+externalForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const editor = externalEditor;
+  if (!editor?.info || editor.busy) return;
+  externalSave.disabled = editor.busy = true;
+  try {
+    editor.info = await api(editor.path, 'PATCH', externalPayload(editor));
+    if (externalEditor !== editor) return;
+    for (const secret of externalForm.querySelectorAll('[type="password"]')) {
+      secret.value = '';
+      const protocol = secret.name === 'mndpPassword' ? 'mndp' : 'snmp';
+      secret.placeholder = editor.info[protocol] ? t('Оставьте пустым, чтобы сохранить пароль') : '';
+    }
+    const report = externalForm.querySelector('[data-uplink-report]');
+    if (report) report.textContent = t(uplinkLabels[editor.info.status]);
+    externalMessage.textContent = t('Параметры сохранены');
+  } catch (error) {
+    if (externalEditor === editor) externalMessage.textContent = error.message;
+  } finally {
+    if (externalEditor === editor) externalSave.disabled = editor.busy = false;
+  }
+});
+
+externalForm.addEventListener('click', async event => {
+  const button = event.target.closest('[data-external-probe]');
+  const editor = externalEditor;
+  if (!button || !editor?.info || editor.busy) return;
+  const action = button.dataset.externalProbe;
+  const snmp = action === 'poll';
+  const result = externalSections.querySelector(`[data-external-result="${snmp ? 'snmp' : 'mndp'}"]`);
+  button.disabled = true;
+  externalSave.disabled = editor.busy = true;
+  result.textContent = t('Проверка сохранённых параметров…');
+  try {
+    const response = await api(editor.path, 'POST', {action}, 28000);
+    if (externalEditor !== editor) return;
+    if (snmp) {
+      result.textContent = t(physicalResultText[response.status] || 'Коллектор SNMP недоступен');
+      result.insertAdjacentHTML('beforeend', physicalPorts(response));
+    } else {
+      result.innerHTML = physicalNeighbors(response, 'mndp');
+      result.querySelector('[data-physical-action="draft"]')?.remove();
+    }
+  } catch (error) {
+    if (externalEditor === editor) result.textContent = error.message;
+  } finally {
+    button.disabled = false;
+    if (externalEditor === editor) externalSave.disabled = editor.busy = false;
+  }
+});
+
 const removeDeviceDialog = $('#remove-device');
 let devicesToRemove = [];
 
@@ -3571,6 +4958,7 @@ const configurationDialog = $('#configuration-dialog');
 const configurationList = $('#configuration-list');
 const configurationDestination = $('#move-catalog-entry');
 const configurationDate = new Intl.DateTimeFormat(uiLanguage, { dateStyle: 'medium', timeStyle: 'short' });
+const configurationSaveDialog = $('#configuration-save-plan');
 let configurationBusy = false;
 let configurationEstimateActive;
 let configurationEstimateRequest = 0;
@@ -3597,7 +4985,7 @@ function renderConfigurationControls() {
   $('#configuration-running').hidden = !active;
   $('#download-configuration').setAttribute('aria-disabled', String(blocked));
   $('#choose-configuration').disabled = blocked;
-  $('#save-configuration').disabled = blocked;
+  $('#save-configuration').disabled = configurationBusy;
   $('#new-configuration-folder').disabled = configurationBusy;
   $('#new-folder-form button').disabled = configurationBusy;
   $('#load-catalog-entry').disabled = blocked || !configurationDetails;
@@ -3629,7 +5017,7 @@ function configurationStatus(message, failed = false) {
   element.hidden = !message;
 }
 
-async function saveConfiguration(name, folder, progress) {
+async function saveConfiguration(name, folder, progress, { stopPlan, onJob } = {}) {
   const key = JSON.stringify([name, folder]);
   const requestId = pendingConfigurationSaves.get(key) ?? Array.from(crypto.getRandomValues(new Uint8Array(12)),
     (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -3640,7 +5028,7 @@ async function saveConfiguration(name, folder, progress) {
     let job;
     try {
       job = created ? await api(`/api/configurations/jobs/${requestId}`)
-        : await api('/api/configurations', 'POST', { name, folder, requestId });
+        : await api('/api/configurations', 'POST', { name, folder, requestId, stopPlan });
       created = true;
       failures = 0;
     } catch (error) {
@@ -3652,13 +5040,18 @@ async function saveConfiguration(name, folder, progress) {
       if (++failures >= 5) throw new Error(t('Не удалось проверить результат. Повторите сохранение с тем же именем и папкой.'));
       progress(t('Уточняем результат сохранения…'));
     }
+    if (job) onJob?.(job);
     if (job?.status === 'saved' || job?.status === 'failed') {
       pendingConfigurationSaves.delete(key);
       if (job.status === 'failed') throw new Error(localizeDiagnostic(job.error));
       return job.entry;
     }
-    if (job) progress(job.disksTotal > 0 ? t('Сохраняем конфигурацию… Диски: {0} из {1}', job.disksDone, job.disksTotal)
-      : t('Сохраняем конфигурацию…'));
+    if (job) {
+      const phase = { stopping: 'Останавливаем устройства…', restarting: 'Возвращаем устройства в работу…' }[job.phase];
+      progress(phase ? t(phase) : job.disksTotal > 0
+        ? t('Сохраняем конфигурацию… Диски: {0} из {1}', job.disksDone, job.disksTotal)
+        : t('Сохраняем конфигурацию…'));
+    }
     await new Promise((resolve) => setTimeout(resolve, 650));
   }
 }
@@ -3677,6 +5070,59 @@ function configurationPath(entry, action = '') {
   const folder = entry.folder ? `?folder=${encodeURIComponent(entry.folder)}` : '';
   return `/api/configurations/${entry.id}${action}${folder}`;
 }
+
+function renderConfigurationSaveNodes(nodes) {
+  const stop = { pending: 'Работает', inProgress: 'Останавливается', done: 'Остановлен', failed: 'Не остановилось' };
+  const restart = { inProgress: 'Запускается', done: 'Снова работает', warning: 'Запуск с предупреждением', failed: 'Не запустилось', skipped: 'Пуск пропущен' };
+  $('#configuration-save-nodes').replaceChildren(...nodes.map(node => {
+    const row = document.createElement('li');
+    const name = document.createElement('strong');
+    name.textContent = node.name;
+    const status = document.createElement('span');
+    const steps = [stop[node.stop ?? 'pending'], restart[node.restart]].filter(Boolean).map(label => t(label));
+    const detail = node.restartError || node.stopError;
+    status.textContent = [...steps, detail && localizeDiagnostic(detail)].filter(Boolean).join(' · ');
+    status.classList.toggle('form-error', ['failed', 'warning'].includes(node.restart) || node.stop === 'failed');
+    row.append(name, status);
+    return row;
+  }));
+}
+
+function configurationSaveStatus(message, failed = false) {
+  const status = $('#configuration-save-status');
+  status.textContent = message;
+  status.hidden = !message;
+  status.classList.toggle('form-error', failed);
+}
+
+function confirmConfigurationSave(name, folder, plan) {
+  const confirm = $('#configuration-save-confirm');
+  const cancel = $('#configuration-save-cancel');
+  $('#configuration-save-target').textContent = `${name} · ${folderBreadcrumb(folder)}`;
+  confirm.hidden = cancel.disabled = false;
+  cancel.textContent = t('Отмена');
+  configurationSaveStatus('');
+  renderConfigurationSaveNodes(plan.nodes);
+  configurationSaveDialog.showModal();
+  return new Promise(resolve => {
+    function cancelled() {
+      confirm.removeEventListener('click', accepted);
+      resolve(false);
+    }
+    function accepted() {
+      configurationSaveDialog.removeEventListener('close', cancelled);
+      confirm.hidden = cancel.disabled = true;
+      resolve(true);
+    }
+    configurationSaveDialog.addEventListener('close', cancelled, { once: true });
+    confirm.addEventListener('click', accepted, { once: true });
+  });
+}
+
+$('#configuration-save-cancel').addEventListener('click', () => configurationSaveDialog.close());
+configurationSaveDialog.addEventListener('cancel', (event) => {
+  if ($('#configuration-save-cancel').disabled) event.preventDefault();
+});
 
 function renderConfigurationTree() {
   const folderChildren = new Map();
@@ -3776,7 +5222,9 @@ function renderConfigurationPreview() {
     const parts = document.createElement('span');
     parts.className = 'device-comment';
     name.textContent = node.name;
-    parts.textContent = t('{0} · Ethernet-портов: {1}', subtitleOf(node, details.roles), node.ports.length);
+    const profile = chrProfileOf(node);
+    const description = [subtitleOf(node, details.roles), profile && chrProfileLabel(profile)].filter(Boolean).join(' · ');
+    parts.textContent = t('{0} · Ethernet-портов: {1}', description, node.ports.length);
     item.append(name, parts);
     description.append(item);
   }
@@ -3964,10 +5412,13 @@ function renderWave(wave) {
     : t('Очередь приостановлена на {0}. Проверьте состояние устройства.', current)) + ' ' + message;
 }
 
+let resourceRequest = 0;
 async function refreshResources() {
+  const request = ++resourceRequest;
+  const project = lab.projectInstance;
   try {
     const [resources, { wave }] = await Promise.all([api('/api/lab/resources'), api('/api/lab/wave')]);
-    if (!resourcesDialog.open) return;
+    if (!resourcesDialog.open || request !== resourceRequest || project !== lab.projectInstance) return;
     const { availableBytes, totalBytes, cpuPercent, devices } = resources;
     $('#linux-resource-summary').textContent = t('RAM: {0} доступно из {1} · CPU: {2}', projectFileSize(availableBytes),
       projectFileSize(totalBytes), cpuPercent === null ? '—' : `${projectSize.format(cpuPercent)}%`);
@@ -3979,9 +5430,9 @@ async function refreshResources() {
     }));
     if (!waveRequestPending) renderWave(wave);
   } catch (error) {
-    $('#linux-resource-summary').textContent = error.message;
+    if (request === resourceRequest && project === lab.projectInstance) $('#linux-resource-summary').textContent = error.message;
   } finally {
-    if (resourcesDialog.open) resourcesTimer = setTimeout(refreshResources, 1800);
+    if (resourcesDialog.open && request === resourceRequest) resourcesTimer = setTimeout(refreshResources, 1800);
   }
 }
 
@@ -3994,6 +5445,224 @@ $('#open-server-resources').addEventListener('click', () => {
 });
 $('#close-server-resources').addEventListener('click', () => resourcesDialog.close());
 resourcesDialog.addEventListener('close', () => clearTimeout(resourcesTimer));
+
+const clientDiagnostics = $('#client-diagnostics');
+const clientProbeTarget = $('#client-probe-target');
+const clientProbeStorage = 'mikrotik-client-diagnostics-v1';
+const clientProbeAttempts = 5;
+const clientProbeTimeout = 2000;
+const clientProbeHistoryLimit = 30;
+const clientProbeDate = new Intl.DateTimeFormat(uiLanguage, { dateStyle: 'short', timeStyle: 'medium' });
+const clientProbeMs = new Intl.NumberFormat(uiLanguage, { maximumFractionDigits: 1 });
+const clientProbeDelta = new Intl.NumberFormat(uiLanguage, { maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+const clientProbeFailures = { network: 'Браузер не получил ответ', timeout: 'Истёк тайм-аут', response: 'Ошибка ответа панели' };
+const clientProbeSelected = new Set();
+let clientProbeTargets = new Map();
+let clientProbeHistory = readClientProbeHistory();
+let clientProbeRun;
+
+function readClientProbeHistory() {
+  try {
+    const records = JSON.parse(localStorage.getItem(clientProbeStorage));
+    if (Array.isArray(records)) {
+      return records.slice(0, clientProbeHistoryLimit).filter(item =>
+        item && typeof item.id === 'string' && Number.isSafeInteger(item.at) && item.at >= 0 && item.at <= 8.64e15
+        && typeof item.label === 'string' && typeof item.target === 'string'
+        && Array.isArray(item.samples) && item.samples.length === clientProbeAttempts
+        && item.samples.every(sample => Number.isFinite(sample) && sample >= 0 && sample <= clientProbeTimeout
+          || typeof sample === 'string' && Object.hasOwn(clientProbeFailures, sample)));
+    }
+  } catch {
+    // History remains in memory when the browser restricts storage.
+  }
+  return [];
+}
+
+function clientProbeValues(samples) {
+  const ok = samples.filter(Number.isFinite).sort((a, b) => a - b);
+  const middle = Math.floor(ok.length / 2);
+  const median = ok.length % 2 ? ok[middle] : ok.length ? (ok[middle - 1] + ok[middle]) / 2 : null;
+  return { count: ok.length, median, range: ok.length ? `${clientProbeMs.format(ok[0])} – ${clientProbeMs.format(ok.at(-1))}` : null };
+}
+
+function clientProbeSummary(samples) {
+  const { count, median } = clientProbeValues(samples);
+  return t('Ответы {0} из {1} · медиана {2}', count, samples.length,
+    median === null ? '—' : t('{0} мс', clientProbeMs.format(median)));
+}
+
+function clientProbeFailureText(samples) {
+  return [...new Set(samples.filter(sample => typeof sample === 'string'))]
+    .map(reason => t(clientProbeFailures[reason])).join(' · ');
+}
+
+function clientProbeName(item) {
+  return item.target === 'panel' ? t('Веб-панель') : item.label;
+}
+
+function renderClientProbeHistory(focusId) {
+  const rows = $('#client-probe-rows');
+  for (const id of clientProbeSelected) {
+    if (!clientProbeHistory.some(item => item.id === id)) clientProbeSelected.delete(id);
+  }
+  rows.replaceChildren();
+  for (const item of clientProbeHistory) {
+    const row = rows.insertRow();
+    const select = document.createElement('input');
+    const timestamp = clientProbeDate.format(item.at);
+    select.type = 'checkbox';
+    select.dataset.probeId = item.id;
+    select.setAttribute('aria-label', t('Сравнить замер {0}', timestamp));
+    select.checked = clientProbeSelected.has(item.id);
+    select.disabled = !select.checked && clientProbeSelected.size === 2;
+    row.insertCell().append(select);
+    const stats = clientProbeValues(item.samples);
+    row.insertCell().textContent = timestamp;
+    row.insertCell().textContent = clientProbeName(item);
+    const responses = row.insertCell();
+    responses.textContent = t('{0} из {1}', stats.count, item.samples.length);
+    responses.title = clientProbeFailureText(item.samples);
+    responses.classList.toggle('form-error', stats.count < item.samples.length);
+    row.insertCell().textContent = stats.median === null ? '—' : t('{0} мс', clientProbeMs.format(stats.median));
+    row.insertCell().textContent = stats.range === null ? '—' : t('{0} мс', stats.range);
+    if (focusId === item.id) select.focus();
+  }
+  $('#client-probe-history').hidden = !clientProbeHistory.length;
+  $('#client-probe-empty').hidden = !!clientProbeHistory.length;
+
+  const compared = clientProbeHistory.filter(item => clientProbeSelected.has(item.id)).reverse();
+  $('#client-probe-comparison').hidden = compared.length !== 2;
+  if (compared.length !== 2) return;
+  $('#client-probe-compared').replaceChildren(...compared.map(item => {
+    const block = document.createElement('div');
+    const label = document.createElement('strong');
+    label.textContent = `${clientProbeName(item)} · ${clientProbeDate.format(item.at)}`;
+    const summary = document.createElement('p');
+    summary.textContent = clientProbeSummary(item.samples);
+    const failure = clientProbeFailureText(item.samples);
+    if (failure) summary.append(document.createElement('br'), failure);
+    block.append(label, summary);
+    return block;
+  }));
+  const [before, after] = compared;
+  const first = clientProbeValues(before.samples);
+  const second = clientProbeValues(after.samples);
+  const responses = clientProbeDelta.format(100 * (second.count / after.samples.length - first.count / before.samples.length));
+  $('#client-probe-difference').textContent = before.target !== after.target
+    ? t('Выбраны разные цели. Для расчёта разницы выберите замеры одной цели.')
+    : first.median === null || second.median === null
+      ? t('Изменение доли ответов {0} п. п. · для разницы задержек нужны ответы в обоих замерах.', responses)
+      : t('Изменение медианы {0} мс · изменение доли ответов {1} п. п.',
+          clientProbeDelta.format(second.median - first.median), responses);
+}
+
+function renderClientProbeControl() {
+  const target = clientProbeTargets.get(clientProbeTarget.value);
+  const description = t('Замер из браузера, до {0} секунд на каждый из {1} запросов.',
+    clientProbeTimeout / 1000, clientProbeAttempts);
+  $('#client-probe-note').textContent = target?.webfig
+    ? `${description} ${t('Для WebFig считается получение HTTP-ответа. HTTPS требует доверенного сертификата.')}`
+    : description;
+  clientProbeTarget.disabled = !!clientProbeRun;
+  $('#client-probe-start').disabled = !!clientProbeRun;
+  $('#client-probe-cancel').hidden = !clientProbeRun;
+}
+
+function clientProbeStatus(message, failed = false) {
+  const status = $('#client-probe-status');
+  status.hidden = !message;
+  status.textContent = message;
+  status.classList.toggle('form-error', failed);
+}
+
+function loadClientProbeTargets() {
+  const selected = clientProbeTarget.value;
+  clientProbeTargets = new Map([['panel', { label: t('Веб-панель'), url: '/healthz' }]]);
+  const scheme = location.protocol === 'https:' ? 'https' : 'http';
+  for (const node of lab.nodes) {
+    const port = node[scheme];
+    if (kindOf(node) !== 'router' || !Number.isInteger(port) || port < 1 || port > 65535) continue;
+    const url = new URL('/favicon.png', location.origin);
+    url.port = String(port);
+    clientProbeTargets.set(`webfig:${port}`, {
+      label: `WebFig · ${node.name} · ${scheme.toUpperCase()}`, url: url.href, webfig: true,
+    });
+  }
+  clientProbeTarget.replaceChildren(...[...clientProbeTargets].map(([key, target]) => new Option(target.label, key)));
+  if (clientProbeTargets.has(selected)) clientProbeTarget.value = selected;
+}
+
+async function sampleClientConnection(target, signal) {
+  const timer = AbortSignal.timeout(clientProbeTimeout);
+  const started = performance.now();
+  try {
+    const response = await fetch(target.url, {
+      mode: target.webfig ? 'no-cors' : 'same-origin',
+      cache: 'no-store', credentials: 'omit', redirect: target.webfig ? 'follow' : 'error', referrerPolicy: 'no-referrer',
+      signal: AbortSignal.any([timer, signal]),
+    });
+    if (!target.webfig && (!response.ok || (await response.json().catch(() => null))?.status !== 'ok')) {
+      return timer.aborted ? 'timeout' : 'response';
+    }
+    const elapsed = performance.now() - started;
+    return elapsed <= clientProbeTimeout ? Math.round(elapsed * 10) / 10 : 'timeout';
+  } catch {
+    return timer.aborted ? 'timeout' : 'network';
+  }
+}
+
+$('#open-client-diagnostics').addEventListener('click', () => {
+  loadClientProbeTargets();
+  renderClientProbeControl();
+  clientProbeStatus('');
+  renderClientProbeHistory();
+  clientDiagnostics.showModal();
+});
+clientProbeTarget.addEventListener('change', renderClientProbeControl);
+$('#client-probe-cancel').addEventListener('click', () => clientProbeRun?.abort());
+clientDiagnostics.addEventListener('close', () => clientProbeRun?.abort());
+$('#client-probe-rows').addEventListener('change', event => {
+  const input = event.target;
+  if (!input.dataset.probeId) return;
+  if (input.checked && clientProbeSelected.size < 2) clientProbeSelected.add(input.dataset.probeId);
+  else clientProbeSelected.delete(input.dataset.probeId);
+  renderClientProbeHistory(input.dataset.probeId);
+});
+$('#client-probe-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const targetKey = clientProbeTarget.value;
+  const target = clientProbeTargets.get(targetKey);
+  if (!target || clientProbeRun) return;
+  const controller = clientProbeRun = new AbortController();
+  const samples = [];
+  renderClientProbeControl();
+  try {
+    for (let index = 0; index < clientProbeAttempts; index += 1) {
+      clientProbeStatus(t('Запрос {0} из {1}…', index + 1, clientProbeAttempts));
+      samples.push(await sampleClientConnection(target, controller.signal));
+      if (controller.signal.aborted) {
+        clientProbeStatus(t('Замер прерван.'));
+        return;
+      }
+    }
+    const at = Date.now();
+    const nonce = crypto.getRandomValues(new Uint32Array(2)).join('-');
+    const item = { id: `${at}-${nonce}`, at, label: target.label, target: targetKey, samples };
+    const previous = new Map([...readClientProbeHistory(), ...clientProbeHistory].map(record => [record.id, record]));
+    clientProbeHistory = [item, ...[...previous.values()].sort((a, b) => b.at - a.at)].slice(0, clientProbeHistoryLimit);
+    let status = [clientProbeSummary(samples), clientProbeFailureText(samples)].filter(Boolean).join(' · ');
+    try {
+      localStorage.setItem(clientProbeStorage, JSON.stringify(clientProbeHistory));
+    } catch {
+      status += ` · ${t('История доступна до закрытия страницы.')}`;
+    }
+    clientProbeStatus(status, clientProbeValues(samples).count !== samples.length);
+    renderClientProbeHistory();
+  } finally {
+    clientProbeRun = undefined;
+    renderClientProbeControl();
+  }
+});
 
 async function sendWave(resume) {
   if (waveRequestPending) return;
@@ -4235,11 +5904,34 @@ $('#save-configuration-form').addEventListener('submit', (event) => {
   event.preventDefault();
   if ($('#save-configuration').disabled) return;
   const name = $('#configuration-name');
-  void configurationOperation(t('Сохраняем конфигурацию…'), async () => {
-    const entry = await saveConfiguration(name.value, configurationFolder, configurationStatus);
-    name.value = '';
-    await refreshConfigurations(entry);
-    return t('Конфигурация сохранена в каталоге.');
+  const title = name.value;
+  const folder = configurationFolder;
+  void configurationOperation(t('Проверяем работающие устройства…'), async () => {
+    const plan = await api('/api/configurations/save-plan');
+    if (!configurationDialog.open) return '';
+    const managed = plan.nodes.length > 0;
+    if (managed && !await confirmConfigurationSave(title, folder, plan)) return '';
+    const progress = managed ? configurationSaveStatus : configurationStatus;
+    const saved = t('Конфигурация сохранена в каталоге.');
+    try {
+      const entry = await saveConfiguration(title, folder, progress, managed ? {
+        stopPlan: plan.plan, onJob: job => { if (job.nodes?.length) renderConfigurationSaveNodes(job.nodes); },
+      } : {});
+      name.value = '';
+      progress(saved);
+      await refreshConfigurations(entry);
+      return saved;
+    } catch (error) {
+      if (managed) progress(error.message, true);
+      throw error;
+    } finally {
+      if (managed) {
+        const cancel = $('#configuration-save-cancel');
+        cancel.textContent = t('Закрыть');
+        cancel.disabled = false;
+        cancel.focus();
+      }
+    }
   });
 });
 
@@ -5245,6 +6937,12 @@ updateChrOptions();
 chrSelect.addEventListener('change', () => { chrChoiceEdited = true; });
 
 const newResources = $('#new-chr-resources');
+const newChrProfile = $('#new-chr-profile');
+const newNatSettings = $('#new-nat-settings');
+const newNatMode = $('#new-nat-mode');
+const newNatInterface = $('#new-nat-interface');
+let newNatLoad = 0;
+let suggestedNewName = '';
 const settingsResources = $('#settings-chr-resources');
 const resourceChoices = { memory_mib: [256, 512, 1024, 2048, 4096], vcpus: [1, 2, 4] };
 for (const fields of [newResources, settingsResources]) {
@@ -5257,29 +6955,110 @@ function readResources(fields) {
   return Object.fromEntries([...fields.querySelectorAll('select')].map((select) => [select.name, Number(select.value)]));
 }
 
+function showNatInterfaces(select, interfaces, chosen = '') {
+  select.replaceChildren(new Option(t('Автовыбор по маршруту при подключении'), ''));
+  for (const { name, addresses } of interfaces) {
+    select.add(new Option([name, ...addresses].join(' · '), name));
+  }
+  if (chosen && !interfaces.some(({ name }) => name === chosen)) {
+    const unavailable = new Option(`${chosen} · ${t('Исходящий интерфейс NAT недоступен')}`, chosen);
+    unavailable.disabled = true;
+    select.add(unavailable);
+  }
+  select.value = chosen;
+}
+
+async function loadNewNatInterfaces(load) {
+  const status = $('#new-nat-status');
+  showNatInterfaces(newNatInterface, []);
+  newNatInterface.disabled = true;
+  status.textContent = t('Загрузка исходящих интерфейсов…');
+  status.hidden = false;
+  const isCurrent = () => newNatLoad === load && $('#new-device').open;
+  try {
+    const { interfaces } = await api('/api/nat/interfaces');
+    if (!isCurrent()) return;
+    showNatInterfaces(newNatInterface, interfaces);
+    status.hidden = true;
+  } catch {
+    if (!isCurrent()) return;
+    status.textContent = t('Список интерфейсов недоступен. Можно использовать автовыбор.');
+  } finally {
+    if (isCurrent()) newNatInterface.disabled = false;
+  }
+}
+
+function nextDeviceName(prefix) {
+  let next = 1;
+  while (lab.nodes.some((node) => node.name.toLowerCase() === `${prefix}${next}`.toLowerCase())) next += 1;
+  return `${prefix}${next}`;
+}
+
+function applyNewChrProfile() {
+  const profile = lab.chrProfiles?.[newChrProfile.value];
+  if (!profile) return;
+  const name = $('#new-name');
+  const suggestion = nextDeviceName(profile.prefix);
+  if (!name.value || name.value === suggestedNewName) name.value = suggestion;
+  suggestedNewName = suggestion;
+  $('#new-ports').value = profile.ports;
+  for (const select of newResources.querySelectorAll('select')) select.value = profile[select.name];
+  const notes = [chrProfileHardware(profile), t('В CHR используются виртуальные Ethernet-порты. Число портов, RAM и vCPU можно изменить.')];
+  $('#new-device-note').textContent = notes.filter(Boolean).join('. ');
+}
+
 function setNewKind(kind) {
   const type = kinds[kind];
-  let next = 1;
-  while (lab.nodes.some((node) => node.name.toLowerCase() === `${type.prefix}${next}`.toLowerCase())) next += 1;
-  $('#new-name').value = `${type.prefix}${next}`;
+  $('#new-name').value = suggestedNewName = nextDeviceName(type.prefix);
   $('#new-ports').value = type.ports;
   $('#new-ports').max = portLimits[kind];
-  $('#new-ports-field').hidden = ['nat', 'pc', 'linux'].includes(kind);
+  $('#new-ports-field').hidden = ['nat', 'pc', 'linux', 'physical'].includes(kind);
   $('#new-ports').disabled = $('#new-ports-field').hidden;
   $('#new-routeros-field').hidden = kind !== 'router';
   chrSelect.disabled = kind !== 'router';
   newResources.hidden = kind !== 'router';
+  const natLoad = ++newNatLoad;
+  newNatSettings.hidden = kind !== 'nat';
+  if (kind === 'nat') {
+    newNatMode.value = 'internet';
+    void loadNewNatInterfaces(natLoad);
+  }
   $('#new-device-note').textContent = type.note;
+  const profiles = kind === 'router' ? Object.entries(lab.chrProfiles ?? {}) : [];
+  $('#new-chr-profile-field').hidden = !profiles.length;
+  newChrProfile.replaceChildren();
+  const groups = {};
+  const categoryLabels = { router: 'Маршрутизаторы', switch: 'Коммутаторы', ap: 'Точки доступа' };
+  for (const [id, profile] of profiles) {
+    if (profile.category === 'generic') {
+      newChrProfile.add(new Option(chrProfileLabel(profile), id));
+      continue;
+    }
+    const category = profile.category;
+    if (!groups[category]) {
+      groups[category] = document.createElement('optgroup');
+      groups[category].label = t(categoryLabels[category]);
+      newChrProfile.add(groups[category]);
+    }
+    groups[category].append(new Option(profile.model, id));
+  }
+  if (profiles.length) {
+    applyNewChrProfile();
+  } else {
+    for (const select of newResources.querySelectorAll('select')) select.selectedIndex = 0;
+  }
 }
+
+newChrProfile.addEventListener('change', applyNewChrProfile);
 
 function openAdd(position, kind) {
   if (!hasLoaded || $('#new-device').open) return;
-  nodePlacement = position;
+  const offset = mapProjection?.offset ?? { x: 0, y: 0 };
+  nodePlacement = { x: position.x - offset.x, y: position.y - offset.y };
   $('#new-kind').value = kind;
   setNewKind(kind);
   chrChoiceEdited = false;
   chrSelect.value = chrState.defaultVersion;
-  for (const select of newResources.querySelectorAll('select')) select.selectedIndex = 0;
   if (kind === 'router') void readChrState();
   $('#new-comment').value = '';
   fillRoleSelect($('#new-role'));
@@ -5291,7 +7070,10 @@ function openAdd(position, kind) {
 function addInView(kind) {
   const rect = viewport.getBoundingClientRect();
   const point = canvasPoint(rect.left + rect.width * .53, rect.top + rect.height * .44);
-  while (lab.nodes.some((node) => Math.abs(node.x - point.x) < 138 && Math.abs(node.y - point.y) < 100)) {
+  while (mapProjection.nodes.some(node => {
+    const position = mapPosition(node);
+    return Math.abs(position.x - point.x) < 138 && Math.abs(position.y - point.y) < 100;
+  })) {
     point.y += 52;
   }
   openAdd(point, kind);
@@ -5401,14 +7183,19 @@ $('#new-device-form').addEventListener('submit', async (event) => {
     const kind = $('#new-kind').value;
     const snapshot = await change('/api/nodes', 'POST', {
       name, kind, ports: +$('#new-ports').value,
+      ...(activeSiteId ? { site: activeSiteId } : {}),
       ...(kind === 'router' && chrChoiceEdited ? { routeros_version: chrSelect.value } : {}),
+      ...(kind === 'router' && newChrProfile.value ? { chr_profile: newChrProfile.value } : {}),
       ...(kind === 'router' ? readResources(newResources) : {}),
+      ...(kind === 'nat' ? { nat: { mode: newNatMode.value, interface: newNatInterface.value } } : {}),
       role: $('#new-role').value,
       comment: $('#new-comment').value,
       x: coordinate(nodePlacement.x), y: coordinate(nodePlacement.y),
     }, false);
     $('#new-device').close();
-    select('node', snapshot.nodes.find((node) => node.name === name).id);
+    const node = snapshot.nodes.find((item) => item.name === name);
+    select('node', node.id);
+    if (kind === 'physical') void openExternalSettings(node);
   } catch (error) {
     $('#form-error').textContent = error.message;
     $('#form-error').hidden = false;
@@ -5454,6 +7241,7 @@ void poll();
 
 let settingsLoad = 0;
 let settingsScriptRevision;
+let settingsScriptMode;
 let settingsScriptSaving = false;
 
 async function openSettings(id, mode) {
@@ -5462,6 +7250,7 @@ async function openSettings(id, mode) {
   if (!node || dialog.open) return;
   const load = ++settingsLoad;
   settingsScriptRevision = undefined;
+  settingsScriptMode = undefined;
   dialog.dataset.id = id;
   dialog.dataset.mode = mode;
   const titles = { name: t('Редактировать устройство'), ports: t('Порты'), script: t('Скрипт запуска'),
@@ -5485,14 +7274,16 @@ async function openSettings(id, mode) {
   $('#open-rsc-from-script').hidden = mode !== 'script';
   $('#settings-error').hidden = true;
   const scriptField = $('#script-content');
+  const scriptMode = $('#script-mode');
   const submit = $('#settings-form [type=submit]');
   const adapt = $('#open-rsc-from-script');
   scriptField.value = '';
-  adapt.disabled = scriptField.disabled = mode === 'script';
+  scriptMode.value = 'always';
+  adapt.disabled = scriptField.disabled = scriptMode.disabled = mode === 'script';
   submit.disabled = mode === 'script' || mode === 'nat';
   if (mode === 'nat') {
     $('#settings-nat-mode').value = node.nat?.mode ?? 'internet';
-    $('#settings-nat-interface').replaceChildren(new Option(t('Автовыбор по маршруту при подключении'), ''));
+    showNatInterfaces($('#settings-nat-interface'), []);
   }
   if (mode === 'ports') {
     $('#port-choices').innerHTML = Array.from({ length: portLimits[kindOf(node)] }, (_, index) => {
@@ -5512,19 +7303,10 @@ async function openSettings(id, mode) {
       if (mode === 'script') {
         scriptField.value = data.script;
         settingsScriptRevision = data.revision;
-        adapt.disabled = scriptField.disabled = false;
+        settingsScriptMode = scriptMode.value = data.mode;
+        adapt.disabled = scriptField.disabled = scriptMode.disabled = false;
       } else {
-        const select = $('#settings-nat-interface');
-        const chosen = node.nat?.interface ?? '';
-        for (const { name, addresses } of data.interfaces) {
-          select.add(new Option([name, ...addresses].join(' · '), name));
-        }
-        if (chosen && !data.interfaces.some(({ name }) => name === chosen)) {
-          const unavailable = new Option(`${chosen} · ${t('Исходящий интерфейс NAT недоступен')}`, chosen);
-          unavailable.disabled = true;
-          select.add(unavailable);
-        }
-        select.value = chosen;
+        showNatInterfaces($('#settings-nat-interface'), data.interfaces, node.nat?.interface);
       }
       submit.disabled = false;
     } catch (error) {
@@ -5553,6 +7335,7 @@ $('#settings-form').addEventListener('submit', async (event) => {
   error.hidden = true;
   const savingScript = dialog.dataset.mode === 'script';
   const scriptField = $('#script-content');
+  const scriptMode = $('#script-mode');
   const cancel = $('#cancel-settings');
   const adapt = $('#open-rsc-from-script');
   let settings;
@@ -5573,8 +7356,8 @@ $('#settings-form').addEventListener('submit', async (event) => {
   }
   try {
     if (savingScript) {
-      settingsScriptSaving = cancel.disabled = adapt.disabled = scriptField.disabled = true;
-      await saveStartupScript(dialog.dataset.id, scriptField.value, settingsScriptRevision);
+      settingsScriptSaving = cancel.disabled = adapt.disabled = scriptField.disabled = scriptMode.disabled = true;
+      await saveStartupScript(dialog.dataset.id, scriptField.value, settingsScriptRevision, scriptMode.value, settingsScriptMode);
     } else {
       await change(`/api/nodes/${dialog.dataset.id}/settings`, 'PATCH', settings, false);
     }
@@ -5583,8 +7366,289 @@ $('#settings-form').addEventListener('submit', async (event) => {
     error.textContent = failure.message;
     error.hidden = false;
   } finally {
-    if (savingScript) settingsScriptSaving = cancel.disabled = adapt.disabled = scriptField.disabled = false;
+    if (savingScript) settingsScriptSaving = cancel.disabled = adapt.disabled = scriptField.disabled = scriptMode.disabled = false;
     submit.disabled = false;
+  }
+});
+
+const topologyImport = $('#topology-import');
+const topologyImportManifest = $('#topology-import-manifest');
+const topologyImportFiles = $('#topology-import-files');
+const topologyImportPreview = $('#topology-import-preview');
+const topologyImportDevices = $('#topology-import-devices');
+const topologyImportLinks = $('#topology-import-links');
+const topologyImportStatus = $('#topology-import-status');
+let topologyDraft;
+
+function syncTopologyImport() {
+  const { plan, devices, links, busy, dirty } = topologyDraft;
+  const editable = plan && !busy;
+  topologyImportPreview.hidden = !plan;
+  topologyImportManifest.disabled = topologyImportFiles.disabled = busy;
+  for (const button of topologyImport.querySelectorAll('form button')) button.disabled = busy;
+  const check = $('#topology-import-check');
+  check.textContent = t(plan ? 'Обновить предпросмотр' : 'Проверить файлы');
+  check.disabled = busy || !(topologyDraft.manifest || topologyImportManifest.files.length);
+  $('#topology-import-apply').disabled = !editable || dirty || !devices.size;
+  if (!plan) return;
+  const chosenPorts = new Set(plan.links.filter(link => links.has(link.id)).flatMap(link =>
+    [link.a.join(':'), link.b.join(':')]));
+  for (const field of topologyImportDevices.querySelectorAll('input, select')) {
+    field.disabled = !editable || field.hasAttribute('data-unavailable');
+  }
+  for (const field of topologyImportLinks.querySelectorAll('input')) {
+    const link = plan.links[Number(field.value) - 1];
+    field.checked = links.has(link.id);
+    field.disabled = !editable || !link.valid || ![link.a, link.b].every(([name]) => devices.has(name))
+      || (!field.checked && [link.a, link.b].some(end => chosenPorts.has(end.join(':'))));
+  }
+}
+
+function renderTopologyImport() {
+  const { plan, devices, mappings } = topologyDraft;
+  topologyImportDevices.replaceChildren();
+  topologyImportLinks.replaceChildren();
+  if (plan) {
+    for (const row of plan.devices) {
+      const card = document.createElement('article');
+      card.className = 'topology-import-row';
+      const label = document.createElement('label');
+      const field = document.createElement('input');
+      field.type = 'checkbox';
+      field.value = row.name;
+      field.checked = devices.has(row.name);
+      field.toggleAttribute('data-unavailable', !!row.error);
+      const title = document.createElement('strong');
+      title.textContent = row.name;
+      const info = document.createElement('small');
+      const ports = row.ports.length > 1 ? 'ether1–ether' + row.ports.at(-1) : 'ether1';
+      info.textContent = [kinds[row.kind].label, row.version, ports, row.rsc].filter(Boolean).join(' · ');
+      label.append(field, title);
+      card.append(label, info);
+      if (row.error) {
+        const error = document.createElement('p');
+        error.className = 'form-error';
+        error.textContent = localizeDiagnostic(row.error);
+        card.append(error);
+      }
+      if (row.adaptation) {
+        const details = document.createElement('details');
+        details.open = !!row.adaptation.missing.length;
+        const summary = document.createElement('summary');
+        summary.textContent = t('Адаптированный скрипт запуска');
+        details.append(summary);
+        const current = mappings[row.name] ?? {};
+        for (const entry of row.adaptation.interfaces) {
+          const label = document.createElement('label');
+          const select = document.createElement('select');
+          select.dataset.device = row.name;
+          select.dataset.interface = entry.name;
+          if (!entry.suggested) select.add(new Option(t('Без сопоставления'), ''));
+          for (const port of row.ports) select.add(new Option('ether' + port, 'ether' + port));
+          select.value = current[entry.name] || entry.suggested;
+          label.append(entry.name, select);
+          details.append(label);
+        }
+        const code = document.createElement('pre');
+        code.className = 'rsc-code';
+        code.tabIndex = 0;
+        code.textContent = row.adaptation.script || t('Нет переносимых команд');
+        details.append(code);
+        if (row.adaptation.excluded.length) {
+          const list = document.createElement('ul');
+          for (const issue of row.adaptation.excluded) {
+            const item = document.createElement('li');
+            item.textContent = t(issue.kind === 'hardware' ? 'Строка {0} · аппаратная настройка'
+              : 'Строка {0} · неподдерживаемая команда или параметр', issue.line);
+            list.append(item);
+          }
+          const note = document.createElement('strong');
+          note.textContent = t('Исключённые строки');
+          details.append(note, list);
+        }
+        card.append(details);
+      }
+      topologyImportDevices.append(card);
+    }
+    for (const link of plan.links) {
+      const label = document.createElement('label');
+      label.className = 'topology-import-row';
+      const field = document.createElement('input');
+      field.type = 'checkbox';
+      field.value = link.id;
+      const title = document.createElement('span');
+      title.textContent = [link.a, link.b].map(([name, port]) => name + ' · ether' + port).join(' ↔ ');
+      const flags = document.createElement('small');
+      flags.textContent = [
+        topologyDraft.observationNotes.get(['ether' + link.a[1], link.b[0], 'ether' + link.b[1]].join('/'))
+          || (link.uncertain && t('Неопределённая связь')), link.conflict && t('Конфликт портов'),
+        !link.valid && t('Недоступный порт или связь с тем же устройством'),
+      ].filter(Boolean).join(' · ');
+      label.append(field, title);
+      if (flags.textContent) label.append(flags);
+      topologyImportLinks.append(label);
+    }
+    if (!plan.links.length) topologyImportLinks.textContent = t('Связей в черновике нет');
+  }
+  syncTopologyImport();
+}
+
+function showTopologyImportStatus(error = '') {
+  const { devices, links, plan, dirty } = topologyDraft;
+  topologyImportStatus.classList.toggle('form-error', !!error);
+  topologyImportStatus.textContent = error || (plan ? t(dirty ? 'Обновить предпросмотр'
+    : 'Выбрано устройств: {0}, связей: {1}', devices.size, links.size) : '');
+}
+
+function openTopologyImport(manifest = null, observationNotes = new Map()) {
+  topologyDraft = { plan: null, devices: new Set(), links: new Set(), mappings: Object.create(null),
+    busy: false, dirty: false, manifest, observationNotes };
+  topologyImportManifest.value = topologyImportFiles.value = '';
+  topologyImport.querySelector('.topology-import-files').hidden = Boolean(manifest);
+  $('#topology-import-file-hint').hidden = Boolean(manifest);
+  $('#topology-import-neighbor-hint').hidden = !manifest;
+  $('#topology-import-check').hidden = Boolean(manifest);
+  renderTopologyImport();
+  showTopologyImportStatus();
+  topologyImport.showModal();
+  if (manifest) void checkTopologyImport();
+}
+
+$('#open-topology-import').addEventListener('click', () => openTopologyImport());
+topologyImport.addEventListener('cancel', (event) => {
+  if (topologyDraft.busy) event.preventDefault();
+});
+topologyImport.addEventListener('close', () => {
+  topologyImportManifest.value = topologyImportFiles.value = '';
+  topologyImportDevices.replaceChildren();
+  topologyImportLinks.replaceChildren();
+  topologyDraft = null;
+});
+
+for (const input of [topologyImportManifest, topologyImportFiles]) {
+  input.addEventListener('change', () => {
+    topologyDraft.plan = null;
+    topologyDraft.mappings = Object.create(null);
+    renderTopologyImport();
+    showTopologyImportStatus();
+  });
+}
+
+$('#topology-import-example').addEventListener('click', () => {
+  const manifest = {
+    devices: [
+      { name: 'R1', kind: 'router', ports: 2 },
+      { name: 'SW1', kind: 'switch', ports: 3 },
+      { name: 'PC1', kind: 'pc', ports: 1 },
+    ],
+    links: [
+      { a: ['R1', 1], b: ['SW1', 1] }, { a: ['SW1', 2], b: ['PC1', 1], uncertain: true },
+    ],
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(manifest, null, 2) + '\n'], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'topology-draft.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+topologyImportDevices.addEventListener('change', ({ target }) => {
+  const draft = topologyDraft;
+  if (target instanceof HTMLSelectElement) {
+    const mapping = draft.mappings[target.dataset.device] ??= Object.create(null);
+    if (target.value) mapping[target.dataset.interface] = target.value;
+    else delete mapping[target.dataset.interface];
+    draft.dirty = true;
+  } else if (target.checked) draft.devices.add(target.value);
+  else {
+    draft.devices.delete(target.value);
+    for (const link of draft.plan.links) {
+      if ([link.a[0], link.b[0]].includes(target.value)) draft.links.delete(link.id);
+    }
+  }
+  syncTopologyImport();
+  showTopologyImportStatus();
+});
+topologyImportLinks.addEventListener('change', ({ target }) => {
+  const id = Number(target.value);
+  if (target.checked) topologyDraft.links.add(id);
+  else topologyDraft.links.delete(id);
+  syncTopologyImport();
+  showTopologyImportStatus();
+});
+
+async function checkTopologyImport() {
+  const draft = topologyDraft;
+  const file = topologyImportManifest.files[0];
+  if (!(file || draft.manifest) || draft.busy) return;
+  const exports = [...topologyImportFiles.files];
+  const maxBytes = 2 * 1024 ** 2;
+  const oversized = () => new Error(t('Превышен допустимый размер файлов черновика (2 МиБ на запрос, 128 КиБ на .rsc).'));
+  draft.busy = true;
+  syncTopologyImport();
+  try {
+    if (exports.length > 64 || (file?.size ?? 0) + exports.reduce((size, exported) => size + exported.size, 0) > maxBytes
+        || exports.some(exported => exported.size > 128 * 1024)) throw oversized();
+    if (new Set(exports.map(exported => exported.name)).size !== exports.length) {
+      throw new Error(t('Выбраны файлы .rsc с одинаковыми именами'));
+    }
+    let manifest = draft.manifest;
+    if (file) {
+      try { manifest = JSON.parse((await file.text()).replace(/^\uFEFF/, '')); }
+      catch { throw new Error(t('Некорректный JSON черновика')); }
+    }
+    const mappings = Object.assign(Object.create(null), draft.mappings);
+    if (Array.isArray(manifest?.devices)) {
+      for (const { name, mapping } of manifest.devices.filter(entry => entry && typeof entry.name === 'string')) {
+        if (!Object.hasOwn(mappings, name) && mapping !== undefined) mappings[name] = mapping;
+      }
+    }
+    const scripts = Object.fromEntries(await Promise.all(exports.map(async item => [item.name, await item.text()])));
+    const body = { manifest, scripts, mappings };
+    if (new TextEncoder().encode(JSON.stringify(body)).length > maxBytes) throw oversized();
+    const plan = await api('/api/lab/topology-import', 'POST', body, 20000);
+    if (draft !== topologyDraft || !topologyImport.open) return;
+    const availableBefore = new Set(draft.plan?.devices.filter(row => !row.error).map(row => row.name));
+    const devices = new Set(plan.devices.filter(row => !row.error && (!availableBefore.has(row.name)
+      || draft.devices.has(row.name))).map(row => row.name));
+    const links = new Set(plan.links.filter(link => {
+      const endpoints = [link.a[0], link.b[0]];
+      if (!link.valid || !endpoints.every(name => devices.has(name))) return false;
+      if (draft.plan && endpoints.every(name => draft.devices.has(name))) return draft.links.has(link.id);
+      return !link.uncertain && !link.conflict;
+    }).map(link => link.id));
+    Object.assign(draft, { plan, devices, links, mappings, dirty: false });
+    renderTopologyImport();
+    showTopologyImportStatus();
+  } catch (error) {
+    if (draft === topologyDraft && topologyImport.open) showTopologyImportStatus(error.message);
+  } finally {
+    draft.busy = false;
+    if (draft === topologyDraft && topologyImport.open) syncTopologyImport();
+  }
+}
+
+$('#topology-import-check').addEventListener('click', checkTopologyImport);
+
+$('#topology-import-apply').addEventListener('click', async () => {
+  const draft = topologyDraft;
+  if (!draft.plan || !draft.devices.size || draft.dirty || draft.busy) return;
+  draft.busy = true;
+  syncTopologyImport();
+  try {
+    await change('/api/lab/topology-import', 'PATCH',
+      { draft: draft.plan.draft, devices: [...draft.devices], links: [...draft.links] }, false);
+    topologyImport.close();
+    if (draft.manifest) systemSettings.close();
+    else configurationDialog.close();
+    notify(t('Черновик добавлен в топологию.'));
+  } catch (error) {
+    if (error.status === 409) draft.dirty = true;
+    showTopologyImportStatus(error.message);
+  } finally {
+    draft.busy = false;
+    if (topologyImport.open) syncTopologyImport();
   }
 });
 
@@ -6164,12 +8228,459 @@ consoleDialog.addEventListener('close', () => {
   })().catch(() => {});
 });
 
+const wifiDialog = $('#wifi-dialog');
+const wifiContent = $('#wifi-content');
+const wifiPicker = $('#wifi-device');
+const wifiDrawer = $('#wifi-drawer');
+const wifiPlanSteps = $('#wifi-plan-steps');
+const wifiSectionButtons = [...wifiDialog.querySelectorAll('[data-wifi-section]')];
+const wifiSections = {
+  'wifi-capsman': { fields: 'enabled listen-ports', singleton: true },
+  'wifi-cap-client': { fields: 'enabled caps-man-addresses discovery-ports slaves-datapath', singleton: true },
+  'wifi-security': { fields: 'name authentication-types management-protection' },
+  'wifi-channels': { fields: 'name band frequency width' },
+  'wifi-datapaths': { fields: 'name bridge vlan-id client-isolation traffic-processing' },
+  'wifi-configurations': { fields: 'name ssid mode security channel datapath' },
+  'wifi-provisioning': { fields: 'action master-configuration slave-configurations supported-bands radio-mac disabled comment',
+    columns: 'action master-configuration supported-bands radio-mac disabled', ordered: true },
+  'wifi-remote-caps': { columns: 'identity address board-name version state connected-time' },
+  'wifi-registrations': { columns: 'interface ssid mac-address vlan-id signal auth-type uptime' },
+};
+const wifiLabels = {
+  name: 'Имя', enabled: 'Включить Manager', 'listen-ports': 'Порты прослушивания',
+  'discovery-ports': 'Порты обнаружения', interfaces: 'Порты прослушивания',
+  'discovery-interfaces': 'Порты обнаружения',
+  'caps-man-addresses': 'IP-адреса менеджеров', 'slaves-datapath': 'Datapath для дополнительных SSID',
+  'authentication-types': 'Типы аутентификации', 'management-protection': 'Защита кадров управления',
+  band: 'Диапазон', frequency: 'Частота, МГц', width: 'Ширина канала', bridge: 'Мост',
+  'vlan-id': 'VLAN ID', 'client-isolation': 'Изоляция клиентов', 'traffic-processing': 'Обработка трафика',
+  mode: 'Режим', comment: 'Комментарий', action: 'Действие', 'master-configuration': 'Основная конфигурация',
+  'slave-configurations': 'Дополнительные конфигурации', 'supported-bands': 'Диапазон',
+  'radio-mac': 'MAC радио', disabled: 'Правило выключено', identity: 'Точка', address: 'Адрес',
+  'board-name': 'Модель', version: 'Версия RouterOS', state: 'Состояние', 'connected-time': 'Время подключения',
+  interface: 'Интерфейс', signal: 'Сигнал', 'auth-type': 'Типы аутентификации', uptime: 'Время работы',
+  ssid: 'SSID', security: 'Security', channel: 'Channel', datapath: 'Datapath', 'mac-address': 'MAC',
+};
+const wifiMultiFields = new Set(['authentication-types', 'supported-bands', 'slave-configurations']);
+const wifiPortFields = {'listen-ports': 'interfaces', 'discovery-ports': 'discovery-interfaces'};
+const wifiBooleanFields = new Set(['enabled', 'disabled', 'client-isolation']);
+const wifiClearable = new Set(['caps-man-addresses', 'slaves-datapath', 'comment']);
+const wifiLastApplied = new Map();
+let wifiSlot = null;
+let wifiSection = 'wifi-capsman';
+let wifiOffset = 0;
+let wifiData;
+let wifiSummary;
+let wifiEditor = null;
+let wifiDraft = [];
+let wifiPlan = null;
+let wifiBusy = false;
+
+const wifiTitle = resource => wifiSectionButtons.find(button => button.dataset.wifiSection === resource).textContent.trim();
+const wifiFieldLabel = (key, resource = wifiSection) => t(resource === 'wifi-cap-client' && key === 'enabled'
+  ? 'Включить CAP Client' : wifiLabels[key] ?? key);
+const wifiPath = (resource, offset = wifiOffset) => `/api/nodes/${wifiSlot}/wifi?resource=${resource}&offset=${offset}`;
+const wifiAttribute = value => escapeText(String(value)).replaceAll('"', '&quot;');
+
+function showWifiStatus(message = '', failed = false) {
+  const status = $('#wifi-status');
+  status.textContent = message;
+  status.classList.toggle('form-error', failed);
+}
+
+function syncWifiControls() {
+  wifiContent.inert = wifiBusy;
+  wifiDrawer.inert = wifiBusy;
+  wifiPicker.disabled = wifiBusy || !wifiPicker.options.length;
+  $('#wifi-refresh').disabled = wifiBusy || wifiSlot === null;
+  $('#wifi-close').disabled = wifiBusy;
+  for (const button of wifiSectionButtons) button.disabled = wifiBusy || wifiSlot === null;
+  $('#wifi-preview').disabled = wifiBusy || !wifiDraft.length;
+  $('#wifi-preview').textContent = wifiDraft.length ? `${t('Предпросмотр')} (${wifiDraft.length})` : t('Предпросмотр');
+  $('#wifi-apply').hidden = wifiDrawer.hidden || wifiPlan?.state !== 'planned';
+  $('#wifi-apply').disabled = wifiBusy;
+  $('#wifi-undo').hidden = !wifiLastApplied.has(wifiSlot);
+  $('#wifi-undo').disabled = wifiBusy || !!wifiDraft.length || !wifiData;
+}
+
+function wifiValue(value, field) {
+  if (wifiBooleanFields.has(field) && ['true', 'yes', true].includes(value)) return t('Да');
+  if (wifiBooleanFields.has(field) && ['false', 'no', false].includes(value)) return t('Нет');
+  return value == null || value === '' ? '—' : Array.isArray(value) ? value.join(', ') : String(value);
+}
+
+function wifiTable(resource, data, editable = false) {
+  const section = wifiSections[resource];
+  const fields = (section.columns ?? section.fields).split(' ');
+  if (!data.rows.length) return `<p class="form-note">${t('В этом разделе пока нет записей.')}</p>`;
+  const head = fields.map(key => `<th scope="col">${escapeText(wifiFieldLabel(key, resource))}</th>`).join('');
+  const rows = data.rows.map((row, index) => {
+    const values = row.values ?? row;
+    const disabled = row.readOnly ? 'disabled' : '';
+    const action = (name, title, label = title, blocked = disabled) => `<button type="button" class="button light"
+      data-wifi-action="${name}" data-wifi-row="${index}" title="${t(title)}" ${blocked}>${label}</button>`;
+    const move = section.ordered
+      ? action('up', 'Выше', '↑', row.position === 0 ? 'disabled' : disabled)
+        + action('down', 'Ниже', '↓', row.position >= data.total - 1 ? 'disabled' : disabled) : '';
+    return `<tr>${section.ordered ? `<td>${row.position + 1}</td>` : ''}
+      ${fields.map(key => `<td>${escapeText(wifiValue(values[key], key))}</td>`).join('')}
+      ${editable ? `<td><div class="wifi-row-actions">${move}
+        ${action('edit', 'Редактировать', t('Редактировать'))}
+        ${action('remove', 'Удалить', t('Удалить'), values['has-profile-details'] ? 'disabled' : disabled)}</div></td>` : ''}</tr>`;
+  });
+  return `<div class="wifi-table"><table><thead><tr>${section.ordered ? `<th scope="col">${t('Позиция')}</th>` : ''}${head}
+    ${editable ? `<th scope="col" aria-label="${t('Действия')}"></th>` : ''}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+}
+
+function wifiOriginalValue(values, field) {
+  if (field in wifiPortFields) {
+    const assigned = (values[wifiPortFields[field]] ?? '').split(',');
+    return Object.entries(wifiData.ports).filter(([, name]) => assigned.includes(name)).map(([port]) => Number(port));
+  }
+  if (wifiBooleanFields.has(field)) return field === 'enabled' || values[field] !== undefined
+    ? ['yes', 'true', true].includes(values[field]) : '';
+  return field === 'vlan-id' && values[field] ? Number(values[field]) : (values[field] ?? '');
+}
+
+function wifiInput(field, values, creating, pending) {
+  const label = escapeText(wifiFieldLabel(field));
+  const value = pending?.[field] ?? wifiOriginalValue(values, field);
+  const name = `name="${field}"`;
+  const required = creating && wifiData.requiredForAdd.includes(field) ? 'required' : '';
+  if (field in wifiPortFields) {
+    return `<fieldset class="wifi-port-picker"><legend>${label}</legend>
+      ${Object.entries(wifiData.ports).map(([port, portName]) => `<label><input type="checkbox" ${name}
+        value="${port}" ${value.includes(Number(port)) ? 'checked' : ''}>${escapeText(portName)}</label>`).join('')}</fieldset>`;
+  }
+  if (field === 'enabled') {
+    return `<label class="mcp-toggle"><input type="checkbox" ${name} ${value ? 'checked' : ''}>${label}</label>`;
+  }
+  const source = wifiData.references[field];
+  const references = (source ?? []).concat(wifiDraft.filter(step => step.action === 'add' && step.values.name
+    && ({security:'wifi-security', channel:'wifi-channels', datapath:'wifi-datapaths',
+      'slaves-datapath':'wifi-datapaths', 'master-configuration':'wifi-configurations',
+      'slave-configurations':'wifi-configurations'})[field] === step.resource).map(step => step.values.name));
+  const choices = wifiData.choices[field] ?? (source ? references : null) ??
+    (wifiBooleanFields.has(field) ? ['true', 'false'] : null);
+  if (choices) {
+    const multi = wifiMultiFields.has(field);
+    const selected = multi ? String(value).split(',').filter(Boolean) : [String(value)];
+    const options = [...new Set([...choices, ...selected])].filter(Boolean).map(option =>
+      `<option value="${wifiAttribute(option)}" ${selected.includes(option) ? 'selected' : ''}>${escapeText(wifiValue(option, field))}</option>`);
+    return `<label>${label}<select ${name} ${multi ? 'multiple size="3"' : ''} ${required}>
+      ${multi ? '' : '<option value="">—</option>'}${options.join('')}</select></label>`;
+  }
+  const type = field === 'vlan-id' ? 'type="number" min="1" max="4094"' : 'type="text" maxlength="253"';
+  return `<label>${label}<input ${name} ${type} ${required} ${field === 'name' && !creating ? 'readonly' : ''}
+    value="${wifiAttribute(value)}"></label>`;
+}
+
+function wifiForm(row, singleton) {
+  const creating = !row;
+  const values = row?.values ?? {};
+  const section = wifiSections[wifiSection];
+  const pending = row && wifiDraft.find(step => step.resource === wifiSection && step.recordId === row.id
+    && step.action === 'update')?.values;
+  return `<form class="mcp-card wifi-card" id="wifi-editor-form">
+    <div class="wifi-card-head"><h3>${escapeText(singleton ? t('Параметры') : values.name ??
+      t(section.ordered ? 'Новое правило' : 'Новый профиль'))}</h3></div>
+    <div class="wifi-form-fields">${section.fields.split(' ').map(field => wifiInput(field, values, creating, pending)).join('')}</div>
+    <div class="dialog-actions">
+      ${singleton ? '' : `<button type="button" class="button light" data-wifi-action="cancel">${t('Отмена')}</button>`}
+      <button type="submit" class="button light">${t('Добавить в план')}</button>
+    </div>
+  </form>`;
+}
+
+function renderWifiContent() {
+  if (!wifiData) return;
+  const section = wifiSections[wifiSection];
+  const row = wifiData.rows.find(item => item.id === wifiEditor);
+  const pager = wifiOffset > 0 || wifiData.total > wifiOffset + wifiData.rows.length
+    ? `<div class="wifi-card-head"><small>${wifiOffset + 1}–${wifiOffset + wifiData.rows.length} / ${wifiData.total}</small>
+      <div class="wifi-row-actions"><button type="button" class="button light" data-wifi-action="previous"
+      aria-label="${t('Предыдущая страница')}" ${wifiOffset ? '' : 'disabled'}>‹</button>
+      <button type="button" class="button light" data-wifi-action="next" aria-label="${t('Следующая страница')}"
+      ${wifiData.total > wifiOffset + wifiData.rows.length ? '' : 'disabled'}>›</button></div></div>` : '';
+  const main = section.singleton ? wifiForm(wifiData.rows[0], true) : `<section class="mcp-card wifi-card">
+    ${wifiSection === 'wifi-security' ? `<p class="form-note">${t('Пароли Wi-Fi задаются в RouterOS.')}</p>` : ''}
+    ${pager}${wifiTable(wifiSection, wifiData, !!section.fields)}
+    ${wifiData.rows.some(item => item.readOnly || item.values?.['has-profile-details'])
+      ? `<p class="form-note">${t('Встроенные записи и параметры вне поддерживаемых полей доступны для просмотра.')}</p>` : ''}
+    </section>`;
+  const summary = wifiSummary && `<aside>${Object.entries(wifiSummary).map(([resource, data]) =>
+    `<section class="mcp-card wifi-card"><div class="wifi-card-head"><h3>${wifiTitle(resource)}</h3>
+      <button class="button light" type="button" data-wifi-report="${resource}">${t('Открыть список')}</button></div>
+      ${data ? wifiTable(resource, data) : '—'}</section>`).join('')}</aside>`;
+  wifiContent.innerHTML = `<div class="wifi-heading"><h3>${wifiTitle(wifiSection)}</h3>
+    ${section.fields && !section.singleton ? `<button type="button" class="button light" data-wifi-action="new">
+      + ${t(section.ordered ? 'Новое правило' : 'Новый профиль')}</button>` : ''}</div>
+    ${summary ? `<div class="wifi-layout">${main}${summary}</div>` : main}
+    ${wifiEditor !== null && !section.singleton ? wifiForm(row, false) : ''}`;
+}
+
+async function loadWifiSection() {
+  wifiBusy = true;
+  wifiData = wifiSummary = null;
+  wifiEditor = null;
+  syncWifiControls();
+  try {
+    const node = nodeById(wifiSlot);
+    const message = !node ? 'Выберите CHR' : 'Запустите CHR с RouterOS 7 и дождитесь доступности HTTP.';
+    if (!node || node.status !== 'running' || !node.ready?.includes('http')) {
+      wifiContent.textContent = t(message);
+      return;
+    }
+    wifiContent.textContent = t('Читаю настройки RouterOS…');
+    wifiData = await api(wifiPath(wifiSection), 'GET', null, 25000);
+    if (wifiSection === 'wifi-capsman') {
+      wifiSummary = {};
+      for (const report of ['wifi-remote-caps', 'wifi-registrations']) {
+        try {
+          const data = await api(wifiPath(report), 'GET', null, 12000);
+          wifiSummary[report] = {...data, rows: data.rows.slice(0, 3)};
+        } catch { wifiSummary[report] = null; }
+      }
+    }
+    renderWifiContent();
+  } catch (error) {
+    wifiContent.textContent = error.message;
+  } finally {
+    wifiBusy = false;
+    syncWifiControls();
+  }
+}
+
+function wifiDiff(step) {
+  const preview = step.preview;
+  if (!preview) return Object.entries(step.values).map(([key, value]) =>
+    `<dt>${escapeText(wifiFieldLabel(key, step.resource))}</dt><dd>${escapeText(wifiValue(value, key))}</dd>`).join('');
+  const prior = preview.previous?.values ?? {};
+  if (step.action === 'move') {
+    return `<dt>${t('Позиция')}</dt><dd class="before">− ${preview.position + 1}</dd>
+      <dd class="after">+ ${preview.newPosition + 1}</dd>`;
+  }
+  const fields = step.action === 'remove' ? prior : preview.values;
+  return Object.entries(fields).map(([key, value]) => `<dt>${escapeText(wifiFieldLabel(key, step.resource))}</dt>
+    ${step.action === 'add' ? '' : `<dd class="before">− ${escapeText(wifiValue(prior[key], key))}</dd>`}
+    ${step.action === 'remove' ? '' : `<dd class="after">+ ${escapeText(wifiValue(value, key))}</dd>`}`).join('');
+}
+
+function drawWifiPlan() {
+  const labels = {add: 'Добавить', update: 'Редактировать', remove: 'Удалить', move: 'Позиция'};
+  $('#wifi-drawer-title').textContent = t(wifiPlan ? 'Предпросмотр' : 'План изменений');
+  wifiPlanSteps.innerHTML = (wifiPlan?.steps ?? wifiDraft).map((step, index) => `<section class="mcp-card wifi-diff">
+    <div class="wifi-card-head"><strong>${wifiTitle(step.resource)} · ${t(labels[step.action])}</strong>
+    ${wifiDraft.length ? `<button class="button light" type="button" data-wifi-drop="${index}">${t('Убрать из плана')}</button>` : ''}</div>
+    <dl>${wifiDiff(step)}</dl></section>`).join('');
+  const state = {applied: 'Изменения применены.', rolled_back: 'Исходные значения восстановлены.',
+    stale: 'План устарел. Повторите предпросмотр.', needs_review: 'Транзакция требует проверки.'}[wifiPlan?.state];
+  const status = $('#wifi-plan-status');
+  status.textContent = state ? t(state) : '';
+  status.hidden = !state;
+  syncWifiControls();
+}
+
+function stageWifiStep(step) {
+  const index = step.recordId ? wifiDraft.findIndex(item => item.resource === step.resource && item.recordId === step.recordId) : -1;
+  if (index >= 0 && step.action !== wifiDraft[index].action) {
+    showWifiStatus(t('Запись уже есть в плане. Уберите её из плана перед другим действием.'), true);
+    return;
+  }
+  if (index < 0 && wifiDraft.length >= 8) {
+    showWifiStatus(t('Для плана доступно не более восьми изменений.'), true);
+    return;
+  }
+  if (index < 0) wifiDraft.push(step);
+  else wifiDraft[index] = step;
+  wifiPlan = null;
+  wifiEditor = null;
+  wifiDrawer.hidden = false;
+  showWifiStatus(t('Правки в плане: {0}', wifiDraft.length));
+  renderWifiContent();
+  drawWifiPlan();
+}
+
+async function wifiChange(action) {
+  if (wifiBusy) return;
+  const history = wifiLastApplied.get(wifiSlot) ?? [];
+  const transaction = action === 'rollback' ? history.at(-1) : action === 'apply' ? wifiPlan?.transaction : null;
+  if (action !== 'preview' && !transaction) return;
+  wifiBusy = true;
+  wifiDrawer.hidden = false;
+  syncWifiControls();
+  showWifiStatus();
+  const path = `/api/nodes/${wifiSlot}/wifi/changes`;
+  const submit = (body, timeout) => api(path, 'POST', body, timeout);
+  try {
+    const body = action === 'preview' ? {action, steps: wifiDraft} : {action, transaction, confirmed: true};
+    wifiPlan = await submit(body, 110000);
+  } catch (error) {
+    showWifiStatus(error.message, true);
+    try { wifiPlan = transaction ? await submit({action: 'status', transaction}, 5000) : null; }
+    catch { wifiPlan = null; }
+  }
+  if (wifiPlan?.state === 'applied' || wifiPlan?.state === 'rolled_back') {
+    if (wifiPlan.state === 'applied' && !history.includes(wifiPlan.transaction)) history.push(wifiPlan.transaction);
+    if (wifiPlan.state === 'rolled_back' && history.at(-1) === wifiPlan.transaction) history.pop();
+    if (history.length) wifiLastApplied.set(wifiSlot, history);
+    else wifiLastApplied.delete(wifiSlot);
+    wifiDraft = [];
+    await loadWifiSection();
+  } else wifiBusy = false;
+  drawWifiPlan();
+}
+
+$('#open-wifi').addEventListener('click', () => {
+  if (!hasLoaded || wifiDialog.open) return;
+  const routers = lab.nodes.filter(node => kindOf(node) === 'router');
+  wifiPicker.replaceChildren(...routers.map(node => new Option(node.name, node.id)));
+  const current = routers.find(node => node.id === wifiSlot) ??
+    routers.find(node => node.status === 'running' && node.ready?.includes('http')) ?? routers[0];
+  wifiSlot = current?.id ?? null;
+  if (current) wifiPicker.value = current.id;
+  wifiDialog.showModal();
+  void loadWifiSection();
+});
+
+wifiPicker.addEventListener('change', () => {
+  if (wifiDraft.length) {
+    wifiPicker.value = wifiSlot;
+    showWifiStatus(t('Уберите неприменённые правки из плана или примените их перед сменой CHR.'), true);
+    return;
+  }
+  wifiSlot = Number(wifiPicker.value);
+  wifiPlan = null;
+  wifiDrawer.hidden = true;
+  wifiOffset = 0;
+  showWifiStatus();
+  void loadWifiSection();
+});
+
+function selectWifiSection(resource) {
+  wifiSection = resource;
+  wifiOffset = 0;
+  for (const button of wifiSectionButtons) {
+    if (button.dataset.wifiSection === resource) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
+  void loadWifiSection();
+}
+
+for (const button of wifiSectionButtons) button.addEventListener('click', () => selectWifiSection(button.dataset.wifiSection));
+$('#wifi-refresh').addEventListener('click', loadWifiSection);
+$('#wifi-preview').addEventListener('click', () => wifiChange('preview'));
+$('#wifi-apply').addEventListener('click', () => wifiChange('apply'));
+$('#wifi-undo').addEventListener('click', () => {
+  if (confirm(t('Откатить последнюю транзакцию на выбранном CHR?'))) void wifiChange('rollback');
+});
+$('#wifi-drawer-close').addEventListener('click', () => { wifiDrawer.hidden = true; syncWifiControls(); });
+function closeWifiDialog() {
+  if (!wifiBusy && (!wifiDraft.length || confirm(t('Закрыть окно и сбросить неприменённые правки?')))) {
+    wifiDialog.close();
+    wifiPlan = null;
+    wifiDraft = [];
+    wifiDrawer.hidden = true;
+    showWifiStatus();
+  }
+}
+$('#wifi-close').addEventListener('click', closeWifiDialog);
+wifiDialog.addEventListener('cancel', (event) => { event.preventDefault(); closeWifiDialog(); });
+
+function dropWifiStep(index) {
+  wifiDraft.splice(index, 1);
+  wifiPlan = null;
+  if (!wifiDraft.length) wifiDrawer.hidden = true;
+  showWifiStatus(wifiDraft.length ? t('Правки в плане: {0}', wifiDraft.length) : '');
+  renderWifiContent();
+  drawWifiPlan();
+}
+wifiPlanSteps.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-wifi-drop]');
+  if (button && !wifiBusy) dropWifiStep(Number(button.dataset.wifiDrop));
+});
+
+wifiContent.addEventListener('click', async (event) => {
+  const report = event.target.closest('[data-wifi-report]');
+  if (report) { selectWifiSection(report.dataset.wifiReport); return; }
+  const button = event.target.closest('[data-wifi-action]');
+  if (!button || wifiBusy) return;
+  const action = button.dataset.wifiAction;
+  const index = Number(button.dataset.wifiRow);
+  const row = wifiData.rows[index];
+  if (action === 'previous' || action === 'next') {
+    wifiOffset += action === 'next' ? 25 : -25;
+    void loadWifiSection();
+  } else if (action === 'new' || action === 'edit' || action === 'cancel') {
+    wifiEditor = action === 'new' ? '' : action === 'edit' ? row.id : null;
+    renderWifiContent();
+    $('#wifi-editor-form')?.scrollIntoView({block: 'nearest'});
+  } else {
+    const move = action === 'up' || action === 'down';
+    let before = null;
+    if (move) {
+      const position = row.position + (action === 'up' ? -1 : 2);
+      if (position < wifiData.total) {
+        before = wifiData.rows.find(item => item.position === position)?.id;
+        if (!before) {
+          wifiBusy = true;
+          syncWifiControls();
+          try {
+            const page = await api(wifiPath(wifiSection, position));
+            before = page.rows[0]?.id;
+            if (!before) return;
+          } catch (error) {
+            showWifiStatus(error.message, true);
+            return;
+          } finally {
+            wifiBusy = false;
+            syncWifiControls();
+          }
+        }
+      }
+    }
+    stageWifiStep({resource: wifiSection, recordId: row.id, values: {}, action: move ? 'move' : 'remove',
+      ...(move ? {before} : {})});
+  }
+});
+
+wifiContent.addEventListener('submit', (event) => {
+  if (event.target.id !== 'wifi-editor-form') return;
+  event.preventDefault();
+  if (wifiBusy) return;
+  const section = wifiSections[wifiSection];
+  const row = wifiData.rows.find(item => item.id === (section.singleton ? 'settings' : wifiEditor));
+  const form = new FormData(event.target);
+  const values = {};
+  for (const field of section.fields.split(' ')) {
+    const selected = form.getAll(field);
+    const raw = selected[0] ?? '';
+    const value = field in wifiPortFields ? selected.map(Number) : field === 'enabled' ? form.has(field) :
+      wifiMultiFields.has(field) ? selected.join(',') : wifiBooleanFields.has(field) && raw ? raw === 'true' :
+      field === 'vlan-id' && raw ? Number(raw) : raw;
+    const previous = wifiOriginalValue(row?.values ?? {}, field);
+    if (row && JSON.stringify(value) === JSON.stringify(previous) || !row && value === '') continue;
+    if (value === '' && !wifiClearable.has(field)) {
+      showWifiStatus(`${wifiFieldLabel(field)}. ${t('Для указанного поля выберите значение.')}`, true);
+      return;
+    }
+    values[field] = value;
+  }
+  if (!Object.keys(values).length) {
+    const index = row ? wifiDraft.findIndex(step => step.resource === wifiSection && step.recordId === row.id
+      && step.action === 'update') : -1;
+    if (index >= 0) dropWifiStep(index);
+    return;
+  }
+  stageWifiStep({resource: wifiSection, values, ...(row ? {action: 'update', recordId: row.id} : {action: 'add'})});
+});
+
 const servicesDialog = $('#services-dialog');
 const openServices = $('#open-services');
 const mcpToolGroups = ['Все инструменты', 'Стенд', 'Диагностика CHR', 'Настройки RouterOS', 'Транзакции', 'Архивы', 'Журналы', 'Обслуживание RouterOS'];
 const mcpToolText = {
   chr_package_catalog: [7, 'Показывает официальные пакеты x86 для версии и состояние их загрузки.', 'Rāda versijas oficiālās x86 pakotnes un to lejupielādes stāvokli.'],
-  chr_package_status: [7, 'Показывает фактическую версию RouterOS, установленные пакеты и итог обслуживания CHR.', 'Rāda faktisko RouterOS versiju, instalētās pakotnes un CHR uzturēšanas rezultātu.'],
+  chr_package_status: [7, 'Показывает версию образа, подтверждённую установленную версию RouterOS, пакеты и итог обслуживания.', 'Rāda attēla versiju, apstiprināto instalēto RouterOS versiju, pakotnes un uzturēšanas rezultātu.'],
   chr_download_packages: [7, 'Ставит выбранные пакеты в очередь загрузки на сервер стенда.', 'Ievieto atlasītās pakotnes laboratorijas servera lejupielādes rindā.'],
   chr_install_packages: [7, 'После подтверждения устанавливает скачанные пакеты и перезагружает CHR.', 'Pēc apstiprinājuma instalē lejupielādētās pakotnes un pārstartē CHR.'],
   chr_upgrade_routeros: [7, 'Обновляет RouterOS 7 на существующем диске CHR с сохранением дополнительных пакетов.', 'Atjaunina RouterOS 7 esošajā CHR diskā, saglabājot papildu pakotnes.'],
@@ -6181,6 +8692,7 @@ const mcpToolText = {
   lab_power: [1, 'Запускает или останавливает выбранные устройства.', 'Palaiž vai aptur atlasītās ierīces.'],
   lab_link_state: [1, 'Включает или отключает существующий кабель.', 'Iespējo vai atspējo esošu kabeli.'],
   lab_create_node: [1, 'Добавляет устройство на схему и возвращает его ID.', 'Pievieno ierīci shēmai un atgriež tās ID.'],
+  lab_update_node: [1, 'Меняет RAM и vCPU остановленного CHR. Параметры применяются при следующем запуске.', 'Maina apturēta CHR RAM un vCPU. Parametri stājas spēkā nākamajā palaišanas reizē.'],
   lab_delete_nodes: [1, 'Удаляет выбранные устройства и их кабели со схемы. Для удаления CHR и ПК их нужно остановить.', 'Dzēš atlasītās ierīces un to kabeļus no shēmas. Pirms dzēšanas apturiet CHR un datorus.'],
   lab_create_link: [1, 'Соединяет два свободных порта и возвращает ID кабеля.', 'Savieno divus brīvus portus un atgriež kabeļa ID.'],
   lab_delete_link: [1, 'После подтверждения удаляет кабель по ID.', 'Pēc apstiprinājuma dzēš kabeli pēc ID.'],
@@ -6188,12 +8700,13 @@ const mcpToolText = {
   lab_capture_control: [1, 'Начинает или останавливает захват на кабеле стенда.', 'Sāk vai aptur tveršanu laboratorijas kabelī.'],
   lab_capture_filter: [1, 'Считает кадры на выбранном кабеле по протоколу, VLAN, IP-адресам и портам.', 'Saskaita kadrus izvēlētajā kabelī pēc protokola, VLAN, IP adresēm un portiem.'],
   lab_capture_export: [1, 'Готовит отфильтрованный PCAP и возвращает путь для скачивания.', 'Sagatavo filtrētu PCAP un atgriež lejupielādes ceļu.'],
-  chr_read: [2, 'Читает выбранный раздел RouterOS на одном CHR. Например, интерфейсы, маршруты или активные сессии IPsec.', 'Nolasa atlasīto RouterOS sadaļu vienā CHR, piemēram, saskarnes, maršrutus vai aktīvās IPsec sesijas.'],
+  chr_read: [2, 'Читает выбранный раздел RouterOS на одном CHR, включая подключённые CAP и регистрации Wi-Fi-клиентов.', 'Nolasa atlasīto RouterOS sadaļu vienā CHR, tostarp pievienotās CAP ierīces un Wi-Fi klientu reģistrācijas.'],
   chr_read_fleet: [2, 'Читает один раздел RouterOS сразу на нескольких CHR, до четырёх за запрос.', 'Nolasa vienu RouterOS sadaļu līdz četrām CHR ierīcēm.'],
-  chr_inventory: [2, 'Перечисляет CHR, их версии RouterOS и готовность SSH и HTTP.', 'Uzskaita CHR ierīces, RouterOS versijas un SSH un HTTP gatavību.'],
+  chr_inventory: [2, 'Перечисляет CHR, версии образов, подтверждённые установленные версии и готовность SSH и HTTP.', 'Uzskaita CHR ierīces, attēlu versijas, apstiprinātās instalētās versijas un SSH un HTTP gatavību.'],
   chr_inspect: [2, 'Выполняет выбранную SSH-диагностику RouterOS.', 'Veic atlasīto RouterOS diagnostiku, izmantojot SSH.'],
+  chr_diagnostic: [2, 'Выполняет разрешённый print, однократный monitor или экспорт без секретов на CHR.', 'Izpilda atļautu print, vienreizēju monitor vai eksportu bez slepeniem datiem CHR ierīcē.'],
   chr_catalog: [2, 'Перечисляет разделы RouterOS, поля записей и типы операций с откатом.', 'Uzskaita RouterOS sadaļas, ierakstu laukus un atsaucamo darbību veidus.'],
-  chr_policy_table: [3, 'Показывает записи Firewall, NAT, QoS и маршрутизации с ID и порядком.', 'Rāda ugunsmūra, NAT, QoS un maršrutēšanas ierakstus, to ID un secību.'],
+  chr_policy_table: [3, 'Показывает записи таблиц RouterOS, включая Firewall, маршрутизацию и Wi-Fi/CAPsMAN, с ID и порядком.', 'Rāda RouterOS tabulu ierakstus, tostarp ugunsmūra, maršrutēšanas un Wi-Fi/CAPsMAN ierakstus, to ID un secību.'],
   lab_routes: [2, 'Читает IPv4-адреса или маршруты CHR через SSH.', 'Nolasa CHR IPv4 adreses vai maršrutus, izmantojot SSH.'],
   chr_ping: [2, 'Посылает с CHR три запроса ICMP к одному IP-адресу.', 'Nosūta trīs ICMP pieprasījumus no CHR uz vienu IP adresi.'],
   chr_dns_probe: [2, 'Запрашивает A или AAAA у указанного DNS-сервера с CHR.', 'Pieprasa A vai AAAA ierakstu no norādītā DNS servera, izmantojot CHR.'],
@@ -6205,7 +8718,7 @@ const mcpToolText = {
   chr_p2_inventory: [2, 'Показывает параметры VPN, доступа, файлов, телеметрии и приложений CHR.', 'Rāda CHR VPN, piekļuves, failu, telemetrijas un lietotņu parametrus.'],
   chr_metrics: [2, 'Показывает ресурсы CHR, счётчики интерфейсов и статус Netwatch.', 'Rāda CHR resursus, saskarņu skaitītājus un Netwatch stāvokli.'],
   chr_check_connection: [2, 'Проверяет SSH и REST запущенного CHR отдельными запросами.', 'Ar atsevišķiem pieprasījumiem pārbauda darbojošās CHR ierīces SSH un REST.'],
-  chr_fleet_versions: [2, 'Сопоставляет версии образов CHR с последними стабильными версиями из локального каталога.', 'Salīdzina CHR attēlu versijas ar jaunākajām stabilajām versijām lokālajā katalogā.'],
+  chr_fleet_versions: [2, 'Показывает версии образов и подтверждённые установленные версии CHR рядом с последними стабильными версиями из каталога.', 'Rāda CHR attēlu un apstiprinātās instalētās versijas kopā ar jaunākajām stabilajām versijām katalogā.'],
   chr_version_changelog: [2, 'Читает официальный журнал изменений выбранной версии RouterOS.', 'Nolasa atlasītās RouterOS versijas oficiālo izmaiņu žurnālu.'],
   chr_static_ipv4: [3, 'Показывает, добавляет или удаляет статический IPv4-адрес порта.', 'Priekšskata, pievieno vai noņem statisku porta IPv4 adresi.'],
   chr_change_record: [3, 'Показывает, добавляет или удаляет запись поддерживаемого типа в RouterOS.', 'Priekšskata, pievieno vai noņem atbalstīta veida RouterOS ierakstu.'],
@@ -6291,7 +8804,7 @@ function renderMcpFleet() {
     const row = document.createElement('tr');
     const ready = node.ready ?? [];
     for (const value of [
-      `${node.name} · ${node.id}`, node.installed_routeros_version ?? node.routeros_version ?? '—', labels[node.status] ?? '—',
+      `${node.name} · ${node.id}`, node.routeros_version ?? '—', node.installed_routeros_version ?? t('Не определена'), labels[node.status] ?? '—',
       ready.includes('ssh') ? t('Доступен') : '—', ready.includes('http') ? t('Доступен') : '—',
     ]) row.insertCell().textContent = value;
     return row;
@@ -6349,8 +8862,15 @@ function initMcpDialog() {
 
   function resultText(check) {
     if (!check.ok) return localizeDiagnostic(check.error);
-    return [t('Проверка пройдена'), check.server, check.protocol, t('Инструментов: {0}', check.count),
+    return [t('Проверка пройдена'), check.server, protocolText(check), t('Инструментов: {0}', check.count),
       t(check.labTools ? 'Инструмент lab_topology доступен.' : 'Инструмента lab_topology нет в списке.')].filter(Boolean).join(' · ');
+  }
+
+  function protocolText(entry) {
+    const transport = entry.transport === 'sse' ? 'HTTP + SSE' : 'Streamable HTTP';
+    const details = [transport, t('Запрошена {0}, согласована {1}', entry.requested || '—', entry.protocol)];
+    if ('header' in entry) details.push(t('Заголовок MCP {0}', entry.header || '—'));
+    return details.join(' · ');
   }
 
   function renderTools(resetScroll = false) {
@@ -6391,6 +8911,38 @@ function initMcpDialog() {
     $('#mcp-tool-count').textContent = t('{0} из {1}', items.length, state.tools.length);
   }
 
+  function operationDetails(entry) {
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    const labels = { planned: 'Предпросмотр', running: 'В работе', completed: 'Завершено',
+      failed: 'Ошибка', expired: 'Истёк срок', needs_review: 'Требует проверки', pending: 'Ожидание',
+      verified: 'Проверено', applying: 'Применение', applied: 'Применено', rolling_back: 'Откат',
+      rolled_back: 'Отменено', stale: 'План устарел', reboot: 'Перезагрузка', upgrade: 'Обновление', apply: 'Настройка' };
+    const label = key => t(labels[key] || key);
+    summary.textContent = label(entry.state) + ' · ' + entry.operation;
+    details.append(summary);
+    const line = text => {
+      const item = document.createElement('div');
+      item.textContent = text;
+      details.append(item);
+    };
+    if (entry.previewAt) line(t('Предпросмотр') + ' · ' + date.format(new Date(entry.previewAt)));
+    if (entry.confirmedAt) line(t('Подтверждено') + ' · ' + date.format(new Date(entry.confirmedAt)));
+    if (entry.rollbackAt) line(t('Откат') + ' · ' + date.format(new Date(entry.rollbackAt)));
+    for (const stage of entry.stages) {
+      const checks = stage.checks.map(check => check.type + (check.passed ? ' ✓' : ' ✗'));
+      for (const type of (stage.plannedChecks || []).slice(checks.length)) checks.push(type + ' …');
+      line(['CHR ' + stage.id, label(stage.action), stage.version, label(stage.status), ...checks,
+        stage.rollback && t('Откат') + ' ' + label(stage.rollback)].filter(Boolean).join(' · '));
+    }
+    if (entry.finishedAt) line(label(entry.state) + ' · ' + date.format(new Date(entry.finishedAt)));
+    const failure = entry.failure;
+    if (failure.phase) line([t('Остановка'), failure.id && 'CHR ' + failure.id, failure.phase, failure.detail]
+      .filter(Boolean).join(' · '));
+    return details;
+  }
+
+  let operations = [];
   function renderJournal() {
     const builtinChecks = state.checks.filter((check) => check.target === 'builtin');
     const latest = builtinChecks[0];
@@ -6398,11 +8950,18 @@ function initMcpDialog() {
     result.textContent = latest ? resultText(latest) : '';
     result.classList.toggle('success', !!latest?.ok);
     result.classList.toggle('failure', latest?.ok === false);
-    const rows = builtinChecks.map((check) => {
+    const events = [...builtinChecks, ...(state.negotiations ?? []), ...operations]
+      .sort((a, b) => b.at.localeCompare(a.at));
+    const rows = events.map((check) => {
       const row = document.createElement('tr');
-      row.insertCell().textContent = date.format(new Date(check.at));
-      row.insertCell().textContent = t('Встроенный сервер');
-      row.insertCell().textContent = resultText(check);
+      row.insertCell().textContent = check.at ? date.format(new Date(check.at)) : '—';
+      if (check.operation) {
+        row.insertCell().textContent = t(check.kind === 'maintenance' ? 'Обслуживание' : 'Настройка');
+        row.insertCell().append(operationDetails(check));
+        return row;
+      }
+      row.insertCell().textContent = t(check.target === 'builtin' ? 'Самопроверка' : 'Клиент MCP');
+      row.insertCell().textContent = check.target === 'builtin' ? resultText(check) : protocolText(check);
       return row;
     });
     $('#mcp-empty-journal').hidden = !!rows.length;
@@ -6430,33 +8989,44 @@ function initMcpDialog() {
     setDisabled();
   }
 
-  async function operation(run) {
-    if (busy) return;
+  let mcpRequest = 0;
+  async function operation(run, refresh = false) {
+    if (busy && !refresh) return;
+    const request = ++mcpRequest;
     busy = true;
     showMessage('');
     setDisabled();
     try {
-      await run();
+      const response = await run();
+      if (request !== mcpRequest) return;
+      state = response;
+      showMessage('');
+      const history = await api('/api/system/operations');
+      if (request === mcpRequest) {
+        operations = history.operations.map(entry => ({ ...entry,
+          at: entry.finishedAt || entry.rollbackAt || entry.confirmedAt || entry.previewAt || '' }));
+      }
     } catch (error) {
-      showMessage(error.message, true);
+      if (request === mcpRequest) showMessage(error.message, true);
     } finally {
-      busy = false;
-      if (state) render();
-      else setDisabled();
+      if (request === mcpRequest) {
+        busy = false;
+        if (state) render();
+        else setDisabled();
+      }
     }
   }
 
   for (const [key, input] of Object.entries(controls)) {
     input.addEventListener('change', () => void operation(async () => {
-      state = await api('/api/mcp', 'PATCH', { [key]: input.checked });
+      return api('/api/mcp', 'PATCH', { [key]: input.checked });
     }));
   }
   builtinCheck.addEventListener('click', () => void operation(async () => {
     showMessage(t('Проверяем подключение…'));
     await api('/api/mcp/check', 'POST', { target: 'builtin' }, 17000);
-    state = await api('/api/mcp');
     journalPage = 0;
-    showMessage('');
+    return api('/api/mcp');
   }));
   rotate.addEventListener('click', () => {
     if (state.hasToken && !window.confirm(t('Обновить токен MCP? Прежний токен перестанет действовать.'))) return;
@@ -6467,7 +9037,7 @@ function initMcpDialog() {
         newToken.value = token;
         $('#mcp-token').hidden = false;
       }
-      state = await api('/api/mcp');
+      return api('/api/mcp');
     });
   });
   function hideMcpToken() {
@@ -6479,6 +9049,8 @@ function initMcpDialog() {
     rotate.focus();
   });
   servicesDialog.addEventListener('close', () => {
+    mcpRequest++;
+    busy = false;
     tokenDisplaySession += 1;
     hideMcpToken();
   });
@@ -6490,7 +9062,9 @@ function initMcpDialog() {
         field === newToken ? 'Скопируйте выделенный токен с помощью Ctrl+C' : 'Скопируйте выделенный адрес с помощью Ctrl+C');
     });
   }
-  return () => operation(async () => {
-    state = await api('/api/mcp');
-  });
+  return () => {
+    operations = [];
+    $('#mcp-journal-rows').replaceChildren();
+    return operation(() => api('/api/mcp'), true);
+  };
 }

@@ -1,0 +1,22 @@
+[Unit]
+Description=MikroTik Lab read-only SNMPv3 collector
+Requires=mikrotik-lab-monitor-netns.service
+After=mikrotik-lab-monitor-netns.service
+PartOf=mikrotik-lab-monitor-netns.service
+
+[Service]
+Type=exec
+User=lab
+Group=lab
+NetworkNamespacePath=/run/netns/mikrotik-monitor
+RuntimeDirectory=mikrotik-lab-monitor
+RuntimeDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 -I /opt/mikrotik-lab-web/physical_monitor.py serve
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_INET AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

@@ -9,10 +9,13 @@ fi
 source_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 app_dir=/opt/mikrotik-lab-web
 service=mikrotik-lab-web.service
+monitor=mikrotik-lab-monitor.service
+monitor_netns=mikrotik-lab-monitor-netns.service
 test -f "$app_dir/chr-7.25.2.img"
 systemctl cat "$service" >/dev/null
 
-set -- lab.py archive_store.py fabric.py routeros.py serial_console.py start-web.sh topology.json \
+set -- lab.py archive_store.py fabric.py routeros.py serial_console.py physical_monitor.py start-web.sh topology.json \
+    mikrotik-lab-monitor.service mikrotik-lab-monitor-netns.service \
     ui/index.html ui/app.js ui/style.css ui/favicon.svg \
     ui/vendor/xterm.js ui/vendor/xterm.css ui/vendor/xterm.LICENSE
 for config in "$source_dir"/configs/*.rsc; do
@@ -50,12 +53,20 @@ for file in "$@"; do
 done
 
 printf '%s\n' 'Restarting the panel. Running routers will be stopped.'
+restart_monitor=no
+if ! cmp -s "$source_dir/physical_monitor.py" "$app_dir/physical_monitor.py" && systemctl is-active --quiet "$monitor"; then
+    restart_monitor=yes
+fi
 systemctl stop "$service"
 
 deploy() {
     for file in "$@"; do
         install -D -m 0644 "$source_dir/$file" "$app_dir/$file" || return 1
     done
+    if [ "$restart_monitor" = yes ]; then
+        systemctl stop "$monitor" "$monitor_netns" || return 1
+        systemctl start "$monitor" || return 1
+    fi
     systemctl start "$service"
 }
 
@@ -69,6 +80,10 @@ if ! deploy "$@"; then
             rm -f "$app_dir/$file"
         fi
     done
+    if [ "$restart_monitor" = yes ]; then
+        systemctl stop "$monitor" "$monitor_netns" || :
+        systemctl start "$monitor" || :
+    fi
     systemctl start "$service"
     exit 1
 fi

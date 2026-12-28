@@ -16,6 +16,7 @@
     <symbol id="i-network" viewBox="0 0 24 24"><path d="M12 7v5m-6 5v-5h12v5"/><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="3" y="17" width="6" height="5" rx="1"/><rect x="15" y="17" width="6" height="5" rx="1"/></symbol>
     <symbol id="i-router" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="11" rx="2"/><path d="M7 8V5m10 3V5m-10 9h2m3 0h2m3 0h.01"/></symbol>
     <symbol id="i-switch" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="2"/><path d="M6 11h2m3 0h2m3 0h2M6 14h2m3 0h2m3 0h2"/></symbol>
+    <symbol id="i-physical" viewBox="0 0 24 24"><path d="M6 8V5m12 3V5M7 17v2m10-2v2"/><rect x="3" y="8" width="18" height="9" rx="2"/><path d="M6 12.5h2m3 0h2m3 0h2"/></symbol>
     <symbol id="i-nat" viewBox="0 0 24 24"><path d="M6 17a4 4 0 1 1 .8-7.9A5.5 5.5 0 0 1 17.4 8a4.5 4.5 0 0 1 1.1 8.9M12 12v8m-3-3 3 3 3-3"/></symbol>
     <symbol id="i-pc" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4m-4 0h8"/></symbol>
     <symbol id="i-linux" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="m7 7 3 3-3 3m6 0h4m-5 3v4m-4 0h8"/></symbol>
@@ -57,6 +58,7 @@
       <button id="open-chr-catalog" class="button secondary"><svg><use href="#i-archive"></use></svg>Каталог RouterOS</button>
       <button id="configurations" class="button secondary" disabled><svg><use href="#i-archive"></use></svg>Конфигурации</button>
       <button id="open-services" class="button secondary" type="button" aria-haspopup="dialog" aria-controls="services-dialog"><svg><use href="#i-network"></use></svg>MCP</button>
+      <button id="open-wifi" class="button secondary" type="button" aria-haspopup="dialog" aria-controls="wifi-dialog">Wi-Fi/CAPsMAN</button>
       <button id="open-system-settings" class="button secondary" type="button" aria-haspopup="dialog" aria-controls="system-settings">Параметры</button>
       <button id="stop-all" class="button secondary" disabled><svg><use href="#i-stop"></use></svg>Остановить все</button>
       <button id="start-all" class="button primary" disabled><svg><use href="#i-play"></use></svg>Запустить все</button>
@@ -74,8 +76,19 @@
 
   <main class="workspace" id="workspace">
     <aside id="inventory" class="inventory" aria-label="Устройства">
-      <div class="inventory-heading"><h2>Устройства</h2><span id="node-count" class="count">0</span></div>
+      <div class="inventory-tabs" role="group" aria-label="Списки топологии">
+        <button id="inventory-devices-tab" class="button light" type="button" aria-pressed="true" aria-controls="inventory-list">Устройства</button>
+        <button id="inventory-sites-tab" class="button light" type="button" aria-pressed="false" aria-controls="site-inventory">Площадки</button>
+        <span id="node-count" class="count">0</span>
+      </div>
       <ul id="inventory-list" class="device-list"></ul>
+      <section id="site-inventory" hidden>
+        <div class="site-inventory-actions">
+          <button id="site-overview" type="button" class="button light">Общая схема</button>
+          <button id="site-add" type="button" class="button light" aria-label="Добавить площадку" title="Добавить площадку">＋</button>
+        </div>
+        <ul id="site-inventory-list" class="device-list"></ul>
+      </section>
       <section id="inventory-summary" class="inventory-summary" aria-labelledby="inventory-summary-title" hidden>
         <h3 id="inventory-summary-title">Сводка стенда</h3>
         <div id="inventory-summary-content"></div>
@@ -95,7 +108,9 @@
             <button id="cancel-topology-title" type="button" class="button light topology-title-icon" aria-label="Отменить редактирование названия" title="Отмена"><svg aria-hidden="true"><use href="#i-close"></use></svg></button>
           </form>
           <p id="topology-title-error" class="topology-title-error" role="alert" hidden></p>
+          <div class="site-breadcrumb" id="site-breadcrumb" hidden><button type="button" id="site-breadcrumb-back" class="button light">Общая схема</button><span aria-hidden="true">›</span><span id="site-breadcrumb-path"></span><strong id="site-breadcrumb-name"></strong></div>
         </div>
+        <button id="chr-comparison" class="button light" type="button" aria-haspopup="dialog" aria-controls="chr-comparison-dialog" disabled>Сверка с CHR</button>
         <button id="topology-roles" class="button light" type="button" aria-controls="role-workspace" aria-expanded="false" disabled><svg aria-hidden="true"><use href="#i-roles"></use></svg>Роли</button>
         <button id="add-node" class="button light" aria-haspopup="dialog" aria-controls="equipment-picker" aria-expanded="false" disabled><svg aria-hidden="true"><use href="#i-plus"></use></svg>Устройство</button>
       </div>
@@ -135,11 +150,13 @@
         <div id="viewport" aria-label="Рабочая область топологии">
           <div id="world">
             <div id="arrangement-guides" aria-hidden="true" hidden></div>
+            <div id="map-site-frames"></div>
             <svg id="cables" xmlns="http://www.w3.org/2000/svg" aria-label="Связи интерфейсов">
               <g id="cable-edges"></g>
               <path id="draft-edge" class="draft" hidden></path>
             </svg>
             <div id="devices"></div>
+            <div id="map-site-cards"></div>
             <div id="arrangement-box" aria-hidden="true" hidden>
               <span class="arrangement-grip" data-frame-handle="move">Рамка расстановки</span>
               <i class="arrangement-corner" data-frame-handle="nw"></i>
@@ -154,6 +171,7 @@
       <div class="canvas-footer">
         <div id="canvas-hint" role="status">Соедините два порта перетаскиванием или нажмите на них по очереди.</div>
         <div class="canvas-view-actions">
+          <button id="export-site-map" type="button" class="button light" title="Экспорт текущей схемы в SVG">Экспорт SVG</button>
           <button type="button" class="button light" id="toggle-free-ports" aria-pressed="false">Свободные порты</button>
           <div class="zoom" aria-label="Масштаб схемы">
             <button id="zoom-out" title="Уменьшить" aria-label="Уменьшить"><svg><use href="#i-minus"></use></svg></button>
@@ -203,10 +221,60 @@
         <span>Linux-ПК</span>
         <svg class="grip" aria-hidden="true"><use href="#i-grip"></use></svg>
       </button>
+      <button type="button" class="palette" data-kind="physical" draggable="true" aria-label="Добавить физическое устройство">
+        <span class="palette-icon physical"><svg><use href="#i-physical"></use></svg></span>
+        <span>Физическое устройство</span>
+        <svg class="grip" aria-hidden="true"><use href="#i-grip"></use></svg>
+      </button>
     </div>
     <p class="equipment-picker-hint">Нажмите на устройство или перетащите его на схему.</p>
   </section>
   <div id="node-menu" class="node-menu" popover="manual" role="menu" aria-label="Действия устройства"></div>
+
+  <dialog id="wifi-dialog" class="workspace-dialog" aria-labelledby="wifi-title">
+    <header class="services-title">
+      <span class="detail-icon"><svg><use href="#i-network"></use></svg></span>
+      <h2 id="wifi-title">Wi-Fi/CAPsMAN</h2>
+      <div class="services-actions">
+        <select id="wifi-device" aria-label="Устройство CHR"></select>
+        <button id="wifi-refresh" class="button light" type="button">Обновить</button>
+        <button id="wifi-close" class="button light" type="button">Закрыть</button>
+      </div>
+    </header>
+    <div class="section-workspace wifi-workspace">
+      <nav class="section-navigation wifi-navigation" aria-label="Wi-Fi/CAPsMAN">
+        <h3>Настройки</h3>
+        <button type="button" class="section-nav-button" data-wifi-section="wifi-capsman" aria-current="page">Manager</button>
+        <button type="button" class="section-nav-button" data-wifi-section="wifi-cap-client">CAP Client</button>
+        <h3>Профили</h3>
+        <button type="button" class="section-nav-button" data-wifi-section="wifi-security">Security</button>
+        <button type="button" class="section-nav-button" data-wifi-section="wifi-channels">Channel</button>
+        <button type="button" class="section-nav-button" data-wifi-section="wifi-datapaths">Datapath</button>
+        <button type="button" class="section-nav-button" data-wifi-section="wifi-configurations">Configuration</button>
+        <h3>Правила</h3>
+        <button type="button" class="section-nav-button" data-wifi-section="wifi-provisioning">Provisioning</button>
+        <h3>Подключения</h3>
+        <button type="button" class="section-nav-button" data-wifi-section="wifi-remote-caps">Remote CAPs</button>
+        <button type="button" class="section-nav-button" data-wifi-section="wifi-registrations">Registration Table</button>
+      </nav>
+      <div class="wifi-workspace-main">
+        <section id="wifi-content" class="wifi-content" aria-live="polite"></section>
+        <aside id="wifi-drawer" class="wifi-drawer" aria-labelledby="wifi-drawer-title" hidden>
+          <div class="wifi-heading"><h3 id="wifi-drawer-title">Предпросмотр</h3><button id="wifi-drawer-close" class="button light" type="button">Скрыть</button></div>
+          <div id="wifi-plan-steps"></div>
+          <p id="wifi-plan-status" class="form-note" role="status" hidden></p>
+        </aside>
+      </div>
+    </div>
+    <footer class="wifi-footer">
+      <p class="form-note" id="wifi-status" role="status"></p>
+      <div class="dialog-actions">
+        <button id="wifi-undo" type="button" class="button light" hidden>Откатить изменения</button>
+        <button id="wifi-preview" type="button" class="button light" disabled>Предпросмотр</button>
+        <button id="wifi-apply" type="button" class="button confirm" hidden>Применить изменения</button>
+      </div>
+    </footer>
+  </dialog>
 
   <dialog id="services-dialog" class="workspace-dialog" aria-labelledby="services-title">
     <header class="services-title">
@@ -246,7 +314,7 @@
               <p class="form-note" id="mcp-empty-journal">Проверок пока нет.</p>
               <div id="mcp-journal-scroll" class="mcp-journal-scroll" tabindex="0" role="region" aria-labelledby="mcp-journal-title" hidden>
                 <table id="mcp-journal-table">
-                  <thead><tr><th>Время</th><th>Сервер</th><th>Результат</th></tr></thead>
+                  <thead><tr><th>Время</th><th>Источник</th><th>Результат</th></tr></thead>
                   <tbody id="mcp-journal-rows"></tbody>
                 </table>
               </div>
@@ -308,7 +376,7 @@
           <div class="mcp-fleet-scroll" tabindex="0" role="region" aria-label="CHR на стенде">
             <p class="form-note" id="mcp-fleet-empty">В топологии пока нет CHR.</p>
             <table id="mcp-fleet-table" hidden>
-              <thead><tr><th>Устройство</th><th>RouterOS</th><th>Состояние</th><th>SSH</th><th>HTTP</th></tr></thead>
+              <thead><tr><th>Устройство</th><th>Образ RouterOS</th><th>Установленная RouterOS</th><th>Состояние</th><th>SSH</th><th>HTTP</th></tr></thead>
               <tbody id="mcp-fleet-rows"></tbody>
             </table>
           </div>
@@ -348,13 +416,101 @@
     </form>
   </dialog>
 
+  <dialog id="site-dialog" aria-labelledby="site-dialog-title">
+    <form id="site-form">
+      <h2 id="site-dialog-title">Новая площадка</h2>
+      <label>Название площадки<input id="site-name" type="text" autocomplete="off" maxlength="48" required></label>
+      <label>Родительская площадка<select id="site-parent"></select></label>
+      <fieldset><legend>Устройства площадки</legend><div id="site-members"></div></fieldset>
+      <p id="site-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button id="site-cancel" type="button" class="button light">Отмена</button>
+        <button id="site-save" type="submit" class="button confirm">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="site-delete-dialog" aria-labelledby="site-delete-title">
+    <h2 id="site-delete-title">Удалить площадку?</h2>
+    <p id="site-delete-summary" class="form-note"></p>
+    <div class="dialog-actions">
+      <button id="site-delete-cancel" type="button" class="button light" autofocus>Отмена</button>
+      <button id="site-delete-confirm" type="button" class="button destructive">Удалить</button>
+    </div>
+  </dialog>
+
+  <dialog id="chr-comparison-dialog" aria-labelledby="chr-comparison-title">
+    <h2 id="chr-comparison-title">Сверка схемы с CHR</h2>
+    <fieldset id="chr-comparison-devices">
+      <legend>Устройства CHR (до 4)</legend>
+      <div id="chr-comparison-device-list"></div>
+    </fieldset>
+    <p id="chr-comparison-note" class="form-note">Сверяются VLAN и статические IPv4/IPv6 на портах данных. Результат импорта сохраняется в описании схемы.</p>
+    <p id="chr-comparison-status" class="form-note" role="status"></p>
+    <div id="chr-comparison-result" class="chr-comparison-result" hidden>
+      <table class="chr-comparison-table">
+        <thead><tr><th id="chr-comparison-select-column" scope="col">Импорт</th><th scope="col">Устройство и порт</th>
+          <th scope="col">Данные</th><th scope="col">В проекте</th><th scope="col">На CHR</th><th scope="col">Результат сверки</th></tr></thead>
+        <tbody id="chr-comparison-rows"></tbody>
+      </table>
+    </div>
+    <div class="dialog-actions">
+      <button id="chr-comparison-close" class="button light" type="button">Закрыть</button>
+      <button id="chr-comparison-run" class="button light" type="button">Проверить</button>
+      <button id="chr-comparison-preview" class="button confirm" type="button" disabled>Предпросмотр импорта</button>
+      <button id="chr-comparison-back" class="button light" type="button" hidden>Отмена</button>
+      <button id="chr-comparison-apply" class="button confirm" type="button" hidden>Импортировать в схему</button>
+    </div>
+  </dialog>
+
   <footer class="statusbar">
     <span><i class="status-dot running"></i><span id="running-count">0 из 0</span> запущено</span>
     <span id="link-count">Соединений: 0</span>
     <span id="server-status" role="status">Соединение с сервером…</span>
+    <button id="open-client-diagnostics" type="button" class="button light">Диагностика клиента</button>
     <button id="open-server-resources" type="button" class="button light">Ресурсы сервера</button>
-    <span id="lab-version" class="lab-version" title="Версия стенда" translate="no">v3 r5</span>
+    <span id="lab-version" class="lab-version" title="Версия стенда" translate="no">v3 r6</span>
   </footer>
+
+  <dialog id="client-diagnostics" aria-labelledby="client-diagnostics-title">
+    <header class="client-diagnostics-header">
+      <h2 id="client-diagnostics-title">Диагностика клиента</h2>
+      <form method="dialog"><button class="button light" autofocus>Закрыть</button></form>
+    </header>
+    <div class="client-diagnostics-body">
+      <section class="client-probe-summary">
+        <form id="client-probe-form">
+          <label for="client-probe-target">Проверить с этого компьютера</label>
+          <div class="client-probe-controls">
+            <select id="client-probe-target" aria-describedby="client-probe-note"></select>
+            <button type="submit" class="button confirm" id="client-probe-start">Измерить</button>
+            <button type="button" class="button light" id="client-probe-cancel" hidden>Прервать</button>
+          </div>
+          <p id="client-probe-note" class="form-note"></p>
+        </form>
+        <p id="client-probe-status" role="status" hidden></p>
+      </section>
+      <section aria-labelledby="client-probe-history-title">
+        <h3 id="client-probe-history-title">История замеров</h3>
+        <p class="form-note">В этом браузере хранятся 30 последних замеров. Выберите два для сравнения.</p>
+        <p id="client-probe-empty" class="form-note">Замеров пока нет.</p>
+        <div class="client-probe-table" id="client-probe-history" tabindex="0" role="region" aria-labelledby="client-probe-history-title" hidden>
+          <table>
+            <thead>
+              <tr><th scope="col">Сравнить</th><th scope="col">Время</th><th scope="col">Цель</th>
+                <th scope="col">Ответы</th><th scope="col">Медиана</th><th scope="col">Мин. – макс.</th></tr>
+            </thead>
+            <tbody id="client-probe-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="client-probe-summary" id="client-probe-comparison" aria-labelledby="client-probe-comparison-title" hidden>
+        <h3 id="client-probe-comparison-title">Сравнение замеров</h3>
+        <div id="client-probe-compared" class="client-probe-compared"></div>
+        <p id="client-probe-difference" class="form-note" role="status"></p>
+      </section>
+    </div>
+  </dialog>
 
   <dialog id="server-resources" aria-labelledby="server-resources-title">
     <h2 id="server-resources-title">Ресурсы сервера</h2>
@@ -384,8 +540,23 @@
     <div class="section-workspace">
       <nav class="section-navigation" aria-labelledby="settings-title">
         <button type="button" class="section-nav-button" aria-controls="settings-system" aria-current="page">Системные</button>
+        <button type="button" class="section-nav-button" aria-controls="settings-readiness">Состояние системы</button>
+        <button type="button" class="section-nav-button" aria-controls="settings-physical">Физические устройства</button>
       </nav>
       <div class="settings-panels">
+        <section id="settings-readiness" hidden aria-labelledby="readiness-title">
+          <h3 id="readiness-title">Состояние системы</h3>
+          <p id="readiness-status" class="form-note" role="status"></p>
+          <div class="physical-ports">
+            <table><thead><tr><th>Компонент</th><th>Состояние</th><th>Подробности</th></tr></thead>
+              <tbody id="readiness-rows"></tbody>
+            </table>
+          </div>
+          <div class="dialog-actions">
+            <button type="button" class="button light" id="readiness-check">Проверить снова</button>
+            <button type="button" class="button confirm" id="readiness-save" disabled>Скачать отчёт</button>
+          </div>
+        </section>
         <section id="settings-system" aria-labelledby="system-settings-title">
           <h3 id="system-settings-title">Системные</h3>
           <p id="system-settings-status" class="form-note" role="status" hidden></p>
@@ -409,6 +580,7 @@
             <section id="system-rest" class="mcp-card" aria-labelledby="system-rest-title">
               <h4 id="system-rest-title">Токены REST API</h4>
               <p class="form-note">Для скриптов передавайте токен в заголовке <code translate="no">Authorization: Bearer …</code></p>
+              <p><a href="/docs" target="_blank" rel="noopener">Документация REST API</a></p>
               <div class="system-rest-row" data-rest-scope="read">
                 <div><strong>Чтение</strong><span class="form-note" data-rest-status></span></div>
                 <button class="button light" type="button" data-rest-action="issue" disabled>Выпустить токен</button>
@@ -429,6 +601,22 @@
             </section>
           </div>
         </section>
+        <section id="settings-physical" aria-labelledby="physical-title" hidden>
+          <h3 id="physical-title">Физические устройства</h3>
+          <p id="physical-channel" class="form-note"></p>
+          <p id="physical-feedback" class="form-error" role="status" hidden></p>
+          <div class="physical-layout">
+            <section class="mcp-card">
+              <form id="physical-add" class="physical-form">
+                <label>Название<input name="name" required maxlength="64" autocomplete="off"></label>
+                <label>IPv4 управления<select name="address" required></select></label>
+                <button class="button confirm" type="submit">Добавить в список</button>
+              </form>
+              <div id="physical-devices"></div>
+            </section>
+            <section class="mcp-card" id="physical-details"></section>
+          </div>
+        </section>
       </div>
     </div>
   </dialog>
@@ -447,15 +635,21 @@
   <dialog id="new-device">
     <form id="new-device-form">
       <h2>Добавить устройство</h2>
-      <label>Тип устройства
-        <select id="new-kind" name="kind">
-          <option value="router">MikroTik CHR</option>
-          <option value="switch">Коммутатор</option>
-          <option value="nat">Облако NAT</option>
-          <option value="pc">Тестовый ПК</option>
-          <option value="linux">Linux-ПК</option>
-        </select>
-      </label>
+      <div class="new-device-kind-fields">
+        <label>Тип устройства
+          <select id="new-kind" name="kind">
+            <option value="router">MikroTik CHR</option>
+            <option value="switch">Коммутатор</option>
+            <option value="nat">Облако NAT</option>
+            <option value="pc">Тестовый ПК</option>
+            <option value="linux">Linux-ПК</option>
+            <option value="physical">Физическое устройство</option>
+          </select>
+        </label>
+        <label id="new-chr-profile-field" hidden>Профиль оборудования
+          <select id="new-chr-profile" aria-describedby="new-device-note"></select>
+        </label>
+      </div>
       <label>Имя устройства
         <input id="new-name" name="name" required minlength="1" maxlength="21" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,20}" autocomplete="off">
       </label>
@@ -474,6 +668,18 @@
       <div id="new-chr-resources" class="chr-resources">
         <label>RAM, МиБ<select name="memory_mib"></select></label>
         <label>vCPU<select name="vcpus"></select></label>
+      </div>
+      <div id="new-nat-settings" hidden>
+        <label>Режим выхода
+          <select id="new-nat-mode">
+            <option value="internet">Только интернет</option>
+            <option value="unrestricted">Без ограничений</option>
+          </select>
+        </label>
+        <label>Исходящий интерфейс Debian
+          <select id="new-nat-interface" aria-describedby="new-nat-status"></select>
+        </label>
+        <p id="new-nat-status" class="form-note" role="status" hidden></p>
       </div>
       <p id="new-device-note" class="form-note"></p>
       <p id="form-error" class="form-error" role="alert" hidden></p>
@@ -619,6 +825,7 @@
     <header class="configuration-header">
       <h2 id="configuration-title">Конфигурации стенда</h2>
       <div class="configuration-actions">
+        <button id="open-topology-import" class="button light" type="button">Импорт черновика</button>
         <button id="open-rsc-from-configurations" class="button light" type="button">Адаптировать экспорт .rsc</button>
         <a id="download-configuration" class="button light" href="/api/lab/archive" download="mikrotik-lab.zip">Скачать архив</a>
         <button id="choose-configuration" class="button light" type="button">Загрузить из файла</button>
@@ -665,7 +872,7 @@
         </div>
         <footer class="configuration-footer">
           <div class="configuration-feedback">
-            <p id="configuration-running" class="form-note" hidden>Для сохранения или загрузки остановите CHR и ПК.</p>
+            <p id="configuration-running" class="form-note" hidden>Для скачивания или загрузки из архива остановите CHR и ПК. При сохранении в каталог панель предложит временно остановить работающие устройства.</p>
             <p id="configuration-message" role="status" hidden></p>
           </div>
           <div class="configuration-actions">
@@ -678,6 +885,17 @@
       </section>
     </div>
   </dialog>
+  <dialog id="configuration-save-plan" aria-labelledby="configuration-save-plan-title">
+    <h2 id="configuration-save-plan-title">Сохранение с остановкой устройств</h2>
+    <p id="configuration-save-target"></p>
+    <p class="form-note">Панель остановит перечисленные устройства для записи архива, затем запустит их снова.</p>
+    <ul id="configuration-save-nodes"></ul>
+    <p id="configuration-save-status" role="status" hidden></p>
+    <div class="dialog-actions">
+      <button id="configuration-save-cancel" type="button" class="button light" autofocus>Отмена</button>
+      <button id="configuration-save-confirm" type="button" class="button confirm">Остановить и сохранить</button>
+    </div>
+  </dialog>
   <dialog id="remove-device">
     <form method="dialog">
       <h2>Удалить устройство?</h2>
@@ -686,6 +904,22 @@
         <button value="cancel" class="button light">Отмена</button>
         <button value="remove" class="button destructive">Удалить</button>
       </div>
+    </form>
+  </dialog>
+  <dialog id="external-node" class="external-node-dialog" aria-labelledby="external-node-title">
+    <header class="external-node-header">
+      <div><h2 id="external-node-title"></h2><p id="external-node-subtitle"></p></div>
+      <form method="dialog"><button class="button light" aria-label="Закрыть">Закрыть</button></form>
+    </header>
+    <form id="external-node-form" class="external-node-form" autocomplete="off" novalidate>
+      <div class="external-node-body">
+        <nav class="external-node-nav" id="external-node-nav" aria-label="Разделы настроек"></nav>
+        <div class="external-node-sections" id="external-node-sections"></div>
+      </div>
+      <footer class="external-node-footer">
+        <span id="external-node-feedback" role="status"></span>
+        <button class="button confirm" id="external-node-save" type="submit">Сохранить</button>
+      </footer>
     </form>
   </dialog>
   <dialog id="node-settings" aria-labelledby="settings-title">
@@ -719,10 +953,18 @@
         <label>Исходящий интерфейс Debian<select id="settings-nat-interface"></select></label>
         <p class="form-note">Сохранение переподключает это облако NAT.</p>
       </div>
-      <label id="settings-script" hidden>Команды RouterOS (.rsc)
-        <textarea id="script-content" rows="10" spellcheck="false" maxlength="131072"></textarea>
-        <small>Выполняется при каждом запуске после подготовки роутера.</small>
-      </label>
+      <div id="settings-script" hidden>
+        <label>Режим применения
+          <select id="script-mode" aria-describedby="script-mode-note">
+            <option value="always">При каждом запуске</option>
+            <option value="once">Однократно для текущего скрипта и диска</option>
+          </select>
+        </label>
+        <p id="script-mode-note" class="form-note">В однократном режиме скрипт повторится после ошибки, изменения скрипта или замены диска.</p>
+        <label>Команды RouterOS (.rsc)
+          <textarea id="script-content" rows="10" spellcheck="false" maxlength="131072"></textarea>
+        </label>
+      </div>
       <p id="settings-error" class="form-error" role="alert" hidden></p>
       <div class="dialog-actions">
         <button id="open-rsc-from-script" class="button light" type="button" hidden>Адаптировать экспорт .rsc</button>
@@ -785,6 +1027,43 @@
         <button type="submit" class="button confirm" id="role-assignment-submit">Назначить</button>
       </div>
     </form>
+  </dialog>
+  <dialog id="topology-import" aria-labelledby="topology-import-title">
+    <header class="rsc-header">
+      <h2 id="topology-import-title">Импорт черновика топологии</h2>
+      <form method="dialog"><button class="button light">Закрыть</button></form>
+    </header>
+    <div class="rsc-body">
+      <div class="topology-import-files">
+        <label>Черновик топологии (.json)
+          <input id="topology-import-manifest" type="file" accept=".json,application/json">
+        </label>
+        <label>Экспорты RouterOS (.rsc)
+          <input id="topology-import-files" type="file" accept=".rsc" multiple>
+        </label>
+        <button id="topology-import-example" class="button light" type="button">Скачать пример JSON</button>
+      </div>
+      <p class="form-note" id="topology-import-file-hint">JSON задаёт устройства, порты и связи. Для CHR поле rsc задаёт имя файла экспорта, например R1.rsc.</p>
+      <p class="form-note" id="topology-import-neighbor-hint" hidden>Предполагаемые связи требуют подтверждения. Отметьте нужные перед добавлением в топологию.</p>
+      <p id="topology-import-status" class="form-note" role="status" aria-live="polite"></p>
+      <div id="topology-import-preview" hidden>
+        <section>
+          <h3>Устройства</h3>
+          <div id="topology-import-devices"></div>
+        </section>
+        <section>
+          <h3>Связи</h3>
+          <div id="topology-import-links"></div>
+        </section>
+      </div>
+    </div>
+    <footer class="rsc-footer">
+      <form method="dialog"><button class="button light">Отмена</button></form>
+      <div class="dialog-actions">
+        <button id="topology-import-check" class="button light" type="button">Проверить файлы</button>
+        <button id="topology-import-apply" class="button confirm" type="button" disabled>Добавить выбранное</button>
+      </div>
+    </footer>
   </dialog>
   <dialog id="rsc-dialog" aria-labelledby="rsc-title">
     <header class="rsc-header">

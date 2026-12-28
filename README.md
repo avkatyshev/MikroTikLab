@@ -2,7 +2,18 @@
 
 MikroTik Lab — стенд для сборки и проверки топологий RouterOS в браузере. Веб-панель работает в Linux, а роутеры CHR запускаются в QEMU. Доступны готовая ВМ для VMware Workstation и установка из исходников на Debian или Ubuntu.
 
-[Выпуск v3 r5](https://github.com/avkatyshev/MikroTikLab/releases/tag/v3-r5) · [ZIP](https://github.com/avkatyshev/MikroTikLab/releases/download/v3-r5/MikroTik-Lab-Public-v3-r5.zip) · [SHA‑256](https://github.com/avkatyshev/MikroTikLab/releases/download/v3-r5/MikroTik-Lab-Public-v3-r5.zip.sha256) · [Видеодемонстрация](https://github.com/avkatyshev/MikroTikLab/releases/download/v3-r5/MikroTik-Lab-v3-r5-Demo.mp4) · [Список изменений](CHANGELOG.md)
+[Выпуск v3 r6](https://github.com/avkatyshev/MikroTikLab/releases/tag/v3-r6) · [Список изменений](CHANGELOG.md)
+
+**[Google Диск](https://drive.google.com/drive/folders/1oxKGsrjdfxueJAieEMWlcE6kVc_j-WHn)** · [ZIP для VMware, 463 МБ](https://drive.google.com/file/d/1Nfakf37G-Jvqd6_BIJd1I75ESrP8f-u4/view?usp=drivesdk) · [SHA‑256](https://drive.google.com/file/d/1V9wfkd22Snu-63tFIKraVsUBl_yEQjSM/view?usp=drivesdk) · [Видеодемонстрация, 1 мин 13 с](https://drive.google.com/file/d/1vS6U-Rks2tGh2dxpqAYJ2-5Iw5eXEZwQ/view?usp=drivesdk)
+
+**GitHub Releases** · [ZIP](https://github.com/avkatyshev/MikroTikLab/releases/download/v3-r6/MikroTik-Lab-Public-v3-r6.zip) · [SHA‑256](https://github.com/avkatyshev/MikroTikLab/releases/download/v3-r6/MikroTik-Lab-Public-v3-r6.zip.sha256) · [Видеодемонстрация](https://github.com/avkatyshev/MikroTikLab/releases/download/v3-r6/MikroTik-Lab-v3-r6-Demo.mp4)
+
+## Что нового в v3 r6
+
+- Перед запуском откройте **Параметры → Состояние системы**. Проверьте ресурсы, образы и службы, сохраните отчёт.
+- Разбейте сеть на площадки, сравните VLAN и адреса с CHR, выгрузите схему в SVG.
+- Включите наблюдение за физическими устройствами и сверьте порты соседей LLDP и MNDP перед добавлением связей.
+- Настройте Wi-Fi/CAPsMAN с предпросмотром изменений. Сравните результаты замеров до панели и WebFig из браузера.
 
 ## Что умеет стенд
 
@@ -13,53 +24,24 @@ MikroTik Lab — стенд для сборки и проверки тополо
 - **Сохранение сценариев.** Сохраняйте схему, скрипты и диски CHR и Linux-ПК во внутренний каталог или в переносимый ZIP. Панель показывает прогресс и размер архива. Перед загрузкой другой схемы можно сохранить именованную точку возврата.
 - **Ресурсы и очередь CHR.** Панель показывает память и загрузку Linux-сервера и RSS работающих устройств. CHR можно запускать по порядку с паузой и порогом доступной памяти.
 - **Кабели и VLAN.** Задавайте задержку, джиттер и потери для кабелей. Проверяйте PVID, тегирование и членство VLAN по пути между устройствами, а найденный разрыв подсвечивайте на схеме.
-- **Встроенный MCP.** До 97 команд для чтения топологии, диагностики CHR, работы с настройками и резервными копиями. Подключение и права управляются через веб-панель.
+- **Встроенный MCP.** До 99 команд для чтения топологии, диагностики CHR, работы с настройками и резервными копиями. Подключение и права управляются через веб-панель.
 - **Языки панели.** Русский, английский и латышский. Язык меняется кнопкой с глобусом.
 
-## Скриншоты v3 r5
+## Скриншоты v3 r6
 
-| Ресурсы Linux и очередь CHR | Кабель и диагностика VLAN |
+[![Два филиала с маршрутизаторами, коммутаторами и ПК](screenshots/v3-r6/01-topology.jpg)](screenshots/v3-r6/01-topology.jpg)
+
+| Готовность стенда | Управление Wi-Fi |
 | --- | --- |
-| [![Показатели RAM и CPU и порядок запуска CHR](screenshots/v3-r5/02-resources.jpg)](screenshots/v3-r5/02-resources.jpg) | [![Подтверждённое расхождение VLAN на двух концах кабеля](screenshots/v3-r5/04-vlan-check.jpg)](screenshots/v3-r5/04-vlan-check.jpg) |
-| **Ошибка скрипта запуска** | **Архив и размер проекта** |
-| [![Карточка CHR с номером строки сбоя скрипта](screenshots/v3-r5/06-script-error.jpg)](screenshots/v3-r5/06-script-error.jpg) | [![Предпросмотр архива, число устройств и размер ZIP](screenshots/v3-r5/07-archive.jpg)](screenshots/v3-r5/07-archive.jpg) |
+| [![Проверка компонентов системы](screenshots/v3-r6/02-system.jpg)](screenshots/v3-r6/02-system.jpg) | [![Настройка CAPsMAN](screenshots/v3-r6/03-wifi.jpg)](screenshots/v3-r6/03-wifi.jpg) |
+| **Каталог инструментов MCP** | **Замеры из браузера** |
+| [![Команды и права MCP](screenshots/v3-r6/04-tools.jpg)](screenshots/v3-r6/04-tools.jpg) | [![История задержек и ответов](screenshots/v3-r6/05-client.jpg)](screenshots/v3-r6/05-client.jpg) |
 
-[Все скриншоты v3 r5](screenshots/v3-r5/) · [Скриншоты MCP v3 r4](screenshots/v3-r4/)
-
-### Интерфейс MCP
-
-[![Подключение, токен и права встроенного MCP](screenshots/v3-r4/02-mcp-connection.jpg)](screenshots/v3-r4/02-mcp-connection.jpg)
-
-| Каталог инструментов MCP | Список CHR |
-| --- | --- |
-| [![Все 54 инструмента MCP с поиском и описаниями](screenshots/v3-r4/03-mcp-tools.jpg)](screenshots/v3-r4/03-mcp-tools.jpg) | [![CHR на стенде в общей таблице](screenshots/v3-r4/04-mcp-chr.jpg)](screenshots/v3-r4/04-mcp-chr.jpg) |
-
-[Скриншоты базовых сценариев v3 r3](screenshots/v3-r3/)
-
-### Базовые сценарии
-
-[![Топология с CHR, коммутатором, облаком NAT и тестовым ПК](screenshots/v3-r3/01-topology.jpg)](screenshots/v3-r3/01-topology.jpg)
-
-[Все 37 скриншотов из видеодемонстрации](screenshots/v3-r3/)
-
-<details>
-<summary>Устройства, диагностика и конфигурации</summary>
-
-| Добавление CHR | Каталог RouterOS и пакеты |
-| --- | --- |
-| [![Выбор версии RouterOS, портов, RAM и vCPU при добавлении CHR](screenshots/v3-r3/05-add-chr.jpg)](screenshots/v3-r3/05-add-chr.jpg) | [![Вкладка дополнительных пакетов в карточке версии RouterOS](screenshots/v3-r3/11-routeros-packages.jpg)](screenshots/v3-r3/11-routeros-packages.jpg) |
-| **Адаптация скрипта запуска** | **Захват кадров** |
-| [![Сравнение исходного экспорта RouterOS и адаптированного скрипта](screenshots/v3-r3/14-rsc-diff.jpg)](screenshots/v3-r3/14-rsc-diff.jpg) | [![Счётчик кадров и кнопка выгрузки PCAP на выбранном кабеле](screenshots/v3-r3/26-capture-pcap.jpg)](screenshots/v3-r3/26-capture-pcap.jpg) |
-| **WebFig** | **WinBox** |
-| [![Настройки запущенного CHR в WebFig](screenshots/v3-r3/19-webfig.jpg)](screenshots/v3-r3/19-webfig.jpg) | [![Подключение WinBox к Demo-CHR](screenshots/v3-r3/20-winbox.jpg)](screenshots/v3-r3/20-winbox.jpg) |
-| **Терминал тестового ПК** | **Каталог конфигураций** |
-| [![Проверка связи с CHR командой ping в терминале тестового ПК](screenshots/v3-r3/24-pc-ping.jpg)](screenshots/v3-r3/24-pc-ping.jpg) | [![Дерево папок, описание устройств и предпросмотр сохранённой схемы](screenshots/v3-r3/30-configuration-preview.jpg)](screenshots/v3-r3/30-configuration-preview.jpg) |
-
-</details>
+[Все снимки v3 r6](screenshots/v3-r6/) · [Архив экранов предыдущих версий](screenshots/)
 
 ## Быстрый запуск в VMware
 
-1. Скачайте `MikroTik-Lab-Public-v3-r5.zip` из выпуска в GitHub Releases. Там же находятся файл SHA‑256 и видеодемонстрация. Инструкция входит в ZIP.
+1. Скачайте `MikroTik-Lab-Public-v3-r6.zip` с Google Диска или GitHub Releases. Сверьте SHA‑256 архива с опубликованной контрольной суммой. Инструкция входит в ZIP.
 2. Распакуйте архив и откройте `MikroTik-Lab-Public.vmx` в VMware Workstation. Файл `MikroTik-Lab-Public.vmdk` должен лежать рядом. Если VMware спросит, выберите **I copied it**.
 3. Запустите ВМ. В консоли задайте пароль для пользователя `lab`, войдите под этим пользователем и выполните `lab-web-url`. Откройте показанный HTTPS-адрес. ВМ создаёт собственный сертификат при первом запуске. Перед подтверждением исключения в браузере сверьте отпечаток SHA‑256 сертификата с выводом `lab-web-url`.
 4. На пустой схеме добавьте CHR и нужные устройства через **+ Устройство**, соедините их порты и запустите роутер. После запуска откройте его карточку или консоль QEMU.
@@ -102,7 +84,7 @@ curl -fsSL https://raw.githubusercontent.com/avkatyshev/MikroTikLab/main/src/ins
 
 Встроенный сервер MCP позволяет подключить к стенду ИИ-ассистента или другой MCP-клиент. Клиент может читать топологию, проверять состояние CHR и диагностировать связность. С дополнительными правами он может запускать и останавливать устройства, менять настройки RouterOS и работать с архивами стенда.
 
-Сервис доступен через кнопку **MCP** над топологией. В этом окне можно включить сервер, выпустить токен, настроить права и посмотреть каталог из 97 команд с описаниями. Набор команд, доступных клиенту, зависит от выданных разрешений.
+Сервис доступен через кнопку **MCP** над топологией. В этом окне можно включить сервер, выпустить токен, настроить права и посмотреть каталог из 99 команд с описаниями. Набор команд, доступных клиенту, зависит от выданных разрешений.
 
 <details>
 <summary><strong><ins>Развернуть инструкцию по MCP</ins></strong></summary>

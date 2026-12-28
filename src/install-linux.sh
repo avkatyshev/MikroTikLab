@@ -110,7 +110,8 @@ case "$preset" in empty|example) ;; *) fail 'Choose --preset empty or --preset e
 case "$bind" in ''|*[!0-9.]*) fail 'Choose an IPv4 address with --bind.' ;; esac
 case "$port" in ''|*[!0-9]*) fail 'Choose a TCP port with --port.' ;; esac
 
-set -- lab.py archive_store.py fabric.py routeros.py serial_console.py ui/index.html ui/app.js \
+set -- lab.py archive_store.py fabric.py routeros.py serial_console.py physical_monitor.py ui/index.html ui/app.js \
+    mikrotik-lab-monitor.service mikrotik-lab-monitor-netns.service \
     ui/style.css ui/favicon.svg ui/vendor/xterm.js ui/vendor/xterm.css ui/vendor/xterm.LICENSE
 case "$preset" in
     empty) topology=topology.json ;;

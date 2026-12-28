@@ -18,8 +18,11 @@ import time
 SOURCE = Path('/mnt/mikrotik-src')
 APP = Path('/opt/mikrotik-lab-web')
 SERVICE = 'mikrotik-lab-web.service'
+MONITOR = 'mikrotik-lab-monitor.service'
+MONITOR_NETNS = 'mikrotik-lab-monitor-netns.service'
 FILES = (
-    'lab.py', 'archive_store.py', 'fabric.py', 'routeros.py', 'serial_console.py',
+    'lab.py', 'archive_store.py', 'fabric.py', 'routeros.py', 'serial_console.py', 'physical_monitor.py',
+    'mikrotik-lab-monitor.service', 'mikrotik-lab-monitor-netns.service',
     'start-web.sh', 'topology.json', 'ui/index.html', 'ui/app.js', 'ui/style.css',
     'ui/favicon.svg', 'ui/vendor/xterm.js', 'ui/vendor/xterm.css', 'ui/vendor/xterm.LICENSE',
 )
@@ -141,6 +144,9 @@ def deploy():
         print('Panel files already match. No restart needed.')
         return
 
+    restart_monitor = ('physical_monitor.py' in changed and
+                       subprocess.run(('/usr/bin/systemctl', 'is-active', '--quiet', MONITOR),
+                                      timeout=5).returncode == 0)
     backup = Path(tempfile.mkdtemp(prefix='.local-backup.', dir=APP))
     originals = set()
     with tempfile.TemporaryDirectory(prefix='.deploy-stage.', dir=APP) as directory:
@@ -162,6 +168,9 @@ def deploy():
             for name in changed:
                 (staged / name).replace(APP / name)
                 installed.append(name)
+            if restart_monitor:
+                systemctl('stop', MONITOR, MONITOR_NETNS)
+                systemctl('start', MONITOR)
             systemctl('start', SERVICE)
             wait_for_panel(address)
         except Exception:
@@ -173,6 +182,9 @@ def deploy():
                     saved.replace(APP / name)
                 else:
                     (APP / name).unlink()
+            if restart_monitor:
+                systemctl('stop', MONITOR, MONITOR_NETNS)
+                systemctl('start', MONITOR)
             systemctl('start', SERVICE)
             raise
     print(f'Panel deployed. Backup: {backup}')
